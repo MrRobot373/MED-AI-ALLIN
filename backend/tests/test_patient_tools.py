@@ -2,10 +2,9 @@
 
 import io
 
-from app import db as app_db
 from app.models import Chunk, Document
 from app.services import dedupe
-from tests.conftest import create_patient, lab_pdf, login, make_user, upload
+from tests.conftest import create_patient, hdb, lab_pdf, login, make_user, upload
 
 
 def _reg(c, **kw):
@@ -98,7 +97,7 @@ def test_merge_moves_everything_and_hides_the_duplicate(admin):
     assert admin.get(f"/api/patients/{dupe}/conditions").json() == []
     assert len(admin.get(f"/api/patients/{keep}/documents").json()) == 1
     assert admin.get("/api/patients").json()[0]["mrn"] == "M-1" and len(admin.get("/api/patients").json()) == 1
-    db = app_db.SessionLocal()
+    db = hdb()
     assert (
         db.query(Chunk).filter(Chunk.patient_id == dupe).count() == 0
         and db.query(Chunk).filter(Chunk.patient_id == keep).count() > 0
@@ -113,7 +112,7 @@ def test_merge_moves_everything_and_hides_the_duplicate(admin):
     from app.services import runtime_config
 
     async def hits(patient_id):
-        cfg = runtime_config.load(app_db.SessionLocal())
+        cfg = runtime_config.load(hdb())
         vec = await registry.embedder(cfg).embed_query("HbA1c 7.1")
         return await registry.vector_store(cfg).search("patient", vec, 5, patient_id=patient_id)
 

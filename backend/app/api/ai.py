@@ -10,7 +10,7 @@ from sqlalchemy import select
 from app.api.deps import DB, AIUser, ClinicalUser, WriteUser
 from app.core.errors import AppError, ServiceUnavailable
 from app.core.logging import get_logger
-from app.db import SessionLocal
+from app.db import hospital_session
 from app.models import AIRun, Conversation, Message, Patient, User
 from app.schemas.common import (
     AIRunOut,
@@ -84,11 +84,11 @@ def delete_conversation(conv_id: str, db: DB, user: ClinicalUser):
 @router.post("/conversations/{conv_id}/messages")
 async def ask(conv_id: str, body: AskIn, request: Request, db: DB, user: AIUser):
     _conv(db, user, conv_id)
-    user_id = user.id
+    user_id, hospital_id = user.id, user.hospital_id
 
     async def events():
         # The stream outlives the request-scoped session, so it uses its own.
-        sdb = SessionLocal()
+        sdb = hospital_session(hospital_id)
         try:
             suser = sdb.get(User, user_id)
             sconv = sdb.get(Conversation, conv_id)
@@ -220,7 +220,7 @@ async def analyze_image(
                 kind="imaging",
             )
             run_row.input = {**run_row.input, "document_id": doc.id}
-            background.add_task(documents.process, doc.id)
+            background.add_task(documents.process, doc.id, doc.hospital_id)
         except AppError as exc:
             run_row.input = {**run_row.input, "attach_error": exc.message}
     db.add(run_row)

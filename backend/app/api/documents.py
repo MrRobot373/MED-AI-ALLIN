@@ -78,7 +78,7 @@ async def upload_patient_document(
             raise HTTPException(400, "That order does not belong to this patient")
         orders.attach(db, order, doc)
         db.commit()
-    background.add_task(documents.process, doc.id)
+    background.add_task(documents.process, doc.id, doc.hospital_id)
     return doc_out(doc, user)
 
 
@@ -200,7 +200,7 @@ def update_document(doc_id: str, body: DocumentUpdate, db: DB, user: WriteUser, 
         setattr(d, k, v)
     db.commit()
     if reprocess_needed:
-        background.add_task(documents.process, d.id)
+        background.add_task(documents.process, d.id, d.hospital_id)
     audit.record(
         db,
         user,
@@ -219,7 +219,7 @@ def reprocess(doc_id: str, db: DB, user: WriteUser, background: BackgroundTasks)
     d = _get(db, doc_id)
     d.status, d.error = "processing", None
     db.commit()
-    background.add_task(documents.process, d.id)
+    background.add_task(documents.process, d.id, d.hospital_id)
     audit.record(
         db,
         user,

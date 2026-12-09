@@ -1,7 +1,7 @@
 """Custom roles: permissions decide access; built-in roles behave exactly as before."""
 
 from app.core import permissions
-from tests.conftest import create_patient, login, make_user
+from tests.conftest import create_patient, hdb, login, make_user
 
 
 def _role(admin, name="ICU nurse", base="viewer", perms=None, **extra):
@@ -17,11 +17,10 @@ def _user(admin, email, role_id, password="Password@123"):
         json={"email": email, "full_name": "Test Person", "role_id": role_id, "password": "Zq7!vLm#92xT-kr"},
     )
     assert r.status_code == 201, r.text
-    from app import db as app_db
     from app.core.security import hash_password
     from app.models import User
 
-    with app_db.SessionLocal() as db:  # the person has already chosen their own password
+    with hdb() as db:  # the person has already chosen their own password
         u = db.get(User, r.json()["id"])
         u.password_hash, u.must_change_password = hash_password(password), False
         db.commit()
@@ -151,14 +150,13 @@ def test_unknown_custom_role_rejected(admin):
 
 
 def test_doctor_admin_role_uses_a_clinician_seat(admin):
-    from app import db as app_db
     from app.services import licensing
 
     role = _role(
         admin, name="Doctor + admin", base="admin", perms=sorted(permissions.ENFORCED)
     )  # includes clinical.treating
     _user(admin, "docadmin@test.local", role["id"])
-    with app_db.SessionLocal() as db:
+    with hdb() as db:
         use = licensing.usage(db)
     assert use["clinicians"] == 1 and use["admins"] == 1  # the bootstrap admin uses no seat
     assert licensing.seat_class("admin") is None

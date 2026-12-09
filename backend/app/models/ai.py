@@ -7,9 +7,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, TimestampMixin, UTCDateTime, utcnow
 from app.models._ids import new_id
+from app.tenancy import HospitalScoped
 
 
-class Conversation(TimestampMixin, Base):
+class Conversation(HospitalScoped, TimestampMixin, Base):
     __tablename__ = "conversations"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
@@ -24,7 +25,7 @@ class Conversation(TimestampMixin, Base):
     )
 
 
-class Message(Base):
+class Message(HospitalScoped, Base):
     __tablename__ = "messages"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
@@ -43,7 +44,7 @@ class Message(Base):
     conversation: Mapped[Conversation] = relationship(back_populates="messages")
 
 
-class AIRun(Base):
+class AIRun(HospitalScoped, Base):
     """One execution of a structured clinical tool (summary, SOAP, …). Output is always
     a draft until a clinician explicitly accepts it."""
 

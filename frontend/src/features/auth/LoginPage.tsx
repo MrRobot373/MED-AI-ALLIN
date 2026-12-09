@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, ArrowRight, Cpu, Eye, EyeOff, FileSearch, ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { qk, useBranding } from "@/api/hooks";
+import { HOSPITAL_KEY, preferredHospital, qk, useBranding } from "@/api/hooks";
 import type { MfaChallenge, User } from "@/api/types";
 import { Button, Field, Input } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -22,6 +22,9 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [challenge, setChallenge] = useState<string | null>(null);
   const [code, setCode] = useState("");
+  // Only asked for when the same email and password work at more than one hospital (or a link names one).
+  const [hospital, setHospital] = useState(preferredHospital);
+  const [needHospital, setNeedHospital] = useState(() => !!new URLSearchParams(window.location.search).get("h"));
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const qc = useQueryClient();
@@ -36,19 +39,25 @@ export default function LoginPage() {
         finish(user);
         return;
       }
-      const r = await api<User | MfaChallenge>("/api/auth/login", { method: "POST", body: { email, password } });
+      const r = await api<User | MfaChallenge>("/api/auth/login", {
+        method: "POST",
+        body: { email, password, hospital: needHospital && hospital.trim() ? hospital.trim().toUpperCase() : null },
+      });
       if ("mfa_token" in r) { setChallenge(r.mfa_token); setCode(""); return; }
       finish(r);
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : "Sign-in failed";
       setError(msg);
+      if (err instanceof ApiError && err.code === "hospital_required") setNeedHospital(true);
       if (challenge && err instanceof ApiError && err.status === 401 && /expired/i.test(msg)) { setChallenge(null); setPassword(""); }
     } finally {
       setLoading(false);
     }
   };
   const finish = (user: User) => {
+    if (needHospital && hospital.trim()) localStorage.setItem(HOSPITAL_KEY, hospital.trim().toUpperCase());
     qc.setQueryData(qk.me, user);
+    qc.invalidateQueries({ queryKey: qk.branding });
     const next = params.get("next");
     navigate(next && next.startsWith("/") && !next.startsWith("//") ? next : "/", { replace: true });
   };
@@ -122,6 +131,11 @@ export default function LoginPage() {
                     }
                   />
                 </Field>
+                {needHospital && (
+                  <Field label="Hospital code" htmlFor="hospital" hint="Your administrator can tell you this short code.">
+                    <Input id="hospital" autoComplete="organization" required value={hospital} onChange={(e) => setHospital(e.target.value)} placeholder="e.g. MAIN" className="font-mono uppercase tracking-wider" />
+                  </Field>
+                )}
               </>
             )}
             <Button type="submit" size="lg" variant="strong" className="w-full rounded-full" loading={loading}>

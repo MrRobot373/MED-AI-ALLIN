@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import AppError
-from app.db import utcnow
+from app.db import system_session, utcnow
 from app.models import AIRun, AppSetting, Branch, Document, Patient, User
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -124,22 +124,38 @@ def seat_class(role: str, permissions: frozenset[str] | set[str] | list[str] | N
     return SEAT_CLASS.get(role)
 
 
-def _seat_counts(db: Session, excluding: str | None = None) -> dict[str, int]:
+# The licence covers the whole installation, so usage is counted across every hospital on it — in a session of
+# its own, so no other hospital's rows ever land in the caller's session.
+
+
+def _seat_counts(_db: Session | None = None, excluding: str | None = None) -> dict[str, int]:
     from app.core.permissions import permissions_for
 
     counts = {"clinicians": 0, "staff": 0, "admins": 0}
-    for u in db.scalars(select(User).where(User.is_active.is_(True))):
-        if excluding and u.id == excluding:
-            continue
-        counts[seat_class(u.role, permissions_for(u)) or "admins"] += 1
+    sdb = system_session()
+    try:
+        for u in sdb.scalars(select(User).where(User.is_active.is_(True))):
+            if excluding and u.id == excluding:
+                continue
+            counts[seat_class(u.role, permissions_for(u)) or "admins"] += 1
+    finally:
+        sdb.close()
     return counts
 
 
-def usage(db: Session) -> dict:
+def usage(_db: Session | None = None) -> dict:
+    db = system_session()
+    try:
+        return _usage(db)
+    finally:
+        db.close()
+
+
+def _usage(db: Session) -> dict:
     users = {
         r: n for r, n in db.execute(select(User.role, func.count()).where(User.is_active.is_(True)).group_by(User.role))
     }
-    seats = _seat_counts(db)
+    seats = _seat_counts()
     uploads = get_settings().uploads_dir
     size = sum(f.stat().st_size for f in uploads.rglob("*") if f.is_file()) if uploads.exists() else 0
     since = utcnow() - timedelta(days=30)

@@ -1,5 +1,23 @@
 # Changelog
 
+## M1.1 — Hospitals and data isolation (2026-12-09)
+
+- **Several hospitals on one installation.** New `hospitals` table; every hospital's people, patients, documents,
+  files, search indexes, settings, numbering and audit log are kept apart automatically (`app/tenancy.py`,
+  rules in `docs/HOSPITAL-ISOLATION.md`). A query that forgets which hospital it is for is refused.
+- **Upgrade:** migration 0010 moves an existing installation's data into one hospital, code **MAIN**, named after the
+  clinic in Settings → Branding. Files and search indexes stay where they are — nothing to re-index.
+- **Per hospital:** settings (AI endpoints, branding, security, print…), MRN / letter numbering and their
+  prefixes, role names, user emails, branch codes. Each hospital's audit log has its own tamper-evident chain.
+- **Sign-in:** the same email can belong to accounts at different hospitals; the password decides which one, and when
+  that is ambiguous the sign-in page asks for the **hospital code**. Links can name the hospital (`/login?h=CODE`),
+  which also shows that hospital's branding. A suspended hospital cannot sign in and open sessions stop working.
+- **Partner API keys** reach only their own hospital's records.
+- **Backups and the licence** cover the whole installation: on an installation with more than one hospital only the
+  MED-AI provider runs them (hospital administrators see "managed by your provider").
+- **Command line:** `unlock`, `reset-mfa` and `create-admin` take `--hospital CODE` when there is more than one
+  hospital; `audit-verify` checks every hospital's chain; `rotate-secret` re-encrypts every hospital's settings.
+
 ## M0 — Repository setup (2026-12-09)
 
 - **Layout:** the med-ai core now lives at the repository root (`backend/`, `frontend/`, `deploy/`, …); its documents

@@ -28,10 +28,9 @@ from pathlib import Path
 from sqlalchemy import select
 
 from app.core.config import PROJECT_ROOT, get_settings
-from app.db import SessionLocal
 from app.ingestion import labs, parsers
 from app.models import Conversation, Document, User
-from app.services import chat, runtime_config
+from app.services import chat, hospitals, runtime_config
 
 DATA = Path(__file__).parent / "data"
 PATIENT_FILES = PROJECT_ROOT / "patient-files"
@@ -261,7 +260,7 @@ async def grounding(db, user: User) -> dict:
 # ---------------------------------------------------------------------------------------------- orchestration
 async def run(suites: list[str] | None = None) -> dict:
     wanted = [s for s in (suites or SUITES) if s in SUITES]
-    db = SessionLocal()
+    db = hospitals.primary_session()
     try:
         cfg = runtime_config.load(db)
         user = db.scalars(select(User).where(User.role == "admin")).first()

@@ -9,7 +9,7 @@ from sqlalchemy import func, select, text
 
 from app.ai import registry
 from app.ai.llm import list_models
-from app.api.deps import DB, AdminUser, ClinicalUser, CurrentUser
+from app.api.deps import DB, AdminUser, ClinicalUser, CurrentUser, InstallationAdmin
 from app.core.config import get_settings
 from app.core.errors import AppError, ServiceUnavailable
 from app.models import AIRun, AuditLog, Conversation, Document, Encounter, Message, Observation, Patient, User
@@ -654,14 +654,14 @@ def attention(db: DB, _: ClinicalUser, limit: int = 6):
 
 # ---- licence and usage ---------------------------------------------------------------------------------------------
 @router.get("/system/licence")
-def licence_state(db: DB, _: AdminUser):
+def licence_state(db: DB, _: InstallationAdmin):
     from app.services import licensing
 
     return licensing.state(db)
 
 
 @router.post("/system/licence")
-def install_licence(body: dict, db: DB, admin: AdminUser):
+def install_licence(body: dict, db: DB, admin: InstallationAdmin):
     from app.services import licensing
 
     payload = licensing.save(db, body, admin)
@@ -672,7 +672,7 @@ def install_licence(body: dict, db: DB, admin: AdminUser):
 
 
 @router.delete("/system/licence", status_code=204)
-def remove_licence(db: DB, admin: AdminUser):
+def remove_licence(db: DB, admin: InstallationAdmin):
     from app.services import licensing
 
     licensing.remove(db)
@@ -680,7 +680,7 @@ def remove_licence(db: DB, admin: AdminUser):
 
 
 @router.get("/system/usage-report")
-def usage_report(db: DB, admin: AdminUser):
+def usage_report(db: DB, admin: InstallationAdmin):
     """Counts only (people, branches, patients, storage, AI runs) — nothing identifying — for the supplier."""
     from fastapi.responses import JSONResponse
 
@@ -693,14 +693,14 @@ def usage_report(db: DB, admin: AdminUser):
 
 # ---- backups --------------------------------------------------------------------------------------------------------
 @router.get("/system/backup")
-def backup_status(db: DB, _: AdminUser):
+def backup_status(db: DB, _: InstallationAdmin):
     from app.services import backup
 
     return backup.status(db)
 
 
 @router.post("/system/backup/run")
-def backup_now(db: DB, admin: AdminUser):
+def backup_now(db: DB, admin: InstallationAdmin):
     from app.services import backup
 
     cfg = runtime_config.load(db).backup
@@ -716,7 +716,7 @@ def backup_now(db: DB, admin: AdminUser):
 
 
 @router.post("/system/backup/verify")
-def backup_verify(body: dict, db: DB, admin: AdminUser):
+def backup_verify(body: dict, db: DB, admin: InstallationAdmin):
     from app.services import backup
 
     r = backup.verify_and_record(db, str(body.get("file", "")))
@@ -725,7 +725,7 @@ def backup_verify(body: dict, db: DB, admin: AdminUser):
 
 
 @router.get("/system/backup/download/{name}")
-def backup_download(name: str, db: DB, admin: AdminUser):
+def backup_download(name: str, db: DB, admin: InstallationAdmin):
     from fastapi.responses import FileResponse
 
     from app.services import backup
@@ -736,7 +736,7 @@ def backup_download(name: str, db: DB, admin: AdminUser):
 
 
 @router.delete("/system/backup/{name}", status_code=204)
-def backup_delete(name: str, db: DB, admin: AdminUser):
+def backup_delete(name: str, db: DB, admin: InstallationAdmin):
     from app.services import backup
 
     backup.path_of(name).unlink()

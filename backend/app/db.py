@@ -77,11 +77,22 @@ def configure_engine(url: str) -> None:
 
 
 def get_db() -> Iterator[Session]:
+    # Starts unbound: the signed-in user (or partner token) binds it to their hospital (see app.tenancy).
     db = SessionLocal()
     try:
         yield db
     finally:
         db.close()
+
+
+def hospital_session(hospital_id: str) -> Session:
+    """A session that reads and writes only this hospital's data (background work, CLI)."""
+    return SessionLocal(info={"hospital_id": hospital_id})
+
+
+def system_session() -> Session:
+    """A session for platform work across hospitals (workers, backups, superadmin). Use sparingly."""
+    return SessionLocal(info={"unscoped": True})
 
 
 # Lexical (BM25) index over chunk text. Kept outside the ORM metadata because it is an

@@ -29,6 +29,8 @@ export interface MfaChallenge { mfa_required: true; mfa_token: string }
 export interface Branding {
   product_name: string; tagline: string; organization: string; logo_data_url: string | null;
   default_accent: string; default_theme: "light" | "dark" | "system"; disclaimer: string; login_message: string;
+  /** The hospital whose branding this is (null: product defaults), and whether the installation serves several. */
+  hospital_code?: string | null; multi_hospital?: boolean;
 }
 
 export interface Patient {

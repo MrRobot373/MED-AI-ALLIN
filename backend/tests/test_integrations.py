@@ -11,7 +11,7 @@ import pytest
 from app import db as app_db
 from app.models import Webhook, WebhookDelivery
 from app.services import integration
-from tests.conftest import create_patient, login, make_user
+from tests.conftest import create_patient, hdb, login, make_user
 
 ITEMS = [{"drug": "Pan 40", "dose": "1 tab", "frequency": "OD", "duration_days": 14}]
 
@@ -42,7 +42,7 @@ def test_keys_are_scoped_hashed_and_revocable(admin):
     assert (
         token.startswith("gms_") and "token" not in admin.get("/api/integrations/tokens").json()[0]
     )  # shown once only
-    db = app_db.SessionLocal()
+    db = hdb()
     try:
         from app.models import ApiToken
 
@@ -71,7 +71,7 @@ def test_keys_are_scoped_hashed_and_revocable(admin):
 
 def test_expired_keys_stop_working(admin):
     token = _token(admin, ["patients:read"], expires_in_days=1)
-    db = app_db.SessionLocal()
+    db = hdb()
     try:
         from app.db import utcnow
         from app.models import ApiToken
@@ -161,7 +161,7 @@ def _hook(c, **kw):
 
 
 def _pump(receiver, **kw):
-    db = app_db.SessionLocal()
+    db = hdb()
     try:
         client = httpx.Client(transport=httpx.MockTransport(receiver))
         return integration.deliver_due(db, client=client, **kw)
@@ -174,7 +174,7 @@ def test_webhook_message_is_signed_minimal_by_default_and_queued_with_the_event(
     hook = _hook(admin)
     secret = hook["secret"]
     _, _, rx_id = _finalized_rx(admin)
-    db = app_db.SessionLocal()
+    db = hdb()
     queued = db.query(WebhookDelivery).all()
     db.close()
     assert len(queued) == 1 and queued[0].status == "pending"
@@ -191,7 +191,7 @@ def test_webhook_message_is_signed_minimal_by_default_and_queued_with_the_event(
         req.headers["X-GMS-Signature"] == f"t={ts},v1={expected}"
         and req.headers["X-GMS-Event"] == "prescription.finalized"
     )
-    db = app_db.SessionLocal()
+    db = hdb()
     assert db.query(WebhookDelivery).one().status == "delivered"
     db.close()
 
@@ -211,7 +211,7 @@ def test_failed_deliveries_are_retried_later_then_given_up_on(admin, monkeypatch
     _finalized_rx(admin)
     rec = _Receiver([500, 200])
     assert _pump(rec) == 1
-    db = app_db.SessionLocal()
+    db = hdb()
     d = db.query(WebhookDelivery).one()
     assert d.status == "pending" and d.attempts == 1 and d.response_code == 500 and d.next_attempt_at > app_db.utcnow()
     assert _pump(rec) == 0  # not due yet: no hammering a struggling server
@@ -219,7 +219,7 @@ def test_failed_deliveries_are_retried_later_then_given_up_on(admin, monkeypatch
     db.commit()
     db.close()
     assert _pump(rec) == 1
-    db = app_db.SessionLocal()
+    db = hdb()
     assert db.query(WebhookDelivery).one().status == "delivered"
     d = db.query(WebhookDelivery).one()
     d.status, d.attempts, d.next_attempt_at = "pending", len(integration.RETRY_DELAYS), app_db.utcnow()
@@ -227,7 +227,7 @@ def test_failed_deliveries_are_retried_later_then_given_up_on(admin, monkeypatch
     db.close()
     always_down = _Receiver([500] * 5)
     _pump(always_down)
-    db = app_db.SessionLocal()
+    db = hdb()
     assert db.query(WebhookDelivery).one().status == "failed"
     db.close()
 
@@ -236,7 +236,7 @@ def test_events_are_only_sent_to_webhooks_that_asked_for_them(admin, monkeypatch
     monkeypatch.setattr(integration, "check_url", lambda url: None)
     _hook(admin, events=["letter.issued"])
     _finalized_rx(admin)
-    db = app_db.SessionLocal()
+    db = hdb()
     assert db.query(WebhookDelivery).count() == 0
     db.close()
     inactive = _hook(admin, events=["prescription.finalized"], active=False)
@@ -289,7 +289,7 @@ def test_dangerous_webhook_addresses_are_refused(admin):
 def test_secrets_are_stored_encrypted_and_can_be_rotated(admin, monkeypatch):
     monkeypatch.setattr(integration, "check_url", lambda url: None)
     hook = _hook(admin)
-    db = app_db.SessionLocal()
+    db = hdb()
     row = db.get(Webhook, hook["id"])
     assert hook["secret"] not in row.secret_enc
     db.close()

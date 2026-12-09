@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.db import Base
 from app.models import Allergy, Condition, Counter, Medication, Patient
 from app.services import runtime_config
+from app.tenancy import require_hospital
 
 # ---------------------------------------------------------------- matching
 
@@ -197,7 +198,8 @@ def merge(db: Session, keep: Patient, dupe: Patient) -> dict:
     moved: dict[str, int] = {}
     for table in _patient_tables():
         res = db.execute(
-            text(f"UPDATE {table} SET patient_id = :k WHERE patient_id = :d"), {"k": keep.id, "d": dupe.id}
+            text(f"UPDATE {table} SET patient_id = :k WHERE patient_id = :d AND hospital_id = :h"),
+            {"k": keep.id, "d": dupe.id, "h": require_hospital(db)},
         )
         if res.rowcount:
             moved[table] = res.rowcount
@@ -256,7 +258,7 @@ def mrn_prefix(db: Session) -> str:
 def next_mrn(db: Session) -> str:
     """The next unused MRN, e.g. LCM-00016, never colliding with one a person typed by hand."""
     prefix = mrn_prefix(db)
-    row = db.get(Counter, "MRN")
+    row = db.get(Counter, (require_hospital(db), "MRN"))
     if row is None:
         row = Counter(key="MRN", value=db.scalar(select(func.count()).select_from(Patient)) or 0)
         db.add(row)

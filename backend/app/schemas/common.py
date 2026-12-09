@@ -14,6 +14,8 @@ class ORM(BaseModel):
 class LoginIn(BaseModel):
     email: str
     password: str
+    # Only needed when the same email and password are used at more than one hospital.
+    hospital: str | None = None
 
 
 class UserOut(ORM):

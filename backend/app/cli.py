@@ -7,6 +7,8 @@
     python -m app.cli reset-mfa EMAIL              remove a person's two-step verification
     python -m app.cli create-admin EMAIL NAME      create an administrator (password asked for)
 
+On an installation with more than one hospital, commands about people take --hospital CODE.
+
 Other command groups (backup, restore, licence, status) are added by their modules below.
 """
 
@@ -23,24 +25,56 @@ from sqlalchemy.exc import OperationalError
 from app.core import passwords
 from app.core.config import get_settings
 from app.core.security import decrypt_secret, encrypt_secret, hash_password
-from app.db import SessionLocal
-from app.models import AppSetting, User
+from app.db import hospital_session, system_session
+from app.models import Hospital, HospitalSetting, User
 from app.services import audit
 from app.services.runtime_config import SECRET_FIELDS
 
 
-def cmd_audit_verify(_args) -> int:
-    db = SessionLocal()
+def _hospitals() -> list[Hospital]:
+    db = system_session()
     try:
-        r = audit.verify_chain(db)
+        return list(db.scalars(select(Hospital).order_by(Hospital.created_at)))
     finally:
         db.close()
-    print(r.message)
-    if r.last_hash:
-        print(f"Latest hash (keep a copy somewhere the database administrator cannot change): {r.last_hash}")
-    if r.unchained:
-        print(f"{r.unchained} older entries pre-date the chain.")
-    return 0 if r.ok else 2
+
+
+def _hospital_db(args):
+    """A session for the hospital named by --hospital, or the only hospital. None (after a message) otherwise."""
+    rows = _hospitals()
+    code = (getattr(args, "hospital", None) or "").strip().upper()
+    if code:
+        rows = [h for h in rows if h.code.upper() == code]
+        if not rows:
+            print(f"No hospital with code {code}.", file=sys.stderr)
+            return None
+    if not rows:
+        print("The installation has no hospital yet. Start the application once first.", file=sys.stderr)
+        return None
+    if len(rows) > 1:
+        print("This installation has several hospitals: add --hospital CODE.", file=sys.stderr)
+        return None
+    return hospital_session(rows[0].id)
+
+
+def cmd_audit_verify(_args) -> int:
+    """Each hospital keeps its own chain; all of them are checked."""
+    worst = 0
+    rows = _hospitals()
+    for h in rows:
+        db = hospital_session(h.id)
+        try:
+            r = audit.verify_chain(db)
+        finally:
+            db.close()
+        print(f"[{h.code}] {r.message}" if len(rows) > 1 else r.message)
+        if r.last_hash:
+            print(f"Latest hash (keep a copy somewhere the database administrator cannot change): {r.last_hash}")
+        if r.unchained:
+            print(f"{r.unchained} older entries pre-date the chain.")
+        if not r.ok:
+            worst = 2
+    return worst
 
 
 def cmd_rotate_secret(args) -> int:
@@ -48,11 +82,10 @@ def cmd_rotate_secret(args) -> int:
     if len(new) < 32:
         print("The new secret must be at least 32 characters.", file=sys.stderr)
         return 1
-    db = SessionLocal()
+    db = system_session()
     try:
         n = 0
-        row = db.get(AppSetting, "runtime")
-        if row is not None:
+        for row in db.scalars(select(HospitalSetting).where(HospitalSetting.key == "runtime")):
             data = copy.deepcopy(row.value)
             for section, field in SECRET_FIELDS:
                 token = (data.get(section) or {}).get(field)
@@ -100,7 +133,9 @@ def _find(db, email: str) -> User | None:
 
 
 def cmd_unlock(args) -> int:
-    db = SessionLocal()
+    db = _hospital_db(args)
+    if db is None:
+        return 1
     try:
         u = _find(db, args.email)
         if u is None:
@@ -118,7 +153,9 @@ def cmd_unlock(args) -> int:
 
 
 def cmd_reset_mfa(args) -> int:
-    db = SessionLocal()
+    db = _hospital_db(args)
+    if db is None:
+        return 1
     try:
         u = _find(db, args.email)
         if u is None:
@@ -148,7 +185,9 @@ def cmd_create_admin(args) -> int:
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
-    db = SessionLocal()
+    db = _hospital_db(args)
+    if db is None:
+        return 1
     try:
         if _find(db, args.email):
             print("A user with that email already exists.", file=sys.stderr)
@@ -192,10 +231,16 @@ command("rotate-secret", "re-encrypt stored secrets under a new APP_SECRET_KEY",
     cmd_rotate_secret
 )
 command("encrypt-existing", "encrypt uploads written before DATA_ENCRYPTION_KEY was set")(cmd_encrypt_existing)
-command("unlock", "clear a lockout", (("email",), {}))(cmd_unlock)
-command("reset-mfa", "remove a person's two-step verification", (("email",), {}))(cmd_reset_mfa)
+_HOSPITAL = (("--hospital",), {"default": None, "help": "hospital code (when there is more than one)"})
+command("unlock", "clear a lockout", (("email",), {}), _HOSPITAL)(cmd_unlock)
+command("reset-mfa", "remove a person's two-step verification", (("email",), {}), _HOSPITAL)(cmd_reset_mfa)
 command(
-    "create-admin", "create an administrator", (("email",), {}), (("name",), {}), (("--password",), {"default": None})
+    "create-admin",
+    "create an administrator",
+    (("email",), {}),
+    (("name",), {}),
+    (("--password",), {"default": None}),
+    _HOSPITAL,
 )(cmd_create_admin)
 
 

@@ -56,7 +56,10 @@ def reset_clients() -> None:
 
 
 def collection_name(cfg: VectorStoreConfig, scope: str) -> str:
-    return f"{cfg.collection_prefix}_{'patient' if scope == 'patient' else 'knowledge'}"
+    # Each hospital has its own collections; the hospital an older install was upgraded into keeps the
+    # original names (empty namespace) so nothing needs re-indexing.
+    ns = f"{cfg.namespace}_" if cfg.namespace else ""
+    return f"{cfg.collection_prefix}_{ns}{'patient' if scope == 'patient' else 'knowledge'}"
 
 
 class VectorStore:

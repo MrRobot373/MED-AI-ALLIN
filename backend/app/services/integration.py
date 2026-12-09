@@ -32,6 +32,7 @@ from app.models import (
     ApiToken,
     Branch,
     Encounter,
+    Hospital,
     Letter,
     Order,
     Patient,
@@ -41,6 +42,7 @@ from app.models import (
     WebhookDelivery,
 )
 from app.services import printing
+from app.tenancy import bind, unscoped
 
 logger = get_logger("integration")
 
@@ -103,12 +105,18 @@ def authenticate(db: Session, request: Request, scope: str) -> ApiToken:
             401, "Send the key as 'Authorization: Bearer <key>'.", headers={"WWW-Authenticate": "Bearer"}
         )
     token = header[7:].strip()
-    row = db.scalars(select(ApiToken).where(ApiToken.token_hash == _hash(token))).first()
+    # Keys are looked up across hospitals; the request then works only with the key's hospital.
+    with unscoped(db):
+        row = db.scalars(select(ApiToken).where(ApiToken.token_hash == _hash(token))).first()
+        hospital = db.get(Hospital, row.hospital_id) if row is not None else None
     now = utcnow()
     if row is None or row.revoked_at is not None or (row.expires_at and row.expires_at < now):
         raise HTTPException(
             401, "This key is not valid, has expired or was revoked.", headers={"WWW-Authenticate": "Bearer"}
         )
+    if hospital is None or hospital.status != "active":
+        raise HTTPException(403, "Access for this hospital is suspended.")
+    bind(db, row.hospital_id)
     if scope not in (row.scopes or []):
         raise HTTPException(403, f"This key does not have the '{scope}' permission.")
     if not row.last_used_at or (now - row.last_used_at).total_seconds() > 60:

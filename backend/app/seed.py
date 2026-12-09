@@ -28,7 +28,7 @@ from app.core.config import PROJECT_ROOT, get_settings
 from app.core.errors import AppError
 from app.core.logging import configure_logging, get_logger
 from app.core.security import hash_password
-from app.db import SessionLocal
+from app.db import hospital_session
 from app.models import (
     Allergy,
     Appointment,
@@ -42,7 +42,8 @@ from app.models import (
     PrescriptionItem,
     User,
 )
-from app.services import documents
+from app.services import documents, hospitals
+from app.tenancy import require_hospital
 
 logger = get_logger("seed")
 PACKS = PROJECT_ROOT / "knowledge-packs"
@@ -412,10 +413,10 @@ def seed_knowledge(db, admin: User) -> list[str]:
     return created
 
 
-async def _process_all(ids: list[str]) -> None:
+async def _process_all(ids: list[str], hospital_id: str) -> None:
     for i, doc_id in enumerate(ids, start=1):
-        await documents.process(doc_id)
-        db = SessionLocal()
+        await documents.process(doc_id, hospital_id)
+        db = hospital_session(hospital_id)
         d = db.get(Document, doc_id)
         logger.info("[%d/%d] %s → %s%s", i, len(ids), d.title, d.status, f" ({d.error})" if d.error else "")
         db.close()
@@ -429,7 +430,9 @@ def main(argv: list[str]) -> int:
     run_migrations()
     bootstrap()
     cmd = argv[1] if len(argv) > 1 else "demo"
-    db = SessionLocal()
+    # Demo data goes into the installation's first hospital.
+    db = hospitals.primary_session()
+    hospital_id = require_hospital(db)
     try:
         admin = db.scalars(select(User).where(User.role == "admin")).first()
         ids: list[str] = []
@@ -474,7 +477,7 @@ def main(argv: list[str]) -> int:
     finally:
         db.close()
     logger.info("Processing %d documents…", len(ids))
-    asyncio.run(_process_all(ids))
+    asyncio.run(_process_all(ids, hospital_id))
     from app.rag.vector_store import reset_clients
 
     reset_clients()

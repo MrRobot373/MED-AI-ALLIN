@@ -14,6 +14,7 @@ from app.api.deps import DB, AdminUser, CurrentUser, client_ip, mfa_required_for
 from app.core import passwords, permissions, totp
 from app.core.config import get_settings
 from app.core.errors import AppError
+from app.core.logging import get_logger
 from app.core.security import (
     decrypt_secret,
     encrypt_secret,
@@ -22,7 +23,8 @@ from app.core.security import (
     new_session_token,
     verify_password,
 )
-from app.models import Role, User, UserSession
+from app.db import hospital_session
+from app.models import Hospital, Role, User, UserSession
 from app.schemas.common import (
     LoginIn,
     MfaDisableIn,
@@ -37,7 +39,9 @@ from app.schemas.common import (
 )
 from app.services import audit, runtime_config
 from app.services import branches as branches_service
+from app.services import hospitals as hospitals_service
 from app.services.rate_limit import login_limiter
+from app.tenancy import bind, unscoped
 
 router = APIRouter(prefix="/api", tags=["auth"])
 
@@ -57,6 +61,7 @@ PREFERENCE_KEYS = {
 }
 
 MFA_TOKEN_MINUTES = 5
+logger = get_logger(__name__)
 _TOO_MANY = "Too many sign-in attempts. Please wait a few minutes and try again."
 
 
@@ -159,27 +164,98 @@ def _revoke_sessions(user: User, db, *, keep: str | None = None) -> int:
 
 
 # ---- sign-in ----------------------------------------------------------------
+def _candidates(db, email: str, code: str) -> list[User]:
+    """Accounts with this email that may sign in, across hospitals (narrowed by the hospital code if given)."""
+    with unscoped(db):
+        q = (
+            select(User)
+            .join(Hospital, Hospital.id == User.hospital_id)
+            .where(func.lower(User.email) == email, Hospital.status != "archived")
+        )
+        if code:
+            q = q.where(func.upper(Hospital.code) == code)
+        return list(db.scalars(q))
+
+
+def _record_unknown(db, request: Request, email: str, code: str) -> None:
+    """A failed sign-in for an email nobody has goes to the hospital's log only when the hospital is known."""
+    with unscoped(db):
+        h = hospitals_service.by_code(db, code) if code else hospitals_service.only_active(db)
+        hid = h.id if h is not None else None
+    if hid is None:
+        logger.warning("Failed sign-in for unknown account %s from %s", email, client_ip(request))
+        return
+    hdb = hospital_session(hid)
+    try:
+        audit.record(
+            hdb, None, "auth.login_failed", f"Failed sign-in for {email}", ip=client_ip(request), outcome="failure"
+        )
+    finally:
+        hdb.close()
+
+
+def _with_own_hospital(user: User, fn) -> None:
+    hdb = hospital_session(user.hospital_id)
+    try:
+        own = hdb.get(User, user.id)
+        if own is not None:
+            fn(own, hdb)
+    finally:
+        hdb.close()
+
+
+def _enter_hospital(db, user: User) -> None:
+    """Bind the request to the person's hospital; refuse when that hospital is suspended."""
+    bind(db, user.hospital_id)
+    h = db.get(Hospital, user.hospital_id)
+    if h is None or h.status != "active":
+        raise AppError(
+            "Access to this hospital is currently suspended. Contact your MED-AI provider.",
+            status_code=403,
+            code="hospital_suspended",
+        )
+
+
 @router.post("/auth/login")
 def login(body: LoginIn, request: Request, response: Response, db: DB):
     s = get_settings()
     email = body.email.strip().lower()
+    code = hospitals_service.normalise_code(body.hospital or "")
     key = f"{email}|{client_ip(request)}"
     if not login_limiter.hit(key, s.login_rate_limit_attempts, s.login_rate_limit_window_seconds):
         raise HTTPException(429, _TOO_MANY)
-    user = db.scalars(select(User).where(func.lower(User.email) == email)).first()
-    if user is not None and user.locked_until and _aware(user.locked_until) > _now():
-        audit.record(
-            db, user, "auth.login_blocked", "Sign-in attempt while locked", ip=client_ip(request), outcome="failure"
-        )
-        raise HTTPException(429, _TOO_MANY)
-    if user is None or not verify_password(body.password, user.password_hash):
-        if user is None:
-            audit.record(
-                db, None, "auth.login_failed", f"Failed sign-in for {email}", ip=client_ip(request), outcome="failure"
-            )
-        else:
-            _fail(user, db, request, f"Failed sign-in for {email}")
+    candidates = _candidates(db, email, code)
+    if not candidates:
+        _record_unknown(db, request, email, code)
         raise HTTPException(401, "Incorrect email or password.")
+    for c in candidates:
+        if c.locked_until and _aware(c.locked_until) > _now():
+            _with_own_hospital(
+                c,
+                lambda u, hdb: audit.record(
+                    hdb,
+                    u,
+                    "auth.login_blocked",
+                    "Sign-in attempt while locked",
+                    ip=client_ip(request),
+                    outcome="failure",
+                ),
+            )
+            raise HTTPException(429, _TOO_MANY)
+    # The same email can belong to accounts at several hospitals; the password says which one is meant.
+    matches = [c for c in candidates if verify_password(body.password, c.password_hash)]
+    if not matches:
+        for c in candidates:
+            _with_own_hospital(c, lambda u, hdb: _fail(u, hdb, request, f"Failed sign-in for {email}"))
+        raise HTTPException(401, "Incorrect email or password.")
+    if len(matches) > 1:
+        raise AppError(
+            "This email is registered at more than one hospital. Enter your hospital code to continue.",
+            status_code=409,
+            code="hospital_required",
+        )
+    user = matches[0]
+    _enter_hospital(db, user)
     if not user.is_active:
         raise HTTPException(403, "This account has been deactivated. Contact your administrator.")
     login_limiter.reset(key)
@@ -199,9 +275,11 @@ def login(body: LoginIn, request: Request, response: Response, db: DB):
 @router.post("/auth/mfa/verify")
 def mfa_verify(body: MfaVerifyIn, request: Request, response: Response, db: DB):
     payload = _unsign(body.mfa_token)
-    user = db.get(User, payload["uid"]) if payload else None
+    with unscoped(db):
+        user = db.get(User, payload["uid"]) if payload else None
     if user is None or not user.mfa_enabled or not user.is_active:
         raise HTTPException(401, "This sign-in has expired. Start again.")
+    _enter_hospital(db, user)
     s = get_settings()
     if not login_limiter.hit(
         f"mfa|{user.id}|{client_ip(request)}", s.login_rate_limit_attempts, s.login_rate_limit_window_seconds
@@ -240,9 +318,11 @@ def logout(request: Request, response: Response, db: DB):
     s = get_settings()
     token = request.cookies.get(s.session_cookie_name)
     if token:
-        sess = db.scalars(select(UserSession).where(UserSession.token_hash == hash_token(token))).first()
-        if sess:
-            user = sess.user
+        with unscoped(db):
+            sess = db.scalars(select(UserSession).where(UserSession.token_hash == hash_token(token))).first()
+            user = sess.user if sess else None
+        if sess and user:
+            bind(db, sess.hospital_id)
             db.delete(sess)
             db.commit()
             audit.record(db, user, "auth.logout", "Signed out", ip=client_ip(request))
@@ -564,7 +644,28 @@ def reset_user_mfa(user_id: str, admin: AdminUser, db: DB):
 
 
 @router.get("/branding")
-def branding(db: DB):
-    """Public: the sign-in page needs the product name, logo and default theme."""
-    b = runtime_config.load(db).branding
-    return b.model_dump()
+def branding(request: Request, db: DB, hospital: str | None = None):
+    """Public: the sign-in page needs the product name, logo and default theme — the hospital's own when the
+    link names it (?hospital=CODE) or the installation has only one hospital, else the product defaults."""
+    with unscoped(db):
+        many = hospitals_service.only_active(db) is None
+        if hospital:
+            h = hospitals_service.by_code(db, hospital)
+        elif many:  # a signed-in person sees their own hospital's branding
+            token = request.cookies.get(get_settings().session_cookie_name)
+            sess = (
+                db.scalars(select(UserSession).where(UserSession.token_hash == hash_token(token))).first()
+                if token
+                else None
+            )
+            h = db.get(Hospital, sess.hospital_id) if sess is not None and _aware(sess.expires_at) > _now() else None
+        else:
+            h = hospitals_service.only_active(db)
+    if h is None or h.status != "active":
+        out = runtime_config.BrandingConfig().model_dump()
+        out.update(hospital_code=None, multi_hospital=many)
+        return out
+    bind(db, h.id)
+    out = runtime_config.load(db).branding.model_dump()
+    out.update(hospital_code=h.code, multi_hospital=many)
+    return out

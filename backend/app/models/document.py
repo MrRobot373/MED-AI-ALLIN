@@ -7,9 +7,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, TimestampMixin
 from app.models._ids import new_id
+from app.tenancy import HospitalScoped
 
 
-class Document(TimestampMixin, Base):
+class Document(HospitalScoped, TimestampMixin, Base):
     """Any ingested file. `scope="patient"` documents belong to exactly one patient and
     are only ever retrievable inside that patient's context; `scope="knowledge"`
     documents form the shared reference library."""
@@ -45,7 +46,7 @@ class Document(TimestampMixin, Base):
     chunks: Mapped[list[Chunk]] = relationship(back_populates="document", cascade="all, delete-orphan")
 
 
-class Chunk(Base):
+class Chunk(HospitalScoped, Base):
     __tablename__ = "chunks"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)

@@ -17,11 +17,11 @@ from app.core import storage
 from app.core.config import get_settings
 from app.core.errors import AppError, Conflict
 from app.core.logging import get_logger
-from app.db import SessionLocal, utcnow
+from app.db import hospital_session, system_session, utcnow
 from app.ingestion import chunking, identity, labs, parsers
 from app.models import Chunk, Document, Observation, Patient, User
 from app.rag import indexing
-from app.services import audit, runtime_config, vision
+from app.services import audit, hospitals, runtime_config, vision
 
 logger = get_logger(__name__)
 
@@ -146,7 +146,7 @@ def create(
 
     doc_id = uuid.uuid4().hex
     safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(filename).name)[:120] or "file"
-    folder = settings.uploads_dir / scope / (patient.id if patient else "library")
+    folder = hospitals.uploads_root(db) / scope / (patient.id if patient else "library")
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{doc_id}_{safe_name}"
     storage.write(path, data)
@@ -188,27 +188,30 @@ def create(
     return doc
 
 
-def stuck_ids(older_than_seconds: int = 120) -> list[str]:
-    """Documents that were mid-processing when the server stopped (not touched for a couple of minutes)."""
+def stuck_ids(older_than_seconds: int = 120) -> list[tuple[str, str]]:
+    """Documents (id, hospital) that were mid-processing when the server stopped (not touched for a couple
+    of minutes), across every hospital."""
     from datetime import timedelta
 
     cutoff = utcnow() - timedelta(seconds=older_than_seconds)
-    db = SessionLocal()
+    db = system_session()
     try:
-        return list(
-            db.scalars(
-                select(Document.id)
+        return [
+            (r[0], r[1])
+            for r in db.execute(
+                select(Document.id, Document.hospital_id)
                 .where(Document.status == "processing", Document.updated_at < cutoff)
                 .order_by(Document.created_at)
             )
-        )
+        ]
     finally:
         db.close()
 
 
-async def process(document_id: str) -> None:
-    """Background ingestion. Uses its own DB session (runs after the response)."""
-    db = SessionLocal()
+async def process(document_id: str, hospital_id: str) -> None:
+    """Background ingestion. Uses its own DB session (runs after the response), bound to the document's
+    hospital."""
+    db = hospital_session(hospital_id)
     try:
         doc = db.get(Document, document_id)
         if doc is None:

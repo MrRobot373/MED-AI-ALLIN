@@ -36,10 +36,10 @@ from app.core.config import PROJECT_ROOT, get_settings
 from app.core.errors import AppError
 from app.core.logging import configure_logging, get_logger
 from app.core.security import hash_password
-from app.db import SessionLocal
+from app.db import hospital_session, system_session
 from app.middleware import SecurityMiddleware
-from app.models import User
-from app.services import branches, runtime_config
+from app.models import Hospital, User
+from app.services import branches, hospitals, runtime_config
 
 logger = get_logger(__name__)
 
@@ -56,18 +56,25 @@ def run_migrations() -> None:
 
 def bootstrap() -> None:
     s = get_settings()
-    db = SessionLocal()
+    db = system_session()
     try:
-        if not db.scalar(select(func.count()).select_from(User)):
-            if s.is_production:
-                problems = passwords.validate(
-                    s.bootstrap_admin_password, email=s.bootstrap_admin_email, name=s.bootstrap_admin_name
+        primary = hospitals.ensure_primary(db)
+        first_install = not db.scalar(select(func.count()).select_from(User))
+        hospital_ids = [h.id for h in db.scalars(select(Hospital))]
+    finally:
+        db.close()
+    if first_install:
+        if s.is_production:
+            problems = passwords.validate(
+                s.bootstrap_admin_password, email=s.bootstrap_admin_email, name=s.bootstrap_admin_name
+            )
+            if problems:
+                raise RuntimeError(
+                    "BOOTSTRAP_ADMIN_PASSWORD is not acceptable for a production install: " + " ".join(problems)
                 )
-                if problems:
-                    raise RuntimeError(
-                        "BOOTSTRAP_ADMIN_PASSWORD is not acceptable for a production install: " + " ".join(problems)
-                    )
-            db.add(
+        hdb = hospital_session(primary.id)
+        try:
+            hdb.add(
                 User(
                     email=s.bootstrap_admin_email.lower(),
                     full_name=s.bootstrap_admin_name,
@@ -76,17 +83,22 @@ def bootstrap() -> None:
                     must_change_password=s.is_production,
                 )
             )
-            db.commit()
-            logger.warning(
-                "Created first administrator %s — change the password after signing in.", s.bootstrap_admin_email
-            )
-        runtime_config.load(db)
-        branches.ensure_default(db)
-        for u in db.scalars(select(User)):
-            branches.ensure_membership(db, u)
-        db.commit()
-    finally:
-        db.close()
+            hdb.commit()
+        finally:
+            hdb.close()
+        logger.warning(
+            "Created first administrator %s — change the password after signing in.", s.bootstrap_admin_email
+        )
+    for hid in hospital_ids:
+        hdb = hospital_session(hid)
+        try:
+            runtime_config.load(hdb)
+            branches.ensure_default(hdb)
+            for u in hdb.scalars(select(User)):
+                branches.ensure_membership(hdb, u)
+            hdb.commit()
+        finally:
+            hdb.close()
 
 
 async def _recover_documents() -> None:
@@ -95,9 +107,9 @@ async def _recover_documents() -> None:
 
     try:
         ids = await asyncio.to_thread(documents.stuck_ids)
-        for doc_id in ids:
+        for doc_id, hospital_id in ids:
             logger.info("Resuming processing of document %s", doc_id)
-            await documents.process(doc_id)
+            await documents.process(doc_id, hospital_id)
     except Exception:
         logger.warning("Could not resume interrupted documents", exc_info=True)
 
@@ -107,7 +119,7 @@ async def _webhook_worker() -> None:
     from app.services import integration
 
     def tick() -> int:
-        db = SessionLocal()
+        db = system_session()  # one pass delivers every hospital's queue
         try:
             return integration.deliver_due(db)
         finally:
@@ -135,7 +147,9 @@ async def _backup_scheduler() -> None:
         try:
 
             def tick() -> None:
-                db = SessionLocal()
+                # Backups cover the whole installation; until the platform console has its own settings the
+                # schedule is the first hospital's.
+                db = hospitals.primary_session()
                 try:
                     if backup.due(db, datetime.now(tz)):
                         cfg = runtime_config.load(db).backup

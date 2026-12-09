@@ -13,15 +13,17 @@ from __future__ import annotations
 
 import threading
 import time
+from dataclasses import dataclass
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.security import decrypt_secret, encrypt_secret, mask_secret
-from app.models import AppSetting
+from app.models import Hospital, HospitalSetting
+from app.tenancy import require_hospital
 
 LLMProvider = Literal["ollama", "openai"]
 EmbeddingProvider = Literal["ollama", "openai", "local"]
@@ -146,6 +148,15 @@ class VectorStoreConfig(BaseModel):
     url: str = "http://localhost:6333"
     api_key: str | None = None
     collection_prefix: str = "gms"
+    # The hospital's own namespace inside the store (set when the configuration is loaded, never saved).
+    _namespace: str = PrivateAttr(default="")
+
+    def set_namespace(self, value: str) -> None:
+        self._namespace = value
+
+    @property
+    def namespace(self) -> str:
+        return self._namespace
 
 
 class BrandingConfig(BaseModel):
@@ -249,12 +260,21 @@ SECRET_FIELDS: tuple[tuple[str, str], ...] = (
 )
 
 _KEY = "runtime"
-_cache: RuntimeConfig | None = None
-_cache_stamp = None
-_checked = 0.0
 _lock = threading.Lock()
 # Settings saved by another process (a CLI command, a second worker) are picked up within this time.
 _RECHECK_SECONDS = 3.0
+
+
+@dataclass
+class _Cached:
+    cfg: RuntimeConfig
+    stamp: object
+    checked: float
+    storage_key: str
+
+
+# One configuration per hospital (see app.tenancy).
+_cache: dict[str, _Cached] = {}
 
 
 def _defaults() -> RuntimeConfig:
@@ -293,47 +313,69 @@ def _encrypt_copy(cfg: RuntimeConfig) -> dict:
     return data
 
 
+def _row(db: Session) -> HospitalSetting | None:
+    return db.scalars(select(HospitalSetting).where(HospitalSetting.key == _KEY)).first()
+
+
+def _storage_key(db: Session, hospital_id: str) -> str:
+    h = db.get(Hospital, hospital_id)
+    return h.storage_key if h is not None else ""
+
+
+def _bind_namespace(cfg: RuntimeConfig, storage_key: str) -> RuntimeConfig:
+    cfg.vector_store.set_namespace(storage_key)
+    return cfg
+
+
 def load(db: Session) -> RuntimeConfig:
-    global _cache, _cache_stamp, _checked
-    if _cache is not None and time.monotonic() - _checked < _RECHECK_SECONDS:
-        return _cache
+    """The configuration of the hospital this session is bound to."""
+    hid = require_hospital(db)
+    entry = _cache.get(hid)
+    if entry is not None and time.monotonic() - entry.checked < _RECHECK_SECONDS:
+        return entry.cfg
     with _lock:
-        stamp = db.scalar(select(AppSetting.updated_at).where(AppSetting.key == _KEY))
-        _checked = time.monotonic()
-        if _cache is not None and stamp is not None and stamp == _cache_stamp:
-            return _cache
-        row = db.get(AppSetting, _KEY)
+        stamp = db.scalar(select(HospitalSetting.updated_at).where(HospitalSetting.key == _KEY))
+        entry = _cache.get(hid)
+        if entry is not None and stamp is not None and stamp == entry.stamp:
+            entry.checked = time.monotonic()
+            return entry.cfg
+        row = _row(db)
         if row is None:
             cfg = _defaults()
-            row = AppSetting(key=_KEY, value=_encrypt_copy(cfg))
+            row = HospitalSetting(key=_KEY, value=_encrypt_copy(cfg))
             db.add(row)
             db.commit()
         else:
             db.refresh(row)
             cfg = RuntimeConfig.model_validate(_decrypt_in_place(dict(row.value)))
-        _cache, _cache_stamp = cfg, row.updated_at
+        key = _storage_key(db, hid)
+        _cache[hid] = _Cached(_bind_namespace(cfg, key), row.updated_at, time.monotonic(), key)
         return cfg
 
 
 def save(db: Session, cfg: RuntimeConfig, user_id: str | None = None) -> RuntimeConfig:
-    global _cache, _cache_stamp, _checked
+    hid = require_hospital(db)
     with _lock:
-        row = db.get(AppSetting, _KEY)
+        row = _row(db)
         data = _encrypt_copy(cfg)
         if row is None:
-            row = AppSetting(key=_KEY, value=data, updated_by=user_id)
+            row = HospitalSetting(key=_KEY, value=data, updated_by=user_id)
             db.add(row)
         else:
             row.value = data
             row.updated_by = user_id
         db.commit()
-        _cache, _cache_stamp, _checked = cfg.model_copy(deep=True), row.updated_at, time.monotonic()
-    return _cache
+        key = _storage_key(db, hid)
+        saved = _bind_namespace(cfg.model_copy(deep=True), key)
+        _cache[hid] = _Cached(saved, row.updated_at, time.monotonic(), key)
+    return saved
 
 
-def invalidate_cache() -> None:
-    global _cache, _cache_stamp
-    _cache, _cache_stamp = None, None
+def invalidate_cache(hospital_id: str | None = None) -> None:
+    if hospital_id is None:
+        _cache.clear()
+    else:
+        _cache.pop(hospital_id, None)
 
 
 def apply_section_update(cfg: RuntimeConfig, section: str, patch: dict) -> RuntimeConfig:

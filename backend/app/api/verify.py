@@ -11,6 +11,7 @@ from app.core.config import get_settings
 from app.models import Letter, Prescription, User
 from app.services import printing, runtime_config
 from app.services.rate_limit import login_limiter
+from app.tenancy import bind, unscoped
 
 router = APIRouter(prefix="/api/verify", tags=["verification"])
 
@@ -20,7 +21,10 @@ def verify_prescription(rx_id: str, s: str, request: Request, db: DB):
     st = get_settings()
     if not login_limiter.hit(f"verify|{client_ip(request)}", 60, 600):
         raise HTTPException(429, "Too many checks. Please wait a few minutes.")
-    rx = db.get(Prescription, rx_id)
+    with unscoped(db):
+        rx = db.get(Prescription, rx_id)
+    if rx is not None:
+        bind(db, rx.hospital_id)
     if rx is None or not hmac.compare_digest(s, printing.verify_sig(rx_id)) or rx.status == "draft":
         raise HTTPException(404, "This prescription could not be verified.")
     doctor = db.get(User, rx.clinician_id) if rx.clinician_id else None
@@ -41,7 +45,10 @@ def verify_prescription(rx_id: str, s: str, request: Request, db: DB):
 def verify_letter(letter_id: str, s: str, request: Request, db: DB):
     if not login_limiter.hit(f"verify|{client_ip(request)}", 60, 600):
         raise HTTPException(429, "Too many checks. Please wait a few minutes.")
-    row = db.get(Letter, letter_id)
+    with unscoped(db):
+        row = db.get(Letter, letter_id)
+    if row is not None:
+        bind(db, row.hospital_id)
     if row is None or not hmac.compare_digest(s, printing.verify_sig(letter_id, "letter")) or row.status == "draft":
         raise HTTPException(404, "This document could not be verified.")
     doctor = db.get(User, row.author_id) if row.author_id else None

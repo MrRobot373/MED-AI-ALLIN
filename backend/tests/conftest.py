@@ -122,8 +122,23 @@ def client():
         yield c
 
 
+def main_hospital_id() -> str:
+    from app.services import hospitals
+
+    db = app_db.system_session()
+    try:
+        return hospitals.ensure_primary(db).id
+    finally:
+        db.close()
+
+
+def hdb():
+    """A database session bound to the main (first) hospital, as the application's requests are."""
+    return app_db.hospital_session(main_hospital_id())
+
+
 def make_user(email: str, role: str, password: str = "Password@123") -> None:
-    db = app_db.SessionLocal()
+    db = hdb()
     db.add(User(email=email, full_name=email.split("@")[0].title(), role=role, password_hash=hash_password(password)))
     db.commit()
     db.close()

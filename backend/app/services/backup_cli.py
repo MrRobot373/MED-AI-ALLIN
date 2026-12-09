@@ -8,8 +8,7 @@ from pathlib import Path
 
 from app.cli import command
 from app.core.errors import AppError
-from app.db import SessionLocal
-from app.services import audit, backup, licensing, runtime_config
+from app.services import audit, backup, hospitals, licensing, runtime_config
 
 
 def _fail(exc: Exception) -> int:
@@ -29,7 +28,7 @@ def _human(n: int) -> str:
     "backup", "take a backup now", (("--no-vectors",), {"action": "store_true", "help": "leave out the search index"})
 )
 def cmd_backup(args) -> int:
-    db = SessionLocal()
+    db = hospitals.primary_session()
     try:
         cfg = runtime_config.load(db).backup
         r = backup.run_and_record(
@@ -69,7 +68,7 @@ def cmd_backup_verify(args) -> int:
     if not target:
         print("There are no backups to check.", file=sys.stderr)
         return 1
-    db = SessionLocal()
+    db = hospitals.primary_session()
     try:
         r = (
             backup.verify_and_record(db, target)
@@ -111,7 +110,7 @@ def cmd_restore(args) -> int:
         bootstrap()
     except AppError as exc:
         return _fail(exc)
-    db = SessionLocal()
+    db = hospitals.primary_session()
     try:
         audit.record(
             db,
@@ -132,7 +131,7 @@ def cmd_restore(args) -> int:
 
 @command("status", "one-screen health summary for the operator")
 def cmd_status(_args) -> int:
-    db = SessionLocal()
+    db = hospitals.primary_session()
     try:
         lic = licensing.state(db)
         b = backup.status(db)
@@ -152,7 +151,7 @@ def cmd_status(_args) -> int:
 
 @command("licence", "show the installed licence and this server's install id")
 def cmd_licence(_args) -> int:
-    db = SessionLocal()
+    db = hospitals.primary_session()
     try:
         print(json.dumps(licensing.state(db), indent=2, default=str))
     finally:
@@ -233,7 +232,7 @@ def cmd_doctor(_args) -> int:
         if st.encryption_at_rest_attested
         else "not recorded; encrypt the data volume and set ENCRYPTION_AT_REST_ATTESTED=true",
     )
-    db = SessionLocal()
+    db = hospitals.primary_session()
     try:
         url = runtime_config.load(db).llm.base_url
     except Exception:

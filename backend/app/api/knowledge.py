@@ -92,7 +92,7 @@ async def upload(
         version=version,
         document_date=document_date,
     )
-    background.add_task(documents.process, doc.id)
+    background.add_task(documents.process, doc.id, doc.hospital_id)
     return doc_out(doc)
 
 

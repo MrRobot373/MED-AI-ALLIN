@@ -10,9 +10,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, TimestampMixin, UTCDateTime, utcnow
 from app.models._ids import new_id
+from app.tenancy import HospitalScoped
 
 
-class Appointment(TimestampMixin, Base):
+class Appointment(HospitalScoped, TimestampMixin, Base):
     """Deliberately minimal: who is expected on which day. No slots, no billing."""
 
     __tablename__ = "appointments"
@@ -29,7 +30,7 @@ class Appointment(TimestampMixin, Base):
     branch_id: Mapped[str | None] = mapped_column(ForeignKey("branches.id", ondelete="SET NULL"), index=True)
 
 
-class Prescription(TimestampMixin, Base):
+class Prescription(HospitalScoped, TimestampMixin, Base):
     __tablename__ = "prescriptions"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
@@ -54,7 +55,7 @@ class Prescription(TimestampMixin, Base):
     )
 
 
-class PrescriptionItem(Base):
+class PrescriptionItem(HospitalScoped, Base):
     __tablename__ = "prescription_items"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
@@ -74,7 +75,7 @@ class PrescriptionItem(Base):
     prescription: Mapped[Prescription] = relationship(back_populates="items")
 
 
-class Order(TimestampMixin, Base):
+class Order(HospitalScoped, TimestampMixin, Base):
     """An investigation the doctor asked for. When the report comes back and is
     uploaded, it is matched to the open order and surfaced for review."""
 

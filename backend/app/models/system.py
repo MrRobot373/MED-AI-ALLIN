@@ -6,6 +6,7 @@ from sqlalchemy import JSON, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, UTCDateTime, utcnow
+from app.tenancy import HospitalScoped
 
 
 class AppSetting(Base):
@@ -17,7 +18,7 @@ class AppSetting(Base):
     updated_by: Mapped[str | None] = mapped_column(String(32))
 
 
-class AuditLog(Base):
+class AuditLog(HospitalScoped, Base):
     __tablename__ = "audit_logs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

@@ -8,6 +8,8 @@ import re
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.tenancy import require_hospital
+
 _STOP = set(
     [
         "a",
@@ -121,9 +123,11 @@ def search(
     sql = (
         "SELECT c.id, bm25(chunks_fts) AS s FROM chunks_fts "
         "JOIN chunks c ON c.id = chunks_fts.chunk_id JOIN documents d ON d.id = c.document_id "
-        "WHERE chunks_fts MATCH :m AND c.scope = :scope AND d.status = 'ready' AND d.is_active = 1"
+        "WHERE chunks_fts MATCH :m AND c.hospital_id = :hid AND c.scope = :scope "
+        "AND d.status = 'ready' AND d.is_active = 1"
     )
-    params: dict = {"m": match, "scope": scope, "k": limit}
+    # Raw SQL is not filtered by app.tenancy, so the hospital condition is written here.
+    params: dict = {"m": match, "hid": require_hospital(db), "scope": scope, "k": limit}
     if patient_id:
         sql += " AND c.patient_id = :pid"
         params["pid"] = patient_id

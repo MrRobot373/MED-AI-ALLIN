@@ -4,11 +4,10 @@ import copy
 
 import pytest
 
-from app import db as app_db
 from app.clinical import content, testbank
 from app.formulary.catalog import load
 from app.models import User
-from tests.conftest import login, make_user
+from tests.conftest import hdb, login, make_user
 
 PW = "Password@123"
 
@@ -78,7 +77,7 @@ def test_content_hash_is_stable_and_follows_the_content(tmp_path, monkeypatch):
 
 def _doctor(email, reg="KMC-1", name="Doctor"):
     make_user(email, "clinician")
-    db = app_db.SessionLocal()
+    db = hdb()
     u = db.query(User).filter_by(email=email).one()
     u.registration_no, u.registration_council, u.full_name = reg, "Karnataka Medical Council", name
     db.commit()
@@ -87,7 +86,7 @@ def _doctor(email, reg="KMC-1", name="Doctor"):
 
 def _viewer_pharmacist(email, reg="KPC-9"):
     make_user(email, "viewer")
-    db = app_db.SessionLocal()
+    db = hdb()
     u = db.query(User).filter_by(email=email).one()
     u.registration_no, u.full_name = reg, "Pharma Cist"
     db.commit()

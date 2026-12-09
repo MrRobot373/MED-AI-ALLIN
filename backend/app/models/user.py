@@ -2,21 +2,23 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, TimestampMixin, UTCDateTime, utcnow
 from app.models._ids import new_id
 from app.models.rbac import Role  # noqa: F401
+from app.tenancy import HospitalScoped
 
 ROLES = ("admin", "clinician", "viewer", "front_desk")
 
 
-class User(TimestampMixin, Base):
+class User(HospitalScoped, TimestampMixin, Base):
     __tablename__ = "users"
+    __table_args__ = (UniqueConstraint("hospital_id", "email", name="uq_users_hospital_email"),)
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
-    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    email: Mapped[str] = mapped_column(String(255), index=True)
     full_name: Mapped[str] = mapped_column(String(200))
     title: Mapped[str | None] = mapped_column(String(80))
     specialty: Mapped[str | None] = mapped_column(String(120))
@@ -52,7 +54,7 @@ class User(TimestampMixin, Base):
         return permission in permissions_for(self)
 
 
-class UserSession(Base):
+class UserSession(HospitalScoped, Base):
     __tablename__ = "user_sessions"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)

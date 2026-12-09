@@ -9,10 +9,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from app import db as app_db
 from app.core.config import get_settings
 from app.services import backup
-from tests.conftest import create_patient, lab_pdf, upload
+from tests.conftest import create_patient, hdb, lab_pdf, main_hospital_id, upload
 
 KEY = "correct horse battery staple"
 
@@ -96,7 +95,7 @@ def test_old_backups_are_pruned_to_the_configured_number(admin, keyed):
 
 def test_schedule_runs_once_a_day_after_its_time(admin, keyed):
     tz = ZoneInfo("Asia/Kolkata")
-    db = app_db.SessionLocal()
+    db = hdb()
     try:
         admin.put("/api/settings/backup", json={"time": "02:00", "enabled": True})
         before = datetime(2026, 11, 2, 1, 30, tzinfo=tz)
@@ -168,7 +167,7 @@ def test_restore_through_the_command_line_brings_everything_back(tmp_path):
 
     py(
         "from app.main import run_migrations, bootstrap; run_migrations(); bootstrap();"
-        "from app.db import SessionLocal; from app.models import Patient; db=SessionLocal();"
+        "from app.services import hospitals; from app.models import Patient; db=hospitals.primary_session();"
         "[db.add(Patient(mrn=f'R-{i}', first_name='Re', last_name=f'Store{i}')) for i in range(3)]; db.commit();"
         "from app.core.config import get_settings; u=get_settings().uploads_dir; u.mkdir(parents=True, exist_ok=True); (u/'scan.bin').write_bytes(b'z'*4096)"
     )
@@ -178,12 +177,12 @@ def test_restore_through_the_command_line_brings_everything_back(tmp_path):
     assert cli("backup-verify", name).returncode == 0
 
     py(
-        "from app.db import SessionLocal; from app.models import Patient; db=SessionLocal(); [db.delete(p) for p in db.query(Patient)]; db.commit()"
+        "from app.db import system_session; from app.models import Patient; db=system_session(); [db.delete(p) for p in db.query(Patient)]; db.commit()"
     )
     (data / "uploads" / "scan.bin").unlink()
     assert (
         py(
-            "from app.db import SessionLocal; from app.models import Patient; print(SessionLocal().query(Patient).count())"
+            "from app.db import system_session; from app.models import Patient; print(system_session().query(Patient).count())"
         )
         == "0"
     )
@@ -192,7 +191,7 @@ def test_restore_through_the_command_line_brings_everything_back(tmp_path):
     assert refused.returncode == 2 and "--yes" in refused.stdout
     assert (
         py(
-            "from app.db import SessionLocal; from app.models import Patient; print(SessionLocal().query(Patient).count())"
+            "from app.db import system_session; from app.models import Patient; print(system_session().query(Patient).count())"
         )
         == "0"
     )
@@ -201,7 +200,7 @@ def test_restore_through_the_command_line_brings_everything_back(tmp_path):
     assert done.returncode == 0, done.stderr
     assert (
         py(
-            "from app.db import SessionLocal; from app.models import Patient; print(SessionLocal().query(Patient).count())"
+            "from app.db import system_session; from app.models import Patient; print(system_session().query(Patient).count())"
         )
         == "3"
     )
@@ -216,7 +215,7 @@ def test_documents_left_half_processed_by_a_crash_are_found_and_resumed(admin):
 
     pid = create_patient(admin, mrn="REC-1")["id"]
     up = upload(admin, pid, lab_pdf("Alice Tester", "REC-1", [("HbA1c", "7.1", "%", "4.0-5.6")])).json()
-    db = app_db.SessionLocal()
+    db = hdb()
     try:
         doc = db.get(Document, up["id"])
         assert doc.status == "ready"
@@ -230,13 +229,13 @@ def test_documents_left_half_processed_by_a_crash_are_found_and_resumed(admin):
             .values(updated_at=datetime.now(ZoneInfo("UTC")) - timedelta(minutes=10))
         )
         db.commit()
-        assert documents.stuck_ids() == [doc.id]
+        assert documents.stuck_ids() == [(doc.id, doc.hospital_id)]
     finally:
         db.close()
     import asyncio
 
-    asyncio.run(documents.process(up["id"]))
-    db = app_db.SessionLocal()
+    asyncio.run(documents.process(up["id"], main_hospital_id()))
+    db = hdb()
     try:
         assert db.get(Document, up["id"]).status == "ready" and documents.stuck_ids() == []
     finally:

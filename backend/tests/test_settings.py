@@ -2,8 +2,8 @@ import json
 
 from sqlalchemy import select
 
-from app import db as app_db
-from app.models import AppSetting
+from app.models import HospitalSetting
+from tests.conftest import hdb
 
 
 def test_secret_is_encrypted_at_rest_and_masked(admin):
@@ -21,7 +21,7 @@ def test_secret_is_encrypted_at_rest_and_masked(admin):
     assert "api_key" not in llm
     assert llm["has_api_key"] is True
     assert llm["api_key_preview"].endswith("3456")
-    raw = json.dumps(app_db.SessionLocal().scalars(select(AppSetting)).first().value)
+    raw = json.dumps(hdb().scalars(select(HospitalSetting)).first().value)
     assert "sk-supersecret-123456" not in raw
 
 
@@ -70,15 +70,13 @@ def test_connection_test_reports_failure_not_crash(admin):
 
 
 def test_settings_saved_by_another_process_are_picked_up(admin, monkeypatch):
-    from app.db import SessionLocal
-    from app.models import AppSetting
     from app.services import runtime_config
 
     monkeypatch.setattr(runtime_config, "_RECHECK_SECONDS", 0)
-    db = SessionLocal()
+    db = hdb()
     try:
         runtime_config.load(db)
-        row = db.get(AppSetting, "runtime")
+        row = db.scalars(select(HospitalSetting).where(HospitalSetting.key == "runtime")).one()
         row.value = {**row.value, "llm": {**row.value["llm"], "model": "set-elsewhere"}}  # as a CLI command would
         db.commit()
         assert runtime_config.load(db).llm.model == "set-elsewhere"

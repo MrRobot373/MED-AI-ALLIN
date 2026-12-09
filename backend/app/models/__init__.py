@@ -1,6 +1,7 @@
 from app.models.ai import AIRun, Conversation, Message
 from app.models.care import Appointment, Order, Prescription, PrescriptionItem
 from app.models.document import Chunk, Document
+from app.models.hospital import Hospital, HospitalSetting
 from app.models.library import (
     ApiToken,
     ContentSignoff,
@@ -18,6 +19,8 @@ from app.models.system import AppSetting, AuditLog
 from app.models.user import User, UserSession
 
 __all__ = [
+    "Hospital",
+    "HospitalSetting",
     "Role",
     "AIRun",
     "ApiToken",

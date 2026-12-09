@@ -10,8 +10,9 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.security import hash_token
 from app.db import get_db
-from app.models import User, UserSession
+from app.models import Hospital, User, UserSession
 from app.services import runtime_config
+from app.tenancy import bind, unscoped
 
 DB = Annotated[Session, Depends(get_db)]
 
@@ -36,16 +37,27 @@ def current_user(request: Request, db: DB) -> User:
     token = request.cookies.get(settings.session_cookie_name)
     if not token:
         raise HTTPException(401, "Not signed in")
-    session = db.query(UserSession).filter(UserSession.token_hash == hash_token(token)).one_or_none()
+    # The session token is looked up across hospitals; from then on everything is bound to the user's hospital.
+    with unscoped(db):
+        session = db.query(UserSession).filter(UserSession.token_hash == hash_token(token)).one_or_none()
+        user = session.user if session is not None else None
+        hospital = db.get(Hospital, session.hospital_id) if session is not None else None
     now = datetime.now(UTC)
-    if session is None or _aware(session.expires_at) < now:
+    if session is None or user is None or _aware(session.expires_at) < now:
         raise HTTPException(401, "Session expired — please sign in again")
+    bind(db, session.hospital_id)
+    request.state.hospital_id = session.hospital_id
+    if hospital is None or hospital.status != "active":
+        raise AppError(
+            "Access to this hospital is currently suspended. Contact your MED-AI provider.",
+            status_code=403,
+            code="hospital_suspended",
+        )
     cfg = runtime_config.load(db).security
     if now - _aware(session.created_at) > timedelta(hours=cfg.session_absolute_hours):
         db.delete(session)
         db.commit()
         raise HTTPException(401, "Your session has reached its maximum length — please sign in again")
-    user = session.user
     if not user.is_active:
         raise HTTPException(401, "Account is deactivated")
     # Sliding expiry, written at most once a minute.
@@ -84,6 +96,23 @@ def require_permission(*permissions: str):
 
 
 AdminUser = Annotated[User, Depends(require_permission("admin.manage"))]
+
+
+def installation_admin(user: AdminUser, db: DB) -> User:
+    """Installation-wide controls (backups, restore, the licence) belong to the hospital administrator only on an
+    installation that serves just their hospital; on a shared platform the MED-AI provider runs them."""
+    from sqlalchemy import func, select
+
+    if (db.scalar(select(func.count()).select_from(Hospital)) or 0) > 1:
+        raise AppError(
+            "Backups and the licence are managed by your MED-AI provider on this installation.",
+            status_code=403,
+            code="platform_managed",
+        )
+    return user
+
+
+InstallationAdmin = Annotated[User, Depends(installation_admin)]
 # Clinical writes (notes, prescriptions, results, problems…)
 WriteUser = Annotated[User, Depends(require_permission("clinical.write"))]
 # Reading clinical content — everyone except the front desk

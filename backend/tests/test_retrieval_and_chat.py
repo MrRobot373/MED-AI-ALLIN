@@ -2,9 +2,8 @@ import json
 
 import pytest
 
-from app import db as app_db
 from app.rag import lexical
-from tests.conftest import create_patient, lab_pdf, upload
+from tests.conftest import create_patient, hdb, lab_pdf, upload
 
 
 def _events(resp_text: str) -> list[tuple[str, dict]]:
@@ -41,7 +40,7 @@ def test_patient_isolation_in_retrieval(clinician):
 
 
 def test_unscoped_patient_search_is_refused():
-    db = app_db.SessionLocal()
+    db = hdb()
     with pytest.raises(ValueError):
         lexical.search(db, "creatinine", "patient", 10)
 

@@ -9,9 +9,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin, UTCDateTime, utcnow
 from app.models._ids import new_id
+from app.tenancy import HospitalScoped
 
 
-class RxTemplate(TimestampMixin, Base):
+class RxTemplate(HospitalScoped, TimestampMixin, Base):
     """A saved set of medicines (and diagnosis / advice) a doctor applies to a new prescription."""
 
     __tablename__ = "rx_templates"
@@ -27,7 +28,7 @@ class RxTemplate(TimestampMixin, Base):
     last_used_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
 
-class DrugFavourite(Base):
+class DrugFavourite(HospitalScoped, Base):
     """One medicine with the dose the doctor usually writes for it."""
 
     __tablename__ = "drug_favourites"
@@ -43,14 +44,15 @@ class DrugFavourite(Base):
     instructions: Mapped[str | None] = mapped_column(String(300))
 
 
-class Letter(TimestampMixin, Base):
+class Letter(HospitalScoped, TimestampMixin, Base):
     __tablename__ = "letters"
+    __table_args__ = (UniqueConstraint("hospital_id", "number", name="uq_letters_hospital_number"),)
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
     kind: Mapped[str] = mapped_column(
         String(24), index=True
     )  # medical_certificate | fitness | referral | visit_summary
-    number: Mapped[str | None] = mapped_column(String(32), unique=True)  # given when issued, e.g. MC-2026-0007
+    number: Mapped[str | None] = mapped_column(String(32))  # given when issued, e.g. MC-2026-0007
     status: Mapped[str] = mapped_column(String(12), default="draft")  # draft | final | void
     patient_id: Mapped[str] = mapped_column(ForeignKey("patients.id", ondelete="CASCADE"), index=True)
     encounter_id: Mapped[str | None] = mapped_column(ForeignKey("encounters.id", ondelete="SET NULL"))
@@ -62,16 +64,19 @@ class Letter(TimestampMixin, Base):
     void_reason: Mapped[str | None] = mapped_column(String(300))
 
 
-class Counter(Base):
+class Counter(HospitalScoped, Base):
     """Gap-free sequence numbers per document type and year."""
 
     __tablename__ = "counters"
 
+    hospital_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("hospitals.id", ondelete="CASCADE"), primary_key=True
+    )
     key: Mapped[str] = mapped_column(String(40), primary_key=True)
     value: Mapped[int] = mapped_column(Integer, default=0)
 
 
-class ApiToken(Base):
+class ApiToken(HospitalScoped, Base):
     """A key another system (billing, pharmacy) uses to read what it is allowed to. Only a hash is stored."""
 
     __tablename__ = "api_tokens"
@@ -89,7 +94,7 @@ class ApiToken(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
 
-class Webhook(TimestampMixin, Base):
+class Webhook(HospitalScoped, TimestampMixin, Base):
     __tablename__ = "webhooks"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
@@ -104,7 +109,7 @@ class Webhook(TimestampMixin, Base):
     last_delivery_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
 
-class WebhookDelivery(Base):
+class WebhookDelivery(HospitalScoped, Base):
     """One message to send to one webhook (an outbox row, written in the same transaction as the event)."""
 
     __tablename__ = "webhook_deliveries"
@@ -122,7 +127,7 @@ class WebhookDelivery(Base):
     delivered_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
 
-class ContentSignoff(Base):
+class ContentSignoff(HospitalScoped, Base):
     """A named professional's approval of one area of clinical content, bound to the exact content (by hash) they reviewed."""
 
     __tablename__ = "content_signoffs"

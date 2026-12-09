@@ -47,8 +47,9 @@ def next_mrn(db: DB, _: StaffUser):
     """What the next automatic MRN will look like (it is only reserved when a patient is saved)."""
     prefix = dedupe.mrn_prefix(db)
     from app.models import Counter
+    from app.tenancy import require_hospital
 
-    row = db.get(Counter, "MRN")
+    row = db.get(Counter, (require_hospital(db), "MRN"))
     return {"prefix": prefix, "example": f"{prefix}-{((row.value if row else db.query(Patient).count()) + 1):05d}"}
 
 

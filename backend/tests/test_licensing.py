@@ -10,10 +10,9 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from app import db as app_db
 from app.core.config import get_settings
 from app.services import licensing
-from tests.conftest import create_patient, make_user
+from tests.conftest import create_patient, hdb, make_user
 
 _spec = importlib.util.spec_from_file_location(
     "licence_tool", Path(__file__).resolve().parents[2] / "tools" / "licence.py"
@@ -46,7 +45,7 @@ def make_licence(key, install_id, *, clinicians=1, staff=1, branches=1, expires=
 
 
 def _iid():
-    db = app_db.SessionLocal()
+    db = hdb()
     try:
         return licensing.install_id(db)
     finally:
@@ -192,7 +191,7 @@ def test_evaluation_limits_apply_only_in_production(admin, monkeypatch):
 
     for i in range(4):
         make_user(f"d{i}@t.local", "clinician")
-    db = app_db.SessionLocal()
+    db = hdb()
     try:
         assert licensing.state(db)["enforced"] is False  # development / test: unrestricted
         licensing.assert_can_add_user(db, "clinician")

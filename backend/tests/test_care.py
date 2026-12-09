@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from tests.conftest import create_patient, lab_pdf, login, make_user, upload
+from tests.conftest import create_patient, hdb, lab_pdf, login, make_user, upload
 
 
 def _rohit(client):
@@ -148,11 +148,10 @@ def test_consultation_prescription_and_follow_up_flow(clinician, ai):
     assert upcoming and upcoming[0]["reason"] == "Follow-up"
     assert clinician.get("/api/appointments").json()[0]["status"] == "seen"
     # The prescription is part of the record the AI sees next time
-    from app import db as app_db
     from app.clinical.context import patient_record_text
     from app.models import Patient
 
-    s = app_db.SessionLocal()
+    s = hdb()
     assert "Previous prescriptions:" in patient_record_text(s, s.get(Patient, pid))
     s.close()
 

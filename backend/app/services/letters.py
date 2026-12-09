@@ -16,6 +16,7 @@ from app.clinical.context import age
 from app.db import utcnow
 from app.models import Allergy, Condition, Counter, Encounter, Letter, Medication, Patient, Prescription
 from app.services import printing, runtime_config
+from app.tenancy import require_hospital
 
 KINDS = {
     "medical_certificate": ("Medical certificate", "MC"),
@@ -54,7 +55,7 @@ def _fmt(d: date | None) -> str:
 def next_number(db: Session, kind: str, year: int) -> str:
     prefix = KINDS[kind][1]
     key = f"{prefix}-{year}"
-    row = db.get(Counter, key)
+    row = db.get(Counter, (require_hospital(db), key))
     if row is None:
         row = Counter(key=key, value=0)
         db.add(row)

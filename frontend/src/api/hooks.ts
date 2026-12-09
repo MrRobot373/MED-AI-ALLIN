@@ -28,7 +28,18 @@ export const qk = {
 };
 
 export const useMe = () => useQuery({ queryKey: qk.me, queryFn: () => api<User>("/api/auth/me"), retry: false, staleTime: 60_000 });
-export const useBranding = () => useQuery({ queryKey: qk.branding, queryFn: () => api<Branding>("/api/branding"), staleTime: 5 * 60_000 });
+/** The hospital a sign-in link names (?h=CODE), else the one this browser last signed in to. */
+export const HOSPITAL_KEY = "medai.hospital";
+export function preferredHospital(): string {
+  const fromLink = new URLSearchParams(window.location.search).get("h");
+  return (fromLink || localStorage.getItem(HOSPITAL_KEY) || "").trim().toUpperCase();
+}
+export const useBranding = () =>
+  useQuery({
+    queryKey: qk.branding,
+    queryFn: () => api<Branding>("/api/branding", { query: { hospital: preferredHospital() || undefined } }),
+    staleTime: 5 * 60_000,
+  });
 export const useHealth = () => useQuery({ queryKey: qk.health, queryFn: () => api<Health>("/api/system/health"), refetchInterval: 60_000, staleTime: 20_000 });
 export const useDashboard = () => useQuery({ queryKey: qk.dashboard, queryFn: () => api<any>("/api/dashboard"), refetchInterval: 60_000 });
 export const useInbox = (enabled = true) => useQuery({ queryKey: qk.inbox, enabled, queryFn: () => api<InboxItem[]>("/api/inbox"), refetchInterval: 45_000 });

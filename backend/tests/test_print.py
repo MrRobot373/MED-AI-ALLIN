@@ -1,9 +1,8 @@
 """Branches, doctor registration details, the letterhead and the server-made prescription PDF."""
 
-from app import db as app_db
 from app.ingestion import pdf as pdf_io
 from app.models import User
-from tests.conftest import create_patient, login, make_user
+from tests.conftest import create_patient, hdb, login, make_user
 
 
 def _text(data: bytes) -> str:
@@ -35,7 +34,7 @@ def test_default_branch_exists_and_admin_can_add_another(admin):
 
 
 def test_prescription_pdf_has_letterhead_doctor_and_medicines(clinician):
-    db = app_db.SessionLocal()
+    db = hdb()
     doc = db.query(User).filter_by(email="doc@test.local").one()
     doc.registration_no, doc.registration_council, doc.qualifications = (
         "MH-45821",

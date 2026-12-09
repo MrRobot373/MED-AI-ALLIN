@@ -11,14 +11,21 @@ from app.ai.llm import LLMClient, list_models, vision_llm_config
 from app.ai.reranker import Reranker
 from app.api.deps import DB, AdminUser
 from app.core.errors import AppError, ServiceUnavailable
-from app.db import SessionLocal
+from app.db import hospital_session
 from app.rag import indexing
 from app.rag.vector_store import VectorStore, reset_clients
 from app.services import audit, runtime_config
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
-_reindex_state: dict = {"running": False, "done": 0, "total": 0, "result": None, "error": None, "started_at": None}
+# One re-index at a time per hospital.
+_reindex: dict[str, dict] = {}
+
+
+def _reindex_state_for(hospital_id: str) -> dict:
+    return _reindex.setdefault(
+        hospital_id, {"running": False, "done": 0, "total": 0, "result": None, "error": None, "started_at": None}
+    )
 
 
 @router.get("")
@@ -163,13 +170,15 @@ async def discover_models(body: ModelsIn, db: DB, _: AdminUser):
 
 @router.post("/reindex")
 async def start_reindex(admin: AdminUser, db: DB):
+    _reindex_state = _reindex_state_for(admin.hospital_id)
+    hospital_id = admin.hospital_id
     if _reindex_state["running"]:
         raise HTTPException(409, "A re-index is already running")
     _reindex_state.update(running=True, done=0, total=0, result=None, error=None, started_at=time.time())
     audit.record(db, admin, "settings.reindex", "Started full re-index")
 
     async def job():
-        sdb = SessionLocal()
+        sdb = hospital_session(hospital_id)
         try:
 
             def progress(done, total):
@@ -187,8 +196,8 @@ async def start_reindex(admin: AdminUser, db: DB):
 
 
 @router.get("/reindex")
-def reindex_status(_: AdminUser):
-    return _reindex_state
+def reindex_status(admin: AdminUser):
+    return _reindex_state_for(admin.hospital_id)
 
 
 class PrintPreviewIn(BaseModel):

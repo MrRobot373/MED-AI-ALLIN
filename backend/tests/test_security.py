@@ -9,12 +9,11 @@ import threading
 import pytest
 from sqlalchemy import select
 
-from app import db as app_db
 from app.core import fileenc, passwords, totp
 from app.core.config import get_settings
 from app.models import AuditLog, User
 from app.services import audit
-from tests.conftest import create_patient, login, make_user
+from tests.conftest import create_patient, hdb, login, make_user
 
 STRONG = "Blue-Heron-Walks-0914"
 
@@ -239,7 +238,7 @@ def test_production_refuses_default_secret(monkeypatch):
 def test_audit_chain_detects_edit_and_deletion(admin):
     for i in range(3):
         create_patient(admin, mrn=f"A-{i}", first="Ann", last=f"Case{i}")
-    db = app_db.SessionLocal()
+    db = hdb()
     try:
         assert audit.verify_chain(db).ok
         assert admin.get("/api/audit/verify").json()["ok"] is True
@@ -257,7 +256,7 @@ def test_audit_chain_detects_edit_and_deletion(admin):
 def test_audit_chain_detects_removed_row(admin):
     for i in range(3):
         create_patient(admin, mrn=f"B-{i}", first="Bob", last=f"Case{i}")
-    db = app_db.SessionLocal()
+    db = hdb()
     try:
         rows = db.scalars(select(AuditLog).order_by(AuditLog.id)).all()
         db.delete(rows[1])
@@ -295,7 +294,7 @@ def test_uploads_are_encrypted_on_disk_and_still_readable(clinician, monkeypatch
     p = create_patient(clinician, mrn="E-1", first="Eve", last="Crypt")
     r = upload(clinician, p["id"], lab_pdf("Eve Crypt", "E-1", [("HbA1c", "7.0", "%", "4.0-5.6")]))
     assert r.status_code == 201
-    db = app_db.SessionLocal()
+    db = hdb()
     try:
         doc = db.scalars(select(Document)).first()
         raw = Path(doc.storage_path).read_bytes()
@@ -371,7 +370,7 @@ def test_clean_upload_passes_and_unreachable_scanner_fails_closed(clinician, mon
 
 
 def test_user_model_defaults():
-    db = app_db.SessionLocal()
+    db = hdb()
     try:
         make_user("u@test.local", "viewer")
         u = db.scalars(select(User).where(User.email == "u@test.local")).one()

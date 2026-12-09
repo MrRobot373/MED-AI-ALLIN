@@ -78,16 +78,16 @@ M7/M8 can start before M6 is finished if two people work on the project.
 **Goal:** one MED-AI system serves many hospitals with no data crossing between them; the superadmin (you)
 controls which modules each hospital has. On a single-hospital install it simply has one hospital.
 
-### M1.1 Hospitals (tenants) and data isolation
-| ☐ | Task | Detail |
+### M1.1 Hospitals (tenants) and data isolation — ☑ done 2026-12-09 (see `docs/HOSPITAL-ISOLATION.md`)
+| ☑ | Task | Detail |
 |---|---|---|
-| ☐ | Hospital table | `hospitals`: name, code, type (clinic / imaging centre / lab / hospital), contact, status (active/suspended), package, created_at. |
-| ☐ | `hospital_id` everywhere | Add a non-null, indexed `hospital_id` to every hospital-owned table (users, roles, patients, encounters, documents, chunks, prescriptions, orders, appointments, letters, settings, audit, branches, API tokens, webhooks…). Migration puts existing data into a "default" hospital. |
-| ☐ | Scoped data access | A request-scoped hospital context; a SQLAlchemy session-level filter so every query on a hospital-owned table is automatically restricted; inserts get the hospital automatically. A query that bypasses it must be explicit and audited. |
-| ☐ | Files and search | Per-hospital folders for uploads and backups; per-hospital vector collections (Qdrant) and FTS rows filtered by hospital. |
-| ☐ | Unique keys per hospital | MRN, user email, role names, counters (prescription and letter numbers) unique **within** a hospital, not globally. |
-| ☐ | Settings per hospital | Runtime config (AI endpoints, branding, security, formulary) stored per hospital; platform defaults as fallback. |
-| ☐ | Isolation tests | Automated suite: create two hospitals with data, call every API route as each hospital's users, assert nothing from the other is visible or changeable (including search, AI context, files, exports). |
+| ☑ | Hospital table | `hospitals`: code, name, kind, status (active/suspended/archived), contact, storage key. Package link comes with M1.3. |
+| ☑ | `hospital_id` everywhere | All 28 hospital tables + `counters` and `hospital_settings`; migration 0010 puts existing data into hospital **MAIN** (named after Settings → Branding). |
+| ☑ | Scoped data access | `app/tenancy.py`: session bound to a hospital; automatic filter on every ORM query (incl. `get`, relationship loads, bulk update/delete); inserts stamped; unbound sessions fail closed; cross-hospital writes refused. Explicit bypass `unscoped()` / `system_session()` — used only for sign-in lookup, workers and licence counts (platform audit of bypasses arrives with M1.2). |
+| ☑ | Files and search | Uploads under `uploads/<storage_key>/`; Qdrant collections `gms_<storage_key>_patient/knowledge`; FTS query filtered by hospital. The upgraded MAIN hospital keeps the old paths. Backups stay installation-wide and become provider-only once a second hospital exists; per-hospital export is in M1.2. |
+| ☑ | Unique keys per hospital | MRN, user email, branch code, role name, letter number, MRN and letter counters. |
+| ☑ | Settings per hospital | Runtime config stored per hospital (`hospital_settings`), cached per hospital; defaults from the server environment. |
+| ☑ | Isolation tests | `tests/test_isolation.py` (14 tests): patients, documents, files, vectors, FTS, settings, branding, counters, audit chain, users, roles, partner keys, suspension, same-email sign-in, and a sweep of every id-bearing API route (no reads leak, no changes). Plus a guard that raw SQL appears only where reviewed. |
 
 ### M1.2 Superadmin (platform)
 | ☐ | Task | Detail |

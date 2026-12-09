@@ -2,18 +2,20 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Boolean, Date, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, Date, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, TimestampMixin, UTCDateTime, utcnow
 from app.models._ids import new_id
+from app.tenancy import HospitalScoped
 
 
-class Patient(TimestampMixin, Base):
+class Patient(HospitalScoped, TimestampMixin, Base):
     __tablename__ = "patients"
+    __table_args__ = (UniqueConstraint("hospital_id", "mrn", name="uq_patients_hospital_mrn"),)
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
-    mrn: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    mrn: Mapped[str] = mapped_column(String(64), index=True)
     first_name: Mapped[str] = mapped_column(String(120))
     last_name: Mapped[str] = mapped_column(String(120), index=True)
     date_of_birth: Mapped[date | None] = mapped_column(Date)
@@ -43,7 +45,7 @@ class Patient(TimestampMixin, Base):
         return f"{self.first_name} {self.last_name}".strip()
 
 
-class Encounter(TimestampMixin, Base):
+class Encounter(HospitalScoped, TimestampMixin, Base):
     __tablename__ = "encounters"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
@@ -67,7 +69,7 @@ class Encounter(TimestampMixin, Base):
     patient: Mapped[Patient] = relationship(back_populates="encounters")
 
 
-class Condition(TimestampMixin, Base):
+class Condition(HospitalScoped, TimestampMixin, Base):
     __tablename__ = "conditions"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
@@ -82,7 +84,7 @@ class Condition(TimestampMixin, Base):
     patient: Mapped[Patient] = relationship(back_populates="conditions")
 
 
-class Allergy(TimestampMixin, Base):
+class Allergy(HospitalScoped, TimestampMixin, Base):
     __tablename__ = "allergies"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
@@ -96,7 +98,7 @@ class Allergy(TimestampMixin, Base):
     patient: Mapped[Patient] = relationship(back_populates="allergies")
 
 
-class Medication(TimestampMixin, Base):
+class Medication(HospitalScoped, TimestampMixin, Base):
     __tablename__ = "medications"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
@@ -119,7 +121,7 @@ class Medication(TimestampMixin, Base):
     patient: Mapped[Patient] = relationship(back_populates="medications")
 
 
-class Observation(Base):
+class Observation(HospitalScoped, Base):
     """A single measured value (lab result, vital sign, measurement). Extracted values
     always keep a pointer to the document/page/excerpt they came from."""
 
