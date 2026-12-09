@@ -1,0 +1,121 @@
+{
+  "version": 2,
+  "skills": {
+    "frontend-design": {
+      "source": "anthropics/skills",
+      "sourceType": "github",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c"
+    },
+    "hairline-adopt": {
+      "source": "lucasmarkes/hairline",
+      "sourceType": "github",
+      "skillPath": "skills/hairline-adopt/SKILL.md",
+      "computedHash": "d4edc63a5894714202043b8b591ad6ef568b1f9ec4f3e8ef003d0765cf55914f"
+    },
+    "hairline-create": {
+      "source": "lucasmarkes/hairline",
+      "sourceType": "github",
+      "skillPath": "skills/hairline-create/SKILL.md",
+      "computedHash": "e594dafa7ac7f2c02939ba7863b46ee4789375931bc53267dec8b2b029cea3a4"
+    },
+    "ios-design": {
+      "source": "uizze.sh",
+      "sourceUrl": "https://uizze.sh/",
+      "sourceType": "well-known",
+      "computedHash": "1740ba25b194f182e05da39aa4c52b1f425cd9e2d2a32a374b67558eaa04ef59",
+      "wellKnownDigest": "sha256:d4983a36892cdfe8f09d0d30d8baab8dd59aadcb773323b4dd78acea55c421a7"
+    },
+    "qwencloud-audio-tts": {
+      "source": "qwencloud/qwencloud-ai",
+      "sourceType": "github",
+      "skillPath": "skills/audio/qwencloud-audio-tts/SKILL.md",
+      "computedHash": "7b6a8829d6ae3b2eae2094a0ccf06af506f62f07a0f2435ac78832a777a3cedd"
+    },
+    "qwencloud-deploy": {
+      "source": "QwenCloud/qwencloud-deploy",
+      "sourceType": "github",
+      "skillPath": "skills/deploy/SKILL.md",
+      "computedHash": "5ad7cd4d68f4919eb1434ba0c755fb99d841a3020b3cb2f38d15f70dc3a19899"
+    },
+    "qwencloud-image-generation": {
+      "source": "qwencloud/qwencloud-ai",
+      "sourceType": "github",
+      "skillPath": "skills/image/qwencloud-image-generation/SKILL.md",
+      "computedHash": "a50442471f399f4943fa4df5dc7bcd9da6ff66e1246a95f203ef594c9243440b"
+    },
+    "qwencloud-model-selector": {
+      "source": "qwencloud/qwencloud-ai",
+      "sourceType": "github",
+      "skillPath": "skills/models/qwencloud-model-selector/SKILL.md",
+      "computedHash": "e3c7b01e458fb023cae946325e1f4c7ded66059ef2b62acb19438544429bcbe4"
+    },
+    "qwencloud-observe": {
+      "source": "QwenCloud/qwencloud-deploy",
+      "sourceType": "github",
+      "skillPath": "skills/observe/SKILL.md",
+      "computedHash": "83223de3c41d7d903edb790b34e4a6b70d1c670c7d8ca32cde9ee1c029eb0405"
+    },
+    "qwencloud-operate": {
+      "source": "QwenCloud/qwencloud-deploy",
+      "sourceType": "github",
+      "skillPath": "skills/operate/SKILL.md",
+      "computedHash": "2b67b12539b06b693d6b15456c5b0e4131429010341d53114a5f02768535646d"
+    },
+    "qwencloud-ops-auth": {
+      "source": "qwencloud/qwencloud-ai",
+      "sourceType": "github",
+      "skillPath": "skills/ops/qwencloud-ops-auth/SKILL.md",
+      "computedHash": "264a044526888c39acbaec92d9f1af5848fb2dfc91a6beb855d5beb6d49a2d55"
+    },
+    "qwencloud-payment": {
+      "source": "qwencloud/qwencloud-ai",
+      "sourceType": "github",
+      "skillPath": "skills/ops/qwencloud-payment/SKILL.md",
+      "computedHash": "8045f2b678ff9c11e5d96e5a327b3ceb972fa4f5d1bb0d2e178cd287e035acfe"
+    },
+    "qwencloud-text": {
+      "source": "qwencloud/qwencloud-ai",
+      "sourceType": "github",
+      "skillPath": "skills/text/qwencloud-text/SKILL.md",
+      "computedHash": "d45544520fa70cbc439b6007fc4e8ae1e240a89792b724e9d92078764093db56"
+    },
+    "qwencloud-update-check": {
+      "source": "qwencloud/qwencloud-ai",
+      "sourceType": "github",
+      "skillPath": "skills/ops/qwencloud-update-check/SKILL.md",
+      "computedHash": "75edacda2793f247cf05324d8ffedd7d0c7d21b6929c3924dc27331c44fc4d6c"
+    },
+    "qwencloud-usage": {
+      "source": "qwencloud/qwencloud-ai",
+      "sourceType": "github",
+      "skillPath": "skills/usage/qwencloud-usage/SKILL.md",
+      "computedHash": "e7892c3d8b6f45e897748d0456fdf197542832b51e587af54188d58f87039ec8"
+    },
+    "qwencloud-video-generation": {
+      "source": "qwencloud/qwencloud-ai",
+      "sourceType": "github",
+      "skillPath": "skills/video/qwencloud-video-generation/SKILL.md",
+      "computedHash": "a31e5ef37abeecbc2edf1319e78ae02e35cff05bd8f92cdd387611089757d422"
+    },
+    "qwencloud-vision": {
+      "source": "qwencloud/qwencloud-ai",
+      "sourceType": "github",
+      "skillPath": "skills/vision/qwencloud-vision/SKILL.md",
+      "computedHash": "bc0a3d98d5d70448d435db44b0c7ddad23724c31e053baaaca052c52a48ef422"
+    },
+    "ui-taste": {
+      "source": "uizze.sh",
+      "sourceUrl": "https://uizze.sh/",
+      "sourceType": "well-known",
+      "computedHash": "85da37a788dc4b5b63411e5681403d930b1077604a20497739fa05c8d21f01fc",
+      "wellKnownDigest": "sha256:f26d607ceb3f3a6fa8c98f8dbcb2b1aeb0392de1953e826bb8893d9e49983bf9"
+    },
+    "webapp-testing": {
+      "source": "anthropics/skills",
+      "sourceType": "github",
+      "skillPath": "skills/webapp-testing/SKILL.md",
+      "computedHash": "48cd9a742a59250edec6db89cf081ef5465f365e2133f6d6c5e29c380b754b7d"
+    }
+  }
+}

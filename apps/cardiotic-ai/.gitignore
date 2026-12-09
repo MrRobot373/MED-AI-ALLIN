@@ -1,0 +1,17 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+.env
+# clinical data never goes in git
+/data/
+*.dat
+*.hea
+*.edf
+ml/artifacts/*.pt.tmp
+*.egg-info/
+ml/cache/
+build/
+.coverage

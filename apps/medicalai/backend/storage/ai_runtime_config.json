@@ -1,0 +1,12 @@
+{
+  "active_deployment_mode": "on_premises_server",
+  "on_premises_config": {
+    "server_url": "http://127.0.0.1:4000",
+    "model_tag": "medgemma",
+    "status": "online"
+  },
+  "company_cloud_config": {
+    "disabled": true,
+    "status": "disabled_for_phi_privacy"
+  }
+}
