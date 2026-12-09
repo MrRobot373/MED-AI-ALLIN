@@ -27,6 +27,22 @@ export interface User {
   /** Modules this person can use (only on /auth/me), and the AI helpers they can switch for themselves. */
   modules?: string[] | null;
   personal_modules?: PersonalModule[] | null;
+  /** Where the role applies: the whole hospital, or only patients of the doctors and departments below (M2.2). */
+  scope?: "hospital" | "assigned";
+  departments?: { id: string; name: string; kind: string }[];
+  doctors?: { id: string; full_name: string }[];
+}
+
+export interface Department {
+  id: string; name: string; kind: string; kind_label: string; branch_id: string | null; rooms: string | null; hours: string | null;
+  phone: string | null; modules_off: string[]; is_active: boolean; members: number;
+  people?: { id: string; full_name: string; role: string; role_name: string | null }[]; open_orders?: number;
+}
+
+export interface Bookable {
+  scoped: boolean; doctors: { id: string; full_name: string; specialty: string | null }[];
+  departments: { id: string; name: string; kind: string }[];
+  default: { clinician_id?: string; department_id?: string } | null;
 }
 
 export interface PersonalModule { key: string; label: string; description: string; on: boolean; locked: boolean; reason: "hospital" | "administrator" | null }
@@ -51,6 +67,8 @@ export interface Patient {
 
 export interface PatientListItem extends Patient {
   active_conditions: string[]; last_encounter_at: string | null; open_alerts: number; document_count: number;
+  /** Found by exact MRN or phone although outside the person's own patients: can be booked, not opened. */
+  outside_scope?: boolean;
 }
 
 export interface Condition { id: string; patient_id: string; name: string; code: string | null; status: string; onset_date: string | null; notes: string | null; encounter_id: string | null; created_at: string }
@@ -146,6 +164,8 @@ export type Severity = "ok" | "info" | "warning" | "critical";
 export interface Appointment {
   id: string; day: string; time: string | null; reason: string | null; status: "expected" | "arrived" | "seen" | "cancelled";
   encounter_id: string | null; patient_id: string;
+  clinician_id?: string | null; department_id?: string | null;
+  clinician?: { id: string; full_name: string } | null; department?: { id: string; name: string; kind: string } | null;
   patient: { id: string; name: string; mrn: string; age: number | null; sex: string; phone: string | null } | null;
   clinical?: { conditions: string[]; abnormal: number; results_back: number; pending_orders: number; last_visit: string | null; last_reason: string | null; has_brief: boolean };
 }

@@ -1,12 +1,12 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, CalendarPlus, Check, FileUp, UserCheck, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { qk, useMe, useToday } from "@/api/hooks";
-import type { Appointment } from "@/api/types";
+import type { Appointment, Bookable } from "@/api/types";
 import { PatientPicker } from "@/components/clinical/PatientPicker";
-import { Avatar, Button, Card, CardHeader, EmptyState, Field, Input, Skeleton } from "@/components/ui";
+import { Avatar, Button, Card, CardHeader, EmptyState, Field, Input, Select, Skeleton } from "@/components/ui";
 import { PatientFormDialog } from "@/features/patients/PatientFormDialog";
 import { api, ApiError } from "@/lib/api";
 import { cn, fmtDate, greeting, sexLabel } from "@/lib/utils";
@@ -24,15 +24,25 @@ export default function FrontDeskHome() {
   const [reason, setReason] = useState("");
   const [uploadFor, setUploadFor] = useState<Picked>(null);
   const [busy, setBusy] = useState(false);
+  const { data: bookable } = useQuery({ queryKey: ["bookable"], queryFn: () => api<Bookable>("/api/departments/bookable") });
+  const [target, setTarget] = useState("");
+  const options = [
+    ...(bookable?.doctors ?? []).map((d) => ({ value: `c:${d.id}`, label: d.specialty ? `${d.full_name} · ${d.specialty}` : d.full_name, group: "Doctors" })),
+    ...(bookable?.departments ?? []).map((d) => ({ value: `d:${d.id}`, label: d.name, group: "Departments" })),
+  ];
+  const fallback = bookable?.default?.clinician_id ? `c:${bookable.default.clinician_id}` : bookable?.default?.department_id ? `d:${bookable.default.department_id}` : "";
+  const chosen = target || fallback;
 
   const add = async () => {
     if (!patient) return;
     setBusy(true);
+    const [kind, id] = chosen.split(":");
     try {
-      await api("/api/appointments", { method: "POST", body: { patient_id: patient.id, time: time || null, reason: reason || null } });
+      await api("/api/appointments", { method: "POST", body: { patient_id: patient.id, time: time || null, reason: reason || null, clinician_id: kind === "c" ? id : null, department_id: kind === "d" ? id : null } });
       toast.success(`${patient.full_name} added to today's list`);
       setPatient(null); setTime(""); setReason("");
       qc.invalidateQueries({ queryKey: qk.today });
+      qc.invalidateQueries({ queryKey: ["patients"] });
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : "Could not add");
     } finally {
@@ -64,12 +74,15 @@ export default function FrontDeskHome() {
           <Card>
             <CardHeader icon={<CalendarPlus />} title="Add to today's list" />
             <div className="card-pad space-y-3">
-              <PatientPicker value={patient} onChange={setPatient} placeholder="Search patient by name or MRN" />
+              <PatientPicker value={patient} onChange={setPatient} placeholder="Search patient by name, MRN or phone" allowOutside />
+              {options.length > 1 || (bookable?.scoped && options.length) ? (
+                <Field label="With"><Select value={chosen} onValueChange={setTarget} options={options} placeholder="Doctor or department" ariaLabel="Doctor or department" /></Field>
+              ) : null}
               <div className="grid gap-2 sm:grid-cols-[7rem_1fr]">
                 <Field label="Time"><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></Field>
                 <Field label="Reason"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Follow-up with reports" /></Field>
               </div>
-              <Button variant="strong" className="rounded-full" disabled={!patient} loading={busy} onClick={add}><CalendarPlus /> Add</Button>
+              <Button variant="strong" className="rounded-full" disabled={!patient || (!!bookable?.scoped && !chosen && options.length > 1)} loading={busy} onClick={add}><CalendarPlus /> Add</Button>
             </div>
           </Card>
           <Card>
@@ -102,7 +115,7 @@ function DeskRow({ a, onUpload }: { a: Appointment; onUpload: () => void }) {
       <Avatar name={a.patient?.name ?? "?"} size="sm" />
       <div className="min-w-0 flex-1">
         <Link to={`/patients/${a.patient_id}`} className="text-[0.85rem] font-semibold hover:underline">{a.patient?.name}</Link>
-        <div className="text-[0.72rem] text-muted-foreground">{a.patient?.mrn} · {a.patient?.age ?? "—"} y · {sexLabel(a.patient?.sex ?? "unknown")}{a.patient?.phone ? ` · ${a.patient.phone}` : ""} · {a.reason ?? "—"}</div>
+        <div className="text-[0.72rem] text-muted-foreground">{a.patient?.mrn} · {a.patient?.age ?? "—"} y · {sexLabel(a.patient?.sex ?? "unknown")}{a.patient?.phone ? ` · ${a.patient.phone}` : ""} · {a.reason ?? "—"}{a.clinician || a.department ? ` · ${a.clinician?.full_name ?? a.department?.name}` : ""}</div>
       </div>
       <span className={cn("rounded-full px-2 py-0.5 text-[0.68rem] font-medium", a.status === "arrived" ? "bg-primary-soft text-primary-soft-foreground" : a.status === "seen" ? "bg-success-soft text-success-foreground" : "bg-muted text-muted-foreground")}>
         {{ expected: "Expected", arrived: "Waiting", seen: "Seen", cancelled: "Cancelled" }[a.status]}

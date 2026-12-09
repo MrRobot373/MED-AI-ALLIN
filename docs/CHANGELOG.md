@@ -1,5 +1,19 @@
 # Changelog
 
+## M2.1–M2.2 — Departments and who sees which patients (2026-12-09)
+
+- **Settings → Departments:** OPD, radiology, lab, cardiology, wards and more, with rooms, hours, phone, branch,
+  the people who work there, and modules switched off for them.
+- **Orders go to the right department** (a radiology order to radiology, at the patient's branch first).
+- **Users → “Where they work…”:** a person works for the whole hospital (as before) or only for chosen doctors and
+  departments. A doctor's own receptionist then sees only that doctor's patients and day list; the radiology desk
+  sees only radiology's patients. Administrators always see everything.
+- **Exact lookup:** staff limited this way can still find any patient by exact MRN or phone number and book them in;
+  booking adds the patient to their list. Registration and duplicate checks always look at the whole hospital.
+- **Front desk:** “Add to today's list” books with a doctor or department; the day list shows who the patient is
+  booked with.
+- New hospitals start with **medicine suggestions switched off**; the hospital turns them on in Plan & modules.
+
 ## M1.3 — Modules and switches (2026-12-09)
 
 - **Modules follow the package.** What a hospital's package does not include is gone from its menus, patient tabs,

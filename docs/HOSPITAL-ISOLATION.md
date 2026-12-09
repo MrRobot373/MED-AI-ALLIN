@@ -45,6 +45,19 @@ matches exactly one account that one is used, otherwise the person is asked for 
 an id** as one hospital's administrator with the other hospital's ids, asserting nothing is readable and nothing
 changes. Add a record kind to `_seed_main` when you add one to the product.
 
+## Staff scope (M2.2)
+
+Inside a hospital, a person with `users.scope = "assigned"` gets a second session filter (`app/services/scope.py`,
+activated in `app.api.deps.current_user`): `Patient` and every patient-linked model (appointments, encounters,
+prescriptions, orders, letters, conditions, allergies, medications, observations; conversations, AI runs, documents
+and chunks when they have a patient) are limited to the patients linked to their doctors and departments. Rules for
+new code:
+
+- A new model with a `patient_id` must be added to `scope._REQUIRED` (or `_OPTIONAL` if the patient is optional).
+- Work that must see the whole hospital for such a person (MRN uniqueness, duplicate checks, exact lookup) runs
+  inside `with scope.off(db):` and must not return clinical detail.
+- Raw SQL bypasses this filter just as it bypasses the hospital filter.
+
 ## Modules (M1.3)
 
 Every new route belongs to a module. Declare it on the route or router — `dependencies=[needs("letters")]`

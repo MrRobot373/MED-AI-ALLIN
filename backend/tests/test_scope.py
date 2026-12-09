@@ -182,3 +182,16 @@ def test_a_doctor_cannot_be_their_own_assistant(admin):
     assert r.status_code == 422
     r = admin.patch(f"/api/users/{w['reca']}", json={"doctor_ids": [w["recb"]]})
     assert r.status_code == 422
+
+
+def test_booking_options_follow_the_scope(client):
+    w = _world(client)
+    everyone = client.get("/api/departments/bookable").json()
+    assert {w["doca"], w["docb"]} <= {d["id"] for d in everyone["doctors"]} and not everyone["scoped"]
+    login(client, "reca@test.local", PW)
+    mine = client.get("/api/departments/bookable").json()
+    assert [d["id"] for d in mine["doctors"]] == [w["doca"]] and mine["departments"] == []
+    assert mine["default"] == {"clinician_id": w["doca"]}
+    login(client, "radio@test.local", PW)
+    desk = client.get("/api/departments/bookable").json()
+    assert desk["doctors"] == [] and desk["default"] == {"department_id": w["rad"]}

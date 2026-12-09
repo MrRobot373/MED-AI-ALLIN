@@ -7,6 +7,7 @@ import type { PatientListItem } from "@/api/types";
 import { Avatar, Badge, Button, Card, EmptyState, Input, PageHeader, Segmented, Select, Skeleton, Table, TBody, TD, TH, THead, TR } from "@/components/ui";
 import { api } from "@/lib/api";
 import { fmtRelative, sexLabel } from "@/lib/utils";
+import { OutsideScopeMatches } from "@/components/clinical/OutsideScopeMatches";
 import { PatientFormDialog } from "./PatientFormDialog";
 import { DuplicatesDialog, ImportDialog } from "./PatientTools";
 
@@ -57,7 +58,9 @@ export default function PatientsPage() {
   const [formOpen, setFormOpen] = useState(params.get("new") === "1");
   const { data: me } = useMe();
   const navigate = useNavigate();
-  const { data, isLoading } = usePatients({ q: debounced, status, tag: tag === "all" ? undefined : tag, sort });
+  const { data: found, isLoading } = usePatients({ q: debounced, status, tag: tag === "all" ? undefined : tag, sort });
+  const data = found?.filter((p) => !p.outside_scope);
+  const outside = found?.filter((p) => p.outside_scope) ?? [];
   const { data: tags } = useQuery({ queryKey: ["patient-tags"], queryFn: () => api<{ tag: string; count: number }[]>("/api/patients/tags") });
 
   useEffect(() => { const t = setTimeout(() => setDebounced(q), 200); return () => clearTimeout(t); }, [q]);
@@ -83,9 +86,9 @@ export default function PatientsPage() {
 
       {isLoading ? (
         <Card className="p-4"><div className="space-y-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10" />)}</div></Card>
-      ) : (data ?? []).length === 0 ? (
+      ) : (data ?? []).length === 0 && !outside.length ? (
         <Card><EmptyState icon={<Users />} title={q ? "No matching patients" : "No patients yet"} description={q ? "Try a different name or MRN." : "Register your first patient to get started."} action={me?.role !== "viewer" && !q && <Button onClick={() => setFormOpen(true)}><UserPlus /> Register patient</Button>} /></Card>
-      ) : view === "grid" ? (
+      ) : (data ?? []).length === 0 ? null : view === "grid" ? (
         <div className="grid gap-[var(--gap)] sm:grid-cols-2 xl:grid-cols-3">{data!.map((p) => <PatientCardItem key={p.id} p={p} />)}</div>
       ) : (
         <Card className="overflow-hidden">
@@ -113,6 +116,7 @@ export default function PatientsPage() {
           </Table>
         </Card>
       )}
+      <OutsideScopeMatches items={outside} />
       <ImportDialog open={importOpen} onOpenChange={setImportOpen} />
       <DuplicatesDialog open={dupOpen} onOpenChange={setDupOpen} />
       <PatientFormDialog open={formOpen} onOpenChange={(o) => { setFormOpen(o); if (!o && params.get("new")) { params.delete("new"); setParams(params, { replace: true }); } }} />

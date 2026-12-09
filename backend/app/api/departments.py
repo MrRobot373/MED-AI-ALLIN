@@ -8,9 +8,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from app.api.deps import DB, AdminUser, CurrentUser, client_ip
-from app.models import Appointment, Department, Order, UserDepartment
+from app.models import Appointment, Department, Order, User, UserDepartment
 from app.models.org import DEPARTMENT_KINDS
-from app.services import audit
+from app.services import audit, scope
 from app.services import departments as svc
 
 router = APIRouter(prefix="/api/departments", tags=["departments"])
@@ -91,6 +91,33 @@ def list_departments(db: DB, _: CurrentUser, include_inactive: bool = False):
     if not include_inactive:
         stmt = stmt.where(Department.is_active.is_(True))
     return [department_out(db, d) for d in db.scalars(stmt)]
+
+
+@router.get("/bookable")
+def bookable(db: DB, user: CurrentUser):
+    """Doctors and departments this person can book patients with: everyone for hospital-wide staff, only their own
+    doctors and departments for assigned staff (M2.2). ``default`` is what a booking without a choice goes to."""
+    sc = scope.current(db)
+    doctors = [
+        u
+        for u in db.scalars(select(User).where(User.is_active.is_(True)).order_by(User.full_name))
+        if u.can("clinical.treating") and (sc is None or u.id in sc.doctors)
+    ]
+    stmt = select(Department).where(Department.is_active.is_(True)).order_by(Department.name)
+    depts = [d for d in db.scalars(stmt) if sc is None or d.id in sc.departments]
+    default = None
+    if user.can("clinical.treating"):
+        default = {"clinician_id": user.id}
+    elif sc is not None and len(doctors) == 1:
+        default = {"clinician_id": doctors[0].id}
+    elif sc is not None and not doctors and len(depts) == 1:
+        default = {"department_id": depts[0].id}
+    return {
+        "scoped": sc is not None,
+        "doctors": [{"id": u.id, "full_name": u.full_name, "specialty": u.specialty} for u in doctors],
+        "departments": [{"id": d.id, "name": d.name, "kind": d.kind} for d in depts],
+        "default": default,
+    }
 
 
 @router.get("/{department_id}")

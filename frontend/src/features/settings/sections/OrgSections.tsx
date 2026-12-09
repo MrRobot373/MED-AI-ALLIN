@@ -13,6 +13,7 @@ import { ACCENT_PRESETS } from "@/lib/color";
 import { api, ApiError } from "@/lib/api";
 import { cn, fmtDateTime, fmtRelative } from "@/lib/utils";
 import { useSection } from "../useSection";
+import { WorksForDialog } from "./WorksForDialog";
 import { NumberField, SaveBar, SettingsCard } from "../parts";
 
 async function resizeLogo(file: File): Promise<string> {
@@ -125,6 +126,7 @@ export function UsersSection() {
   const [pw, setPw] = useState("");
   const [branchFor, setBranchFor] = useState<User | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
+  const [worksFor, setWorksFor] = useState<User | null>(null);
   const { data: allBranches } = useQuery({ queryKey: ["branches", "all"], queryFn: () => api<Branch[]>("/api/branches?all=true") });
   const patch = async (u: User, body: object, msg: string) => {
     try { await api(`/api/users/${u.id}`, { method: "PATCH", body }); toast.success(msg); qc.invalidateQueries({ queryKey: ["users"] }); }
@@ -142,7 +144,7 @@ export function UsersSection() {
           <TBody>
             {data?.map((u) => (
               <TR key={u.id}>
-                <TD><div className="flex items-center gap-3"><Avatar name={u.full_name} size="sm" /><div><div className="font-medium">{u.full_name}{u.id === me?.id && <span className="ml-1.5 text-xs text-muted-foreground">(you)</span>}</div><div className="text-xs text-muted-foreground">{u.email}{u.specialty ? ` · ${u.specialty}` : ""}{u.role !== "admin" && u.branches.length > 1 ? ` · ${u.branches.map((b) => b.code).join(", ")}` : ""}</div></div></div></TD>
+                <TD><div className="flex items-center gap-3"><Avatar name={u.full_name} size="sm" /><div><div className="font-medium">{u.full_name}{u.id === me?.id && <span className="ml-1.5 text-xs text-muted-foreground">(you)</span>}</div><div className="text-xs text-muted-foreground">{u.email}{u.specialty ? ` · ${u.specialty}` : ""}{u.role !== "admin" && u.branches.length > 1 ? ` · ${u.branches.map((b) => b.code).join(", ")}` : ""}</div>{u.role !== "admin" && u.scope === "assigned" && <div className="mt-0.5 text-[0.7rem] text-muted-foreground"><Badge tone="primary" className="mr-1">Assigned</Badge>{[...(u.doctors ?? []).map((d) => d.full_name), ...(u.departments ?? []).map((d) => d.name)].join(", ") || "Own patients only"}</div>}</div></div></TD>
                 <TD className="w-44"><Select size="sm" value={u.role} disabled={u.id === me?.id} onValueChange={(v) => patch(u, { role: v }, "Role updated")} options={[{ value: "admin", label: "Administrator" }, { value: "clinician", label: "Clinician" }, { value: "viewer", label: "Viewer" }, { value: "front_desk", label: "Front desk" }]} /></TD>
                 <TD><div className="flex flex-wrap gap-1"><Badge tone={u.is_active ? "success" : "neutral"}>{u.is_active ? "Active" : "Deactivated"}</Badge>{u.locked_until && new Date(u.locked_until) > new Date() && <Badge tone="danger">Locked</Badge>}{u.mfa_enabled ? <Badge tone="primary">2-step</Badge> : u.mfa_required ? <Badge tone="warning">No 2-step</Badge> : null}{u.must_change_password && <Badge tone="warning">New password pending</Badge>}</div></TD>
                 <TD className="text-xs text-muted-foreground">{u.last_login_at ? fmtRelative(u.last_login_at) : "Never"}</TD>
@@ -152,6 +154,7 @@ export function UsersSection() {
                       <DropdownMenuTrigger asChild><Button size="icon-xs" variant="ghost" aria-label="User actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent>
                         <DropdownMenuItem onSelect={() => { setResetFor(u); setPw(""); }}><KeyRound /> Reset password</DropdownMenuItem>
+                        {u.role !== "admin" && <DropdownMenuItem onSelect={() => setWorksFor(u)}>Where they work…</DropdownMenuItem>}
                         {u.role !== "admin" && (allBranches?.length ?? 0) > 1 && <DropdownMenuItem onSelect={() => { setBranchFor(u); setChosen(u.branches.map((b) => b.id)); }}>Branch access…</DropdownMenuItem>}
                         <DropdownMenuItem onSelect={async () => { await api(`/api/users/${u.id}/unlock`, { method: "POST" }); toast.success("Account unlocked"); qc.invalidateQueries({ queryKey: ["users"] }); }}>Unlock account</DropdownMenuItem>
                         {u.mfa_enabled && <DropdownMenuItem onSelect={async () => { await api(`/api/users/${u.id}/mfa/reset`, { method: "POST" }); toast.success("Two-step verification reset"); qc.invalidateQueries({ queryKey: ["users"] }); }}>Reset two-step verification</DropdownMenuItem>}
@@ -166,6 +169,7 @@ export function UsersSection() {
         </Table>
       )}
       <UserDialog open={open} onOpenChange={setOpen} />
+      <WorksForDialog user={worksFor} users={data ?? []} onClose={() => setWorksFor(null)} />
       <Dialog open={!!branchFor} onOpenChange={(o) => !o && setBranchFor(null)}>
         <DialogContent size="sm" title={`Branch access · ${branchFor?.full_name}`} description="Branches this person can work in. Administrators always see every branch." footer={<><Button variant="secondary" onClick={() => setBranchFor(null)}>Cancel</Button><Button disabled={chosen.length === 0} onClick={async () => { await patch(branchFor!, { branch_ids: chosen }, "Branch access updated"); setBranchFor(null); }}>Save</Button></>}>
           <div className="space-y-1">
