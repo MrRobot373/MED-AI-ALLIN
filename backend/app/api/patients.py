@@ -5,7 +5,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import PlainTextResponse
 from sqlalchemy import func, or_, select
 
-from app.api.deps import DB, AdminUser, ClinicalUser, CurrentUser, StaffUser, WriteUser
+from app.api.deps import DB, AdminUser, ClinicalUser, CurrentUser, NotesUser, ReviewUser, StaffUser, VitalsUser
 from app.clinical.context import age, latest_observations
 from app.core.errors import AppError
 from app.models import AIRun, Allergy, Condition, Document, Encounter, Medication, Observation, Patient
@@ -384,7 +384,7 @@ def _crud(name: str, model, schema_in, schema_out, label_attr: str):
         return db.scalars(select(model).where(model.patient_id == patient_id).order_by(order.desc())).all()
 
     @router.post(path, response_model=schema_out, status_code=201, name=f"create_{name}")
-    def create_item(patient_id: str, body: schema_in, db: DB, user: WriteUser):
+    def create_item(patient_id: str, body: schema_in, db: DB, user: NotesUser):
         get_patient(db, patient_id)
         data = body.model_dump()
         if model is Encounter:
@@ -405,7 +405,7 @@ def _crud(name: str, model, schema_in, schema_out, label_attr: str):
         return item
 
     @router.patch(f"{path}/{{item_id}}", response_model=schema_out, name=f"update_{name}")
-    def update_item(patient_id: str, item_id: str, body: dict, db: DB, user: WriteUser):
+    def update_item(patient_id: str, item_id: str, body: dict, db: DB, user: NotesUser):
         item = db.get(model, item_id)
         if item is None or item.patient_id != patient_id:
             raise HTTPException(404, "Not found")
@@ -428,7 +428,7 @@ def _crud(name: str, model, schema_in, schema_out, label_attr: str):
         return item
 
     @router.delete(f"{path}/{{item_id}}", status_code=204, name=f"delete_{name}")
-    def delete_item(patient_id: str, item_id: str, db: DB, user: WriteUser):
+    def delete_item(patient_id: str, item_id: str, db: DB, user: NotesUser):
         item = db.get(model, item_id)
         if item is None or item.patient_id != patient_id:
             raise HTTPException(404, "Not found")
@@ -504,7 +504,7 @@ def trends(patient_id: str, db: DB, _: ClinicalUser):
 
 
 @router.post("/{patient_id}/observations", response_model=ObservationOut, status_code=201)
-def add_observation(patient_id: str, body: ObservationIn, db: DB, user: WriteUser):
+def add_observation(patient_id: str, body: ObservationIn, db: DB, user: VitalsUser):
     get_patient(db, patient_id)
     flag = None
     if body.value_num is not None and (body.ref_low is not None or body.ref_high is not None):
@@ -546,7 +546,7 @@ def add_observation(patient_id: str, body: ObservationIn, db: DB, user: WriteUse
 
 
 @router.post("/{patient_id}/observations/{obs_id}/acknowledge", response_model=ObservationOut)
-def acknowledge(patient_id: str, obs_id: str, db: DB, user: WriteUser):
+def acknowledge(patient_id: str, obs_id: str, db: DB, user: ReviewUser):
     o = db.get(Observation, obs_id)
     if o is None or o.patient_id != patient_id:
         raise HTTPException(404, "Not found")
@@ -565,7 +565,7 @@ def acknowledge(patient_id: str, obs_id: str, db: DB, user: WriteUser):
 
 
 @router.delete("/{patient_id}/observations/{obs_id}", status_code=204)
-def delete_observation(patient_id: str, obs_id: str, db: DB, user: WriteUser):
+def delete_observation(patient_id: str, obs_id: str, db: DB, user: VitalsUser):
     o = db.get(Observation, obs_id)
     if o is None or o.patient_id != patient_id:
         raise HTTPException(404, "Not found")

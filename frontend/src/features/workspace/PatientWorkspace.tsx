@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { useMe, useOverview, usePatient, useToday } from "@/api/hooks";
 import { FrontDeskPatient } from "@/features/frontdesk/FrontDeskPatient";
 import { hasModule, TOOL_MODULES, type ModuleKey } from "@/lib/modules";
-import { canChart, isFrontDesk } from "@/lib/roles";
+import { can, canChart, isFrontDesk } from "@/lib/roles";
 import {
   Avatar, Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, EmptyState, Skeleton,
 } from "@/components/ui";
@@ -44,7 +44,8 @@ export default function PatientWorkspace() {
   const [editOpen, setEditOpen] = useState(false);
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const canWrite = canChart(me?.role);
+  const canManage = canChart(me?.role);
+  const canWrite = can(me, "notes.write");
 
   if (isLoading) return <div className="space-y-4"><Skeleton className="h-28" /><Skeleton className="h-10" /><Skeleton className="h-96" /></div>;
   if (error || !patient) return <EmptyState icon={<AlertTriangle />} title="Patient not found" description="The chart may have been removed." action={<Button variant="secondary" asChild><Link to="/patients">Back to patients</Link></Button>} />;
@@ -101,10 +102,10 @@ export default function PatientWorkspace() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button variant="secondary" size="icon" className="rounded-full" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
             <DropdownMenuContent>
-              {canWrite && <DropdownMenuItem onSelect={() => setEditOpen(true)}><Pencil /> Edit demographics</DropdownMenuItem>}
+              {canManage && <DropdownMenuItem onSelect={() => setEditOpen(true)}><Pencil /> Edit demographics</DropdownMenuItem>}
               {hasModule(me, TOOL_MODULES) && <DropdownMenuItem onSelect={() => navigate("tools")}><Wand2 /> Clinical tools</DropdownMenuItem>}
               <DropdownMenuItem onSelect={exportSummary}><Download /> Export summary (.md)</DropdownMenuItem>
-              {canWrite && (patient.status === "active"
+              {canManage && (patient.status === "active"
                 ? <DropdownMenuItem onSelect={() => setStatus("archived")}><Archive /> Archive chart</DropdownMenuItem>
                 : <DropdownMenuItem onSelect={() => setStatus("active")}><ArchiveRestore /> Restore chart</DropdownMenuItem>)}
               {me?.role === "admin" && (
@@ -135,7 +136,7 @@ export default function PatientWorkspace() {
         ))}
       </nav>
 
-      <Outlet context={{ patient, canWrite }} />
+      <Outlet context={{ patient, canWrite, can: (p: string) => can(me, p) }} />
       <PatientFormDialog open={editOpen} onOpenChange={setEditOpen} patient={patient} />
     </div>
   );

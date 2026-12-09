@@ -46,7 +46,16 @@ CATALOG: tuple[Permission, ...] = (
         "Register patients, see the day list, upload reports (demographics and paperwork)",
     ),
     Permission("clinical.read", "Clinical", "Read clinical content: notes, results, medicines, documents"),
-    Permission("clinical.write", "Clinical", "Write clinical content: notes, prescriptions, results, problems"),
+    Permission(
+        "clinical.write",
+        "Clinical",
+        "All clinical writing (includes the five below, chart merging and visit exports)",
+    ),
+    Permission("notes.write", "Clinical", "Write consultations, problems, allergies, medicines, letters and documents"),
+    Permission("vitals.write", "Clinical", "Record vitals and results by hand"),
+    Permission("prescriptions.write", "Clinical", "Write, finalise and discard prescriptions; prescription templates"),
+    Permission("orders.create", "Clinical", "Order investigations and update their status"),
+    Permission("results.review", "Clinical", "Mark results and AI output as reviewed"),
     Permission("clinical.treating", "Clinical", "Appears as the treating clinician on encounters"),
     Permission("ai.use", "AI", "Use the AI assistant and AI tools"),
     # Modules being merged in (not enforced yet)
@@ -62,6 +71,14 @@ CATALOG: tuple[Permission, ...] = (
     Permission("reception.queue", "Reception", "Run the live queue", planned=True),
 )
 KEYS = frozenset(p.key for p in CATALOG)
+
+# A permission that includes others (M2.3): ``clinical.write`` was the one gate for all clinical writing, so roles that
+# have it keep exactly what they could do, and new roles can be given only part of it.
+IMPLIES: dict[str, frozenset[str]] = {
+    "clinical.write": frozenset(
+        {"notes.write", "vitals.write", "prescriptions.write", "orders.create", "results.review"}
+    ),
+}
 ENFORCED = frozenset(p.key for p in CATALOG if not p.planned)
 
 # What the four built-in roles can do. This is the behaviour the product always had.
@@ -85,8 +102,8 @@ TEMPLATES: tuple[dict, ...] = (
         "key": "nurse",
         "name": "Nurse",
         "base_role": "viewer",
-        "description": "Reads charts, registers patients and uses AI tools. Cannot prescribe.",
-        "permissions": ["clinical.read", "patients.register", "ai.use", "nursing.vitals"],
+        "description": "Reads charts, records vitals, registers patients and uses AI tools. Cannot prescribe.",
+        "permissions": ["clinical.read", "patients.register", "ai.use", "vitals.write", "nursing.vitals"],
     },
     {
         "key": "doctor",
@@ -154,9 +171,15 @@ TEMPLATES: tuple[dict, ...] = (
 def permissions_for(user) -> frozenset[str]:
     """Effective permissions of a person: their custom role if they have one, else their built-in role."""
     ref = getattr(user, "role_ref", None) if getattr(user, "role_id", None) else None
-    if ref is not None:
-        return frozenset(ref.permissions or [])
-    return BUILTIN.get(user.role, frozenset())
+    base = frozenset(ref.permissions or []) if ref is not None else BUILTIN.get(user.role, frozenset())
+    return expand(base)
+
+
+def expand(perms: frozenset[str] | set[str]) -> frozenset[str]:
+    out = set(perms)
+    for p in perms:
+        out |= IMPLIES.get(p, frozenset())
+    return frozenset(out)
 
 
 def validate(perms: list[str], base_role: str) -> list[str]:

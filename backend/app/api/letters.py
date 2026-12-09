@@ -7,7 +7,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from app.api.deps import DB, ClinicalUser, WriteUser, needs
+from app.api.deps import DB, ClinicalUser, NotesUser, needs
 from app.core.config import get_settings
 from app.models import Branch, Letter, Patient, User
 from app.services import audit, letters, pdfgen, printing, runtime_config
@@ -44,7 +44,7 @@ def list_letters(patient_id: str, db: DB, _: ClinicalUser):
 
 
 @router.post("/patients/{patient_id}/letters", status_code=201)
-def create_letter(patient_id: str, body: LetterIn, db: DB, user: WriteUser):
+def create_letter(patient_id: str, body: LetterIn, db: DB, user: NotesUser):
     patient = db.get(Patient, patient_id)
     if patient is None:
         raise HTTPException(404, "Patient not found")
@@ -67,12 +67,12 @@ def get_letter(letter_id: str, db: DB, _: ClinicalUser):
 
 
 @router.patch("/letters/{letter_id}")
-def update_letter(letter_id: str, body: LetterUpdate, db: DB, user: WriteUser):
+def update_letter(letter_id: str, body: LetterUpdate, db: DB, user: NotesUser):
     return letters.out(letters.update(db, _letter(db, letter_id), body.fields, body.body))
 
 
 @router.delete("/letters/{letter_id}", status_code=204)
-def delete_draft(letter_id: str, db: DB, user: WriteUser):
+def delete_draft(letter_id: str, db: DB, user: NotesUser):
     row = _letter(db, letter_id)
     if row.status != "draft":
         raise HTTPException(409, "An issued letter cannot be deleted. Void it instead.")
@@ -81,7 +81,7 @@ def delete_draft(letter_id: str, db: DB, user: WriteUser):
 
 
 @router.post("/letters/{letter_id}/issue")
-def issue_letter(letter_id: str, db: DB, user: WriteUser):
+def issue_letter(letter_id: str, db: DB, user: NotesUser):
     row = _letter(db, letter_id)
     pcfg = runtime_config.load(db).print
     if (
@@ -106,7 +106,7 @@ def issue_letter(letter_id: str, db: DB, user: WriteUser):
 
 
 @router.post("/letters/{letter_id}/void")
-def void_letter(letter_id: str, body: VoidIn, db: DB, user: WriteUser):
+def void_letter(letter_id: str, body: VoidIn, db: DB, user: NotesUser):
     row = letters.void(db, _letter(db, letter_id), body.reason)
     audit.record(
         db,

@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 
 from app.api.care import RxItemIn
-from app.api.deps import DB, ClinicalUser, WriteUser, needs
+from app.api.deps import DB, ClinicalUser, RxUser, needs
 from app.db import utcnow
 from app.models import DrugFavourite, Prescription, PrescriptionItem, RxTemplate
 
@@ -68,7 +68,7 @@ def list_templates(db: DB, user: ClinicalUser):
 
 
 @router.post("/templates", status_code=201)
-def create_template(body: TemplateIn, db: DB, user: WriteUser):
+def create_template(body: TemplateIn, db: DB, user: RxUser):
     if body.is_shared and not user.can("templates.share"):
         raise HTTPException(403, "Only an administrator can share a template with the whole clinic.")
     t = RxTemplate(
@@ -85,7 +85,7 @@ def create_template(body: TemplateIn, db: DB, user: WriteUser):
 
 
 @router.post("/templates/from-prescription", status_code=201)
-def template_from_prescription(body: TemplateFromRx, db: DB, user: WriteUser):
+def template_from_prescription(body: TemplateFromRx, db: DB, user: RxUser):
     rx = db.get(Prescription, body.prescription_id)
     if rx is None or not rx.items:
         raise HTTPException(404, "That prescription has no medicines to save.")
@@ -119,7 +119,7 @@ def template_from_prescription(body: TemplateFromRx, db: DB, user: WriteUser):
 
 
 @router.put("/templates/{template_id}")
-def update_template(template_id: str, body: TemplateIn, db: DB, user: WriteUser):
+def update_template(template_id: str, body: TemplateIn, db: DB, user: RxUser):
     t = _mine_or_admin(db.get(RxTemplate, template_id), user)
     if body.is_shared != t.is_shared and not user.can("templates.share"):
         raise HTTPException(403, "Only an administrator can change who a template is shared with.")
@@ -130,7 +130,7 @@ def update_template(template_id: str, body: TemplateIn, db: DB, user: WriteUser)
 
 
 @router.delete("/templates/{template_id}", status_code=204)
-def delete_template(template_id: str, db: DB, user: WriteUser):
+def delete_template(template_id: str, db: DB, user: RxUser):
     db.delete(_mine_or_admin(db.get(RxTemplate, template_id), user))
     db.commit()
 
@@ -165,7 +165,7 @@ def list_favourites(db: DB, user: ClinicalUser):
 
 
 @router.post("/favourites", status_code=201)
-def add_favourite(body: RxItemIn, db: DB, user: WriteUser):
+def add_favourite(body: RxItemIn, db: DB, user: RxUser):
     drug = body.drug.strip()
     f = db.scalars(
         select(DrugFavourite).where(DrugFavourite.user_id == user.id, DrugFavourite.drug == drug)
@@ -183,7 +183,7 @@ def add_favourite(body: RxItemIn, db: DB, user: WriteUser):
 
 
 @router.delete("/favourites/{fav_id}", status_code=204)
-def remove_favourite(fav_id: str, db: DB, user: WriteUser):
+def remove_favourite(fav_id: str, db: DB, user: RxUser):
     f = db.get(DrugFavourite, fav_id)
     if f and f.user_id == user.id:
         db.delete(f)

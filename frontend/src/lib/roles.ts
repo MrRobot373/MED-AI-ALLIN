@@ -7,3 +7,7 @@ export const canSeeClinical = (role?: Role) => !!role && role !== "front_desk";
 /** Registration, report uploads and the day list. */
 export const isStaff = (role?: Role) => role === "admin" || role === "clinician" || role === "front_desk";
 export const isFrontDesk = (role?: Role) => role === "front_desk";
+
+/** A permission of the signed-in person (M2.3: finer clinical writing — notes.write, vitals.write,
+ * prescriptions.write, orders.create, results.review). The server expands clinical.write into all of them. */
+export const can = (me: { permissions?: string[] } | null | undefined, permission: string) => !!me?.permissions?.includes(permission);

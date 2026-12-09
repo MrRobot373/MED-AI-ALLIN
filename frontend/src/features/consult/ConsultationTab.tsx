@@ -9,7 +9,7 @@ import type { CopilotRun, Diagnosis, DiagnosisCheckOutput, Encounter, Prescripti
 import { Badge, Button, Card, CardHeader, EmptyState, Field, Input, Skeleton, Spinner, Textarea, Tooltip } from "@/components/ui";
 import { useWorkspace } from "@/features/workspace/context";
 import { api, ApiError } from "@/lib/api";
-import { canChart } from "@/lib/roles";
+import { can } from "@/lib/roles";
 import { cn, fmtDateTime } from "@/lib/utils";
 import { BriefCard } from "./BriefCard";
 import { OrderForm, OrderList } from "./OrdersPanel";
@@ -39,7 +39,7 @@ export default function ConsultationTab() {
   const qc = useQueryClient();
   const [starting, setStarting] = useState(false);
   const [reason, setReason] = useState("");
-  const writer = canChart(me?.role);
+  const writer = can(me, "notes.write");
 
   const appt = today?.appointments.find((a) => a.patient_id === patient.id && a.status !== "seen");
   const current = params.get("e") ?? encounters?.find((e) => e.status === "in_progress")?.id ?? null;
@@ -139,7 +139,7 @@ function Consultation({ encounterId, writer }: { encounterId: string; writer: bo
         </div>
         <div className="min-w-0 space-y-[var(--gap)]">
           {data.prescription ? (
-            <PrescriptionBuilder key={data.prescription.id + data.prescription.status} rx={data.prescription} review={data.rx_review} canWrite={writer} />
+            <PrescriptionBuilder key={data.prescription.id + data.prescription.status} rx={data.prescription} review={data.rx_review} canWrite={writer && can(me, "prescriptions.write")} />
           ) : (
             <Card>
               <EmptyState icon={<ClipboardPen />} title="No prescription yet" description="Medicines are checked live against age, weight, kidney and liver function, allergies, problems and current medicines."
@@ -151,7 +151,7 @@ function Consultation({ encounterId, writer }: { encounterId: string; writer: bo
               actions={editable && <Button size="sm" variant={showOrder ? "ghost" : "secondary"} className="rounded-full" onClick={() => setShowOrder((s) => !s)}>{showOrder ? <><X /> Close</> : <><ListPlus /> Order test</>}</Button>} />
             <div className="card-pad space-y-3">
               {showOrder && <div className="rounded-xl border border-border/70 bg-subtle/60 p-3"><OrderForm patientId={patient.id} encounterId={encounterId} onDone={() => setShowOrder(false)} /></div>}
-              <OrderList orders={data.orders} canWrite={writer} canAI={writer} empty="No tests ordered in this consultation" />
+              <OrderList orders={data.orders} canWrite={can(me, "orders.create")} canAI={writer} empty="No tests ordered in this consultation" />
             </div>
           </Card>
         </div>

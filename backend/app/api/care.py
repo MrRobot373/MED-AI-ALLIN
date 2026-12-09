@@ -9,7 +9,18 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 
-from app.api.deps import DB, AIUser, ClinicalUser, CurrentUser, StaffUser, WriteUser, needs
+from app.api.deps import (
+    DB,
+    AIUser,
+    ClinicalUser,
+    CurrentUser,
+    NotesUser,
+    OrdersUser,
+    ReviewUser,
+    RxUser,
+    StaffUser,
+    needs,
+)
 from app.clinical.context import age
 from app.core.config import get_settings
 from app.db import utcnow
@@ -298,7 +309,7 @@ def _draft_for(db, enc: Encounter) -> Prescription | None:
 
 
 @router.post("/patients/{patient_id}/consultations", status_code=201, dependencies=[needs("consult")])
-def start_consultation(patient_id: str, body: ConsultStart, db: DB, user: WriteUser):
+def start_consultation(patient_id: str, body: ConsultStart, db: DB, user: NotesUser):
     p = consult.patient_or_404(db, patient_id)
     return encounter_out(consult.start_consultation(db, user, p, body.appointment_id, body.reason))
 
@@ -322,7 +333,7 @@ def consultation(encounter_id: str, db: DB, _: ClinicalUser):
 
 
 @router.patch("/consultations/{encounter_id}", dependencies=[needs("consult")])
-def update_consultation(encounter_id: str, body: ConsultUpdate, db: DB, user: WriteUser):
+def update_consultation(encounter_id: str, body: ConsultUpdate, db: DB, user: NotesUser):
     enc = _encounter(db, encounter_id)
     data = body.model_dump(exclude_unset=True)
     if "diagnoses" in data:
@@ -339,7 +350,7 @@ async def diagnosis_check(encounter_id: str, db: DB, user: AIUser):
 
 
 @router.post("/consultations/{encounter_id}/complete", dependencies=[needs("consult")])
-def complete_consultation(encounter_id: str, body: ConsultComplete, db: DB, user: WriteUser):
+def complete_consultation(encounter_id: str, body: ConsultComplete, db: DB, user: NotesUser):
     enc = _encounter(db, encounter_id)
     rx = _draft_for(db, enc)
     if rx and rx.status == "draft" and rx.items:
@@ -444,7 +455,7 @@ def list_prescriptions(patient_id: str, db: DB, _: ClinicalUser):
 
 
 @router.post("/consultations/{encounter_id}/prescription", status_code=201, dependencies=[needs("consult")])
-def open_prescription(encounter_id: str, db: DB, user: WriteUser):
+def open_prescription(encounter_id: str, db: DB, user: RxUser):
     enc = _encounter(db, encounter_id)
     rx = _draft_for(db, enc)
     if rx is None:
@@ -485,7 +496,7 @@ def read_prescription(rx_id: str, db: DB, _: ClinicalUser):
 
 
 @router.put("/prescriptions/{rx_id}", dependencies=[needs("consult")])
-def save_prescription(rx_id: str, body: RxIn, db: DB, user: WriteUser):
+def save_prescription(rx_id: str, body: RxIn, db: DB, user: RxUser):
     rx = _rx(db, rx_id)
     if rx.status != "draft":
         raise HTTPException(409, "This prescription is final. Start a new one to make changes.")
@@ -563,7 +574,7 @@ async def review_prescription(rx_id: str, db: DB, user: AIUser):
 
 
 @router.post("/prescriptions/{rx_id}/finalize", dependencies=[needs("consult")])
-def finalize_prescription(rx_id: str, body: RxFinalize, db: DB, user: WriteUser):
+def finalize_prescription(rx_id: str, body: RxFinalize, db: DB, user: RxUser):
     rx = _rx(db, rx_id)
     if rx.status != "draft":
         raise HTTPException(409, "Already finalised")
@@ -653,7 +664,7 @@ def finalize_prescription(rx_id: str, body: RxFinalize, db: DB, user: WriteUser)
 
 
 @router.post("/prescriptions/{rx_id}/discard", dependencies=[needs("consult")])
-def discard_prescription(rx_id: str, db: DB, user: WriteUser):
+def discard_prescription(rx_id: str, db: DB, user: RxUser):
     rx = _rx(db, rx_id)
     if rx.status == "final":
         # A final prescription is a record: cancelling stops its medicines but keeps it.
@@ -829,7 +840,7 @@ def list_orders(patient_id: str, db: DB, user: CurrentUser, status: str | None =
 
 
 @router.post("/patients/{patient_id}/orders", status_code=201, dependencies=[needs("orders")])
-def create_order(patient_id: str, body: OrderIn, db: DB, user: WriteUser):
+def create_order(patient_id: str, body: OrderIn, db: DB, user: OrdersUser):
     p = consult.patient_or_404(db, patient_id)
     category = body.category or orders.guess_category(body.test_name)
     if body.department_id and db.get(Department, body.department_id) is None:
@@ -859,7 +870,7 @@ def create_order(patient_id: str, body: OrderIn, db: DB, user: WriteUser):
 
 
 @router.patch("/orders/{order_id}", dependencies=[needs("orders")])
-def update_order(order_id: str, body: OrderUpdate, db: DB, user: WriteUser):
+def update_order(order_id: str, body: OrderUpdate, db: DB, user: OrdersUser):
     o = _order(db, order_id)
     for k, v in body.model_dump(exclude_unset=True).items():
         setattr(o, k, v)
@@ -893,7 +904,7 @@ async def ai_review_result(order_id: str, db: DB, user: AIUser):
 
 
 @router.post("/orders/{order_id}/reviewed", dependencies=[needs("orders")])
-def mark_reviewed(order_id: str, body: OrderReviewed, db: DB, user: WriteUser):
+def mark_reviewed(order_id: str, body: OrderReviewed, db: DB, user: ReviewUser):
     o = _order(db, order_id)
     if not o.result_document_id:
         raise HTTPException(400, "No result attached yet")

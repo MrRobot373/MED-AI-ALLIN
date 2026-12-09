@@ -7,7 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Reque
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 
-from app.api.deps import DB, AIUser, ClinicalUser, WriteUser, needs
+from app.api.deps import DB, AIUser, ClinicalUser, ReviewUser, needs
 from app.core.errors import AppError, ServiceUnavailable
 from app.core.logging import get_logger
 from app.db import hospital_session
@@ -168,7 +168,7 @@ def read_run(run_id: str, db: DB, _: ClinicalUser):
 
 
 @router.post("/ai-runs/{run_id}/review", response_model=AIRunOut)
-def review_run(run_id: str, body: ReviewIn, db: DB, user: WriteUser):
+def review_run(run_id: str, body: ReviewIn, db: DB, user: ReviewUser):
     r = db.get(AIRun, run_id)
     if r is None:
         raise HTTPException(404, "Run not found")

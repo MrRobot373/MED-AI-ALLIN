@@ -162,3 +162,36 @@ def test_doctor_admin_role_uses_a_clinician_seat(admin):
     assert licensing.seat_class("admin") is None
     assert licensing.seat_class("clinician") == "clinicians"
     assert licensing.seat_class("viewer", ["clinical.read"]) == "staff"
+
+
+def test_finer_clinical_permissions(admin, client):
+    """M2.3: clinical.write is split; a role can record vitals without prescribing, or review without writing."""
+    pid = create_patient(admin, mrn="F-1")["id"]
+    nurse = _role(admin, name="Ward nurse", perms=["clinical.read", "vitals.write"])
+    reviewer = _role(admin, name="Results reviewer", perms=["clinical.read", "results.review"])
+    _user(admin, "ward@test.local", nurse["id"])
+    _user(admin, "rev@test.local", reviewer["id"])
+    obs = admin.post(f"/api/patients/{pid}/observations", json={"name": "Glucose", "value_num": 250, "unit": "mg/dL"})
+    assert obs.status_code == 201, obs.text
+    admin.post("/api/auth/logout")
+
+    me = login(client, "ward@test.local", "Password@123")
+    assert "vitals.write" in me["permissions"] and "prescriptions.write" not in me["permissions"]
+    pulse = {"name": "Pulse", "value_num": 88, "unit": "/min"}
+    assert client.post(f"/api/patients/{pid}/observations", json=pulse).status_code == 201
+    assert client.post(f"/api/patients/{pid}/conditions", json={"name": "Asthma"}).status_code == 403
+    assert client.post(f"/api/patients/{pid}/consultations", json={}).status_code == 403
+    assert client.post(f"/api/patients/{pid}/orders", json={"test_name": "CBC"}).status_code == 403
+    assert client.post(f"/api/patients/{pid}/observations/{obs.json()['id']}/acknowledge").status_code == 403
+
+    client.post("/api/auth/logout")
+    login(client, "rev@test.local", "Password@123")
+    assert client.post(f"/api/patients/{pid}/observations/{obs.json()['id']}/acknowledge").status_code == 200
+    assert client.post(f"/api/patients/{pid}/observations", json=pulse).status_code == 403
+
+
+def test_clinical_write_still_means_all_writing(clinician):
+    me = clinician.get("/api/auth/me").json()
+    assert {"notes.write", "vitals.write", "prescriptions.write", "orders.create", "results.review"} <= set(
+        me["permissions"]
+    )

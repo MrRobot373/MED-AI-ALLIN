@@ -54,7 +54,8 @@ function AddResultDialog({ open, onOpenChange, patientId }: { open: boolean; onO
 }
 
 export default function ResultsTab() {
-  const { patient, canWrite } = useWorkspace();
+  const { patient, can } = useWorkspace();
+  const canRecord = can("vitals.write"), canReview = can("results.review");
   const { data, isLoading } = useTrends(patient.id);
   const [selected, setSelected] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -70,14 +71,14 @@ export default function ResultsTab() {
   };
 
   if (isLoading) return <div className="grid gap-4 lg:grid-cols-[320px_1fr]"><Skeleton className="h-96" /><Skeleton className="h-96" /></div>;
-  if (!data?.length) return <Card><EmptyState icon={<FlaskConical />} title="No results yet" description="Values are extracted automatically from uploaded lab reports, or can be recorded manually." action={canWrite && <Button onClick={() => setAddOpen(true)}><Plus /> Record result</Button>} /><AddResultDialog open={addOpen} onOpenChange={setAddOpen} patientId={patient.id} /></Card>;
+  if (!data?.length) return <Card><EmptyState icon={<FlaskConical />} title="No results yet" description="Values are extracted automatically from uploaded lab reports, or can be recorded manually." action={canRecord && <Button onClick={() => setAddOpen(true)}><Plus /> Record result</Button>} /><AddResultDialog open={addOpen} onOpenChange={setAddOpen} patientId={patient.id} /></Card>;
 
   return (
     <div className="grid gap-[var(--gap)] lg:grid-cols-[340px_1fr]">
       <Card className="overflow-hidden">
         <div className="flex items-center justify-between border-b px-4 py-3">
           <span className="text-sm font-semibold">{data.length} tests</span>
-          {canWrite && <Button size="xs" variant="secondary" onClick={() => setAddOpen(true)}><Plus /> Record</Button>}
+          {canRecord && <Button size="xs" variant="secondary" onClick={() => setAddOpen(true)}><Plus /> Record</Button>}
         </div>
         <div className="max-h-[70vh] divide-y overflow-y-auto">
           {data.map((s) => {
@@ -138,7 +139,7 @@ export default function ResultsTab() {
                         </Link>
                       ) : <span className="text-xs text-muted-foreground">Entered manually</span>}
                     </TD>
-                    <TD className="text-right">{canWrite && ["high", "low", "abnormal"].includes(p.flag ?? "") && (p.acknowledged ? <span className="text-xs text-muted-foreground">Acknowledged</span> : <Button size="xs" variant="secondary" onClick={() => ack(p.id)}><Check /> Acknowledge</Button>)}</TD>
+                    <TD className="text-right">{canReview && ["high", "low", "abnormal"].includes(p.flag ?? "") && (p.acknowledged ? <span className="text-xs text-muted-foreground">Acknowledged</span> : <Button size="xs" variant="secondary" onClick={() => ack(p.id)}><Check /> Acknowledge</Button>)}</TD>
                   </TR>
                 ))}
               </TBody>

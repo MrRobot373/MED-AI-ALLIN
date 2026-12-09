@@ -123,6 +123,12 @@ def installation_admin(user: AdminUser, db: DB) -> User:
 InstallationAdmin = Annotated[User, Depends(installation_admin)]
 # Clinical writes (notes, prescriptions, results, problems…)
 WriteUser = Annotated[User, Depends(require_permission("clinical.write"))]
+# Finer clinical writing (M2.3). Roles with ``clinical.write`` have all of them (``permissions.IMPLIES``).
+NotesUser = Annotated[User, Depends(require_permission("notes.write"))]
+VitalsUser = Annotated[User, Depends(require_permission("vitals.write"))]
+RxUser = Annotated[User, Depends(require_permission("prescriptions.write"))]
+OrdersUser = Annotated[User, Depends(require_permission("orders.create"))]
+ReviewUser = Annotated[User, Depends(require_permission("results.review"))]
 # Reading clinical content — everyone except the front desk
 ClinicalUser = Annotated[User, Depends(require_permission("clinical.read"))]
 # Registration, report uploads and the day list — clinical staff and the front desk

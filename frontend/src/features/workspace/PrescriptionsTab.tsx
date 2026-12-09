@@ -8,7 +8,8 @@ import { cn, fmtDate } from "@/lib/utils";
 import { useWorkspace } from "./context";
 
 export default function PrescriptionsTab() {
-  const { patient, canWrite } = useWorkspace();
+  const { patient, can } = useWorkspace();
+  const canWrite = can("prescriptions.write");
   const { data, isLoading } = usePrescriptions(patient.id);
   const [selected, setSelected] = useState<string | null>(null);
   if (isLoading) return <Skeleton className="h-96" />;

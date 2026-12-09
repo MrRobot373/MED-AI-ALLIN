@@ -17,7 +17,7 @@ import { InsightCard, ReportViewer } from "@/components/clinical/ReportViewer";
 import { ComponentRow, STATUS_TONE } from "@/components/layout/StatusIndicator";
 import { api, ApiError } from "@/lib/api";
 import { TodayCard } from "@/features/today/TodayCard";
-import { canChart } from "@/lib/roles";
+import { can } from "@/lib/roles";
 import { cn, fmtDate, fmtNum, fmtRelative, greeting, sexLabel } from "@/lib/utils";
 
 const TONE_TEXT = { danger: "text-danger-foreground", warning: "text-warning-foreground", success: "text-success-foreground", neutral: "text-muted-foreground" };
@@ -119,7 +119,7 @@ export default function HomePage() {
   const ranked = attention.data ?? [];
   const top = ranked[0];
   const name = me ? (me.title ? `${me.title} ${me.full_name.replace(/^Dr\.?\s+/, "").split(" ").slice(-1)[0]}` : me.full_name.split(" ")[0]) : "";
-  const canWrite = canChart(me?.role);
+  const canWrite = can(me, "results.review");
 
   const markReviewed = async (id: string) => {
     setBusy(true);
@@ -146,7 +146,7 @@ export default function HomePage() {
           <h1 className="mt-0.5 text-[1.35rem] font-semibold tracking-tight">Clinical dashboard</h1>
         </div>
         <div className="flex flex-wrap gap-2 sm:ml-auto">
-          {canWrite && <Button variant="secondary" className="rounded-full" onClick={() => navigate("/patients?new=1")}><UserPlus /> New patient</Button>}
+          {can(me, "patients.register") && <Button variant="secondary" className="rounded-full" onClick={() => navigate("/patients?new=1")}><UserPlus /> New patient</Button>}
           <Button variant="strong" className="rounded-full" onClick={() => navigate("/assistant?new=1")}><Sparkles /> Ask the assistant</Button>
         </div>
       </div>

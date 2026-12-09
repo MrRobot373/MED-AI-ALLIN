@@ -1,5 +1,12 @@
 # Changelog
 
+## M2.3 — Finer clinical permissions (2026-12-09)
+
+- Roles can now be given part of clinical writing: **notes**, **vitals**, **prescriptions**, **orders** and
+  **reviewing results**. A ward nurse can record vitals without being able to prescribe; a reviewer can acknowledge
+  results without writing notes.
+- Roles with “All clinical writing” (every built-in clinician and administrator role) work exactly as before.
+
 ## M2.1–M2.2 — Departments and who sees which patients (2026-12-09)
 
 - **Settings → Departments:** OPD, radiology, lab, cardiology, wards and more, with rooms, hours, phone, branch,

@@ -7,7 +7,7 @@ import { useInbox, useMe } from "@/api/hooks";
 import type { InboxItem } from "@/api/types";
 import { Badge, Button, Card, EmptyState, PageHeader, Segmented, Skeleton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
-import { canChart } from "@/lib/roles";
+import { can } from "@/lib/roles";
 import { cn, fmtRelative } from "@/lib/utils";
 
 const META: Record<InboxItem["type"], { icon: typeof Inbox; label: string; tone: string }> = {
@@ -39,7 +39,7 @@ export function InboxRow({ item, compact }: { item: InboxItem; compact?: boolean
   const meta = META[item.type];
   const act = useAct();
   const { data: me } = useMe();
-  const canWrite = canChart(me?.role);
+  const canWrite = can(me, "results.review");
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<unknown>, msg: string) => { setBusy(true); await act(fn, msg); setBusy(false); };
   const openTo = item.patient_id

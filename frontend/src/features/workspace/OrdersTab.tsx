@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useMe, useOrders } from "@/api/hooks";
 import { Button, Card, CardHeader, Segmented, Skeleton } from "@/components/ui";
 import { OrderForm, OrderList } from "@/features/consult/OrdersPanel";
-import { canChart } from "@/lib/roles";
+import { can } from "@/lib/roles";
 import { useWorkspace } from "./context";
 
 type Filter = "open" | "all";
@@ -14,7 +14,7 @@ export default function OrdersTab() {
   const { data, isLoading } = useOrders(patient.id);
   const [filter, setFilter] = useState<Filter>("open");
   const [adding, setAdding] = useState(false);
-  const writer = canChart(me?.role);
+  const writer = can(me, "orders.create");
   const all = data ?? [];
   const rows = filter === "open" ? all.filter((o) => o.status === "ordered" || o.status === "result_received") : all.filter((o) => o.status !== "cancelled");
   const back = all.filter((o) => o.status === "result_received").length;

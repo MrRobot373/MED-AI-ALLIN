@@ -6,7 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query
 from fastapi.responses import Response
 from sqlalchemy import func, select
 
-from app.api.deps import DB, ClinicalUser, CurrentUser, StaffUser, WriteUser
+from app.api.deps import DB, ClinicalUser, CurrentUser, NotesUser, StaffUser
 from app.core import fileenc, storage
 from app.models import Chunk, Document, Order, Patient, User
 from app.schemas.common import ChunkOut, DocumentOut, DocumentUpdate
@@ -182,9 +182,13 @@ def document_chunks(doc_id: str, db: DB, _: ClinicalUser):
 
 
 @router.patch("/documents/{doc_id}")
-def update_document(doc_id: str, body: DocumentUpdate, db: DB, user: WriteUser, background: BackgroundTasks):
-    d = _get(db, doc_id)
+def update_document(doc_id: str, body: DocumentUpdate, db: DB, user: ClinicalUser, background: BackgroundTasks):
     changes = body.model_dump(exclude_unset=True)
+    # Marking a report reviewed is reviewing (M2.3); anything else about a document is writing to the chart.
+    needed = "results.review" if set(changes) <= {"review_status"} else "notes.write"
+    if not user.can(needed):
+        raise HTTPException(403, "You don't have permission to do this")
+    d = _get(db, doc_id)
     if changes.get("kind") and changes["kind"] not in documents.KINDS:
         raise HTTPException(400, "Unknown document type")
     reprocess_needed = False
@@ -215,7 +219,7 @@ def update_document(doc_id: str, body: DocumentUpdate, db: DB, user: WriteUser, 
 
 
 @router.post("/documents/{doc_id}/reprocess")
-def reprocess(doc_id: str, db: DB, user: WriteUser, background: BackgroundTasks):
+def reprocess(doc_id: str, db: DB, user: NotesUser, background: BackgroundTasks):
     d = _get(db, doc_id)
     d.status, d.error = "processing", None
     db.commit()
@@ -233,7 +237,7 @@ def reprocess(doc_id: str, db: DB, user: WriteUser, background: BackgroundTasks)
 
 
 @router.delete("/documents/{doc_id}", status_code=204)
-async def delete_document(doc_id: str, db: DB, user: WriteUser):
+async def delete_document(doc_id: str, db: DB, user: NotesUser):
     d = _get(db, doc_id)
     if d.scope == "knowledge" and not user.can("admin.knowledge"):
         raise HTTPException(403, "Only administrators can delete library documents")
