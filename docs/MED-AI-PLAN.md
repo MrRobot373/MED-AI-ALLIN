@@ -154,6 +154,39 @@ M2.10 adds:
 | ☐ | Hosted mode: hospital subdomain (e.g. `cityhospital.med-ai…`) and optional custom domain |
 | ☐ | Superadmin can lock what a package may customize (e.g. white-label only in higher packages) |
 
+### What hospital admins must NOT be able to customize
+
+**Never (locked for everyone except, where noted, the superadmin):**
+
+| Area | Locked item | Why |
+|---|---|---|
+| Patient safety | Turning off or weakening the prescription safety engine's critical checks (allergy, interaction, kidney/liver, max dose); hiding "Stop & check" findings; finalising past a critical finding without a recorded reason | Patient harm; liability |
+| Patient safety | Letting AI output finalise, sign or print without a named person verifying it; removing the "AI draft – clinician decides" labels and disclaimer; removing citations or the abstain-when-no-evidence rule; turning off imaging guardrails and wrong-patient quarantine | Regulatory position (decision support) and safety |
+| Records | Editing or deleting a signed prescription, imaging or ECG report (only amend with reason); deleting or editing audit log entries; switching the audit log off | Legal medical record; tamper evidence |
+| Legal (India) | Removing the doctor's registration number from prescriptions in production; skipping patient consent where it is required | Medical Council / DPDP Act |
+| Security | Switching off two-step verification for administrators; password length below the platform minimum; disabling lockout, encryption at rest, virus scanning, HTTPS; session limits beyond the platform maximum | Breach risk |
+| Design system | Custom CSS, HTML or JavaScript; changing component designs, layouts or behaviour; colours that fail contrast (auto-corrected) | Security (script injection), consistency, accessibility |
+| Commercial | Modules outside their package, seat/branch/AI-usage limits, licence, plan, renewal; removing "Powered by MED-AI" on packages without white-label | Your business model |
+| Platform | Other hospitals' data; database, storage location, backups location (hosted); application version and updates (hosted); superadmin support-access log (visible to them, not deletable) | Isolation; operations |
+
+**Only within limits set by the platform:**
+
+| Item | Limit |
+|---|---|
+| Audit / data retention | Can lengthen; cannot go below the legal minimum |
+| Session timeouts, password rules | Can tighten; can loosen only down to the platform minimum |
+| Roles and permissions | Any role, but `admin.manage` and sign permissions stay tied to the rules in `app/core/permissions.py`; an admin cannot remove the last administrator |
+| AI endpoint | Hosted: only endpoints the superadmin allows (our gateway or an approved one); on-site: their own server |
+| Branding colours | Any colour, passed through the contrast-safe colour maths |
+
+**Only with approval (change request, not a switch):**
+
+| Item | Who approves |
+|---|---|
+| AI prompt templates (imaging/consult) | Hospital may add instructions in an "additions" field; the core prompt, output format and guardrails stay locked. Full edits only by superadmin, versioned, tested on the evaluation set |
+| Formulary and clinical rules (dose limits, interactions) | Hospital clinical lead + pharmacist sign-off (existing med-ai clinical sign-off flow); blocked while a clinical test fails |
+| Medicine-AI switch on | Allowed by package; hospital admin then decides (default off) |
+
 All customization works inside the med-ai design (rule 10): hospitals change brand colours, logos, words and layouts,
 never the component designs; every accent colour is passed through the existing contrast-safe colour maths.
 
