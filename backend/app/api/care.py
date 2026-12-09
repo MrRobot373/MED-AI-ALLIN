@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 
-from app.api.deps import DB, AIUser, ClinicalUser, CurrentUser, StaffUser, WriteUser
+from app.api.deps import DB, AIUser, ClinicalUser, CurrentUser, StaffUser, WriteUser, needs
 from app.clinical.context import age
 from app.core.config import get_settings
 from app.db import utcnow
@@ -170,7 +170,7 @@ def previsit(patient_id: str, db: DB, _: ClinicalUser):
     }
 
 
-@router.post("/patients/{patient_id}/previsit/brief")
+@router.post("/patients/{patient_id}/previsit/brief", dependencies=[needs("ai_consult")])
 async def generate_brief(patient_id: str, db: DB, user: AIUser):
     p = consult.patient_or_404(db, patient_id)
     return consult.run_out(await consult.previsit_brief(db, user, p))
@@ -242,13 +242,13 @@ def _draft_for(db, enc: Encounter) -> Prescription | None:
     )
 
 
-@router.post("/patients/{patient_id}/consultations", status_code=201)
+@router.post("/patients/{patient_id}/consultations", status_code=201, dependencies=[needs("consult")])
 def start_consultation(patient_id: str, body: ConsultStart, db: DB, user: WriteUser):
     p = consult.patient_or_404(db, patient_id)
     return encounter_out(consult.start_consultation(db, user, p, body.appointment_id, body.reason))
 
 
-@router.get("/consultations/{encounter_id}")
+@router.get("/consultations/{encounter_id}", dependencies=[needs("consult")])
 def consultation(encounter_id: str, db: DB, _: ClinicalUser):
     enc = _encounter(db, encounter_id)
     rx = _draft_for(db, enc)
@@ -266,7 +266,7 @@ def consultation(encounter_id: str, db: DB, _: ClinicalUser):
     }
 
 
-@router.patch("/consultations/{encounter_id}")
+@router.patch("/consultations/{encounter_id}", dependencies=[needs("consult")])
 def update_consultation(encounter_id: str, body: ConsultUpdate, db: DB, user: WriteUser):
     enc = _encounter(db, encounter_id)
     data = body.model_dump(exclude_unset=True)
@@ -278,12 +278,12 @@ def update_consultation(encounter_id: str, body: ConsultUpdate, db: DB, user: Wr
     return encounter_out(enc)
 
 
-@router.post("/consultations/{encounter_id}/diagnosis-check")
+@router.post("/consultations/{encounter_id}/diagnosis-check", dependencies=[needs("consult"), needs("ai_consult")])
 async def diagnosis_check(encounter_id: str, db: DB, user: AIUser):
     return consult.run_out(await consult.diagnosis_check(db, user, _encounter(db, encounter_id)))
 
 
-@router.post("/consultations/{encounter_id}/complete")
+@router.post("/consultations/{encounter_id}/complete", dependencies=[needs("consult")])
 def complete_consultation(encounter_id: str, body: ConsultComplete, db: DB, user: WriteUser):
     enc = _encounter(db, encounter_id)
     rx = _draft_for(db, enc)
@@ -378,7 +378,7 @@ def _rx(db, rx_id: str) -> Prescription:
     return rx
 
 
-@router.get("/patients/{patient_id}/prescriptions")
+@router.get("/patients/{patient_id}/prescriptions", dependencies=[needs("consult")])
 def list_prescriptions(patient_id: str, db: DB, _: ClinicalUser):
     rows = db.scalars(
         select(Prescription)
@@ -388,7 +388,7 @@ def list_prescriptions(patient_id: str, db: DB, _: ClinicalUser):
     return [consult.prescription_out(r) for r in rows]
 
 
-@router.post("/consultations/{encounter_id}/prescription", status_code=201)
+@router.post("/consultations/{encounter_id}/prescription", status_code=201, dependencies=[needs("consult")])
 def open_prescription(encounter_id: str, db: DB, user: WriteUser):
     enc = _encounter(db, encounter_id)
     rx = _draft_for(db, enc)
@@ -407,7 +407,7 @@ def open_prescription(encounter_id: str, db: DB, user: WriteUser):
     return consult.prescription_out(rx)
 
 
-@router.get("/prescriptions/{rx_id}")
+@router.get("/prescriptions/{rx_id}", dependencies=[needs("consult")])
 def read_prescription(rx_id: str, db: DB, _: ClinicalUser):
     rx = _rx(db, rx_id)
     data = consult.prescription_out(rx)
@@ -429,7 +429,7 @@ def read_prescription(rx_id: str, db: DB, _: ClinicalUser):
     return data
 
 
-@router.put("/prescriptions/{rx_id}")
+@router.put("/prescriptions/{rx_id}", dependencies=[needs("consult")])
 def save_prescription(rx_id: str, body: RxIn, db: DB, user: WriteUser):
     rx = _rx(db, rx_id)
     if rx.status != "draft":
@@ -469,7 +469,7 @@ def save_prescription(rx_id: str, body: RxIn, db: DB, user: WriteUser):
     return data
 
 
-@router.get("/prescriptions/{rx_id}/pdf")
+@router.get("/prescriptions/{rx_id}/pdf", dependencies=[needs("consult")])
 def prescription_pdf_file(rx_id: str, db: DB, user: ClinicalUser, download: bool = False):
     from app.models import Branch
     from app.services import pdfgen
@@ -496,18 +496,18 @@ def prescription_pdf_file(rx_id: str, db: DB, user: ClinicalUser, download: bool
     )
 
 
-@router.post("/prescriptions/check")
+@router.post("/prescriptions/check", dependencies=[needs("consult")])
 def check_prescription(body: RxCheckIn, db: DB, _: ClinicalUser):
     p = consult.patient_or_404(db, body.patient_id)
     return consult.run_checks(db, p, [i.model_dump() for i in body.items], body.prescription_id)
 
 
-@router.post("/prescriptions/{rx_id}/review")
+@router.post("/prescriptions/{rx_id}/review", dependencies=[needs("consult"), needs("medicine_ai")])
 async def review_prescription(rx_id: str, db: DB, user: AIUser):
     return consult.run_out(await consult.review_prescription(db, user, _rx(db, rx_id)))
 
 
-@router.post("/prescriptions/{rx_id}/finalize")
+@router.post("/prescriptions/{rx_id}/finalize", dependencies=[needs("consult")])
 def finalize_prescription(rx_id: str, body: RxFinalize, db: DB, user: WriteUser):
     rx = _rx(db, rx_id)
     if rx.status != "draft":
@@ -597,7 +597,7 @@ def finalize_prescription(rx_id: str, body: RxFinalize, db: DB, user: WriteUser)
     return consult.prescription_out(rx)
 
 
-@router.post("/prescriptions/{rx_id}/discard")
+@router.post("/prescriptions/{rx_id}/discard", dependencies=[needs("consult")])
 def discard_prescription(rx_id: str, db: DB, user: WriteUser):
     rx = _rx(db, rx_id)
     if rx.status == "final":
@@ -625,14 +625,14 @@ def discard_prescription(rx_id: str, db: DB, user: WriteUser):
 # ---------------------------------------------------------------------------------------------
 
 
-@router.get("/formulary/search")
+@router.get("/formulary/search", dependencies=[needs("consult")])
 def formulary_search(
     db: DB, _: ClinicalUser, q: str = Query(..., min_length=1, max_length=80), limit: int = Query(12, le=30)
 ):
     return consult.formulary(db).search(q, limit)
 
 
-@router.get("/formulary/meta")
+@router.get("/formulary/meta", dependencies=[needs("consult")])
 def formulary_meta(db: DB, _: ClinicalUser):
     cfg = runtime_config.load(db)
     fm = consult.formulary(db)
@@ -648,7 +648,7 @@ def formulary_meta(db: DB, _: ClinicalUser):
     }
 
 
-@router.get("/formulary/generics/{generic_id}")
+@router.get("/formulary/generics/{generic_id}", dependencies=[needs("consult")])
 def formulary_generic(generic_id: str, db: DB, _: ClinicalUser):
     fm = consult.formulary(db)
     g = fm.generics.get(generic_id)
@@ -679,7 +679,7 @@ def _image_public(gid: str, meta: dict | None) -> dict | None:
     }
 
 
-@router.get("/formulary/generics/{generic_id}/image-info")
+@router.get("/formulary/generics/{generic_id}/image-info", dependencies=[needs("consult")])
 async def formulary_image_info(generic_id: str, db: DB, _: ClinicalUser):
     cfg = runtime_config.load(db)
     fm = consult.formulary(db)
@@ -692,7 +692,7 @@ async def formulary_image_info(generic_id: str, db: DB, _: ClinicalUser):
     return {"enabled": True, "image": _image_public(generic_id, meta), "status": meta.get("status")}
 
 
-@router.get("/formulary/generics/{generic_id}/image")
+@router.get("/formulary/generics/{generic_id}/image", dependencies=[needs("consult")])
 def formulary_image(generic_id: str, _: ClinicalUser):
     meta = images.cached(generic_id)
     path = images.file_path(meta) if meta else None
@@ -762,7 +762,7 @@ def _order(db, order_id: str) -> Order:
     return o
 
 
-@router.get("/patients/{patient_id}/orders")
+@router.get("/patients/{patient_id}/orders", dependencies=[needs("orders")])
 def list_orders(patient_id: str, db: DB, user: CurrentUser, status: str | None = None):
     stmt = select(Order).where(Order.patient_id == patient_id)
     if status:
@@ -771,7 +771,7 @@ def list_orders(patient_id: str, db: DB, user: CurrentUser, status: str | None =
     return [order_out(db, o, clinical) for o in db.scalars(stmt.order_by(Order.ordered_at.desc()))]
 
 
-@router.post("/patients/{patient_id}/orders", status_code=201)
+@router.post("/patients/{patient_id}/orders", status_code=201, dependencies=[needs("orders")])
 def create_order(patient_id: str, body: OrderIn, db: DB, user: WriteUser):
     p = consult.patient_or_404(db, patient_id)
     o = Order(
@@ -797,7 +797,7 @@ def create_order(patient_id: str, body: OrderIn, db: DB, user: WriteUser):
     return order_out(db, o)
 
 
-@router.patch("/orders/{order_id}")
+@router.patch("/orders/{order_id}", dependencies=[needs("orders")])
 def update_order(order_id: str, body: OrderUpdate, db: DB, user: WriteUser):
     o = _order(db, order_id)
     for k, v in body.model_dump(exclude_unset=True).items():
@@ -806,7 +806,7 @@ def update_order(order_id: str, body: OrderUpdate, db: DB, user: WriteUser):
     return order_out(db, o)
 
 
-@router.post("/orders/{order_id}/attach")
+@router.post("/orders/{order_id}/attach", dependencies=[needs("orders")])
 def attach_result(order_id: str, body: OrderAttach, db: DB, user: StaffUser):
     o = _order(db, order_id)
     doc = db.get(Document, body.document_id)
@@ -826,12 +826,12 @@ def attach_result(order_id: str, body: OrderAttach, db: DB, user: StaffUser):
     return order_out(db, o, user.can("clinical.read"))
 
 
-@router.post("/orders/{order_id}/ai-review")
+@router.post("/orders/{order_id}/ai-review", dependencies=[needs("orders"), needs("ai_consult")])
 async def ai_review_result(order_id: str, db: DB, user: AIUser):
     return consult.run_out(await consult.review_result(db, user, _order(db, order_id)))
 
 
-@router.post("/orders/{order_id}/reviewed")
+@router.post("/orders/{order_id}/reviewed", dependencies=[needs("orders")])
 def mark_reviewed(order_id: str, body: OrderReviewed, db: DB, user: WriteUser):
     o = _order(db, order_id)
     if not o.result_document_id:

@@ -8,6 +8,7 @@ import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { useMe, useOverview, usePatient, useToday } from "@/api/hooks";
 import { FrontDeskPatient } from "@/features/frontdesk/FrontDeskPatient";
+import { hasModule, TOOL_MODULES, type ModuleKey } from "@/lib/modules";
 import { canChart, isFrontDesk } from "@/lib/roles";
 import {
   Avatar, Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, EmptyState, Skeleton,
@@ -17,20 +18,20 @@ import { PatientFormDialog } from "@/features/patients/PatientFormDialog";
 import { api } from "@/lib/api";
 import { cn, fmtDate, sexLabel } from "@/lib/utils";
 
-const TABS = [
+const TABS: { to: string; label: string; icon: typeof Activity; end?: boolean; module?: ModuleKey | ModuleKey[] }[] = [
   { to: "", label: "Overview", icon: LayoutDashboard, end: true },
-  { to: "consult", label: "Consultation", icon: ClipboardPen },
+  { to: "consult", label: "Consultation", icon: ClipboardPen, module: "consult" },
   { to: "timeline", label: "Timeline", icon: Activity },
   { to: "documents", label: "Reports & imaging", icon: FileText },
   { to: "results", label: "Results", icon: FlaskConical },
-  { to: "orders", label: "Orders", icon: Microscope },
-  { to: "prescriptions", label: "Prescriptions", icon: FileSignature },
-  { to: "letters", label: "Letters", icon: Mail },
+  { to: "orders", label: "Orders", icon: Microscope, module: "orders" },
+  { to: "prescriptions", label: "Prescriptions", icon: FileSignature, module: "consult" },
+  { to: "letters", label: "Letters", icon: Mail, module: "letters" },
   { to: "medications", label: "Medications", icon: Pill },
   { to: "problems", label: "Problems", icon: HeartPulse },
   { to: "encounters", label: "Encounters", icon: CalendarClock },
-  { to: "assistant", label: "Assistant", icon: MessagesSquare },
-  { to: "tools", label: "Clinical tools", icon: Wand2 },
+  { to: "assistant", label: "Assistant", icon: MessagesSquare, module: "ai_assistant" },
+  { to: "tools", label: "Clinical tools", icon: Wand2, module: TOOL_MODULES },
 ];
 
 export default function PatientWorkspace() {
@@ -95,13 +96,13 @@ export default function PatientWorkspace() {
           {activeProblems.length > 2 && <Badge tone="outline">+{activeProblems.length - 2}</Badge>}
         </div>
         <div className="no-print flex shrink-0 items-center gap-2 xl:ml-auto">
-          <Button variant="secondary" className="rounded-full" onClick={() => navigate("assistant")}><MessagesSquare /> Ask about patient</Button>
-          <Button variant="strong" className="rounded-full" onClick={() => navigate("consult")}><Stethoscope /> {onList?.encounter_id ? "Continue consultation" : "Consultation"}</Button>
+          {hasModule(me, "ai_assistant") && <Button variant="secondary" className="rounded-full" onClick={() => navigate("assistant")}><MessagesSquare /> Ask about patient</Button>}
+          {hasModule(me, "consult") && <Button variant="strong" className="rounded-full" onClick={() => navigate("consult")}><Stethoscope /> {onList?.encounter_id ? "Continue consultation" : "Consultation"}</Button>}
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button variant="secondary" size="icon" className="rounded-full" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
             <DropdownMenuContent>
               {canWrite && <DropdownMenuItem onSelect={() => setEditOpen(true)}><Pencil /> Edit demographics</DropdownMenuItem>}
-              <DropdownMenuItem onSelect={() => navigate("tools")}><Wand2 /> Clinical tools</DropdownMenuItem>
+              {hasModule(me, TOOL_MODULES) && <DropdownMenuItem onSelect={() => navigate("tools")}><Wand2 /> Clinical tools</DropdownMenuItem>}
               <DropdownMenuItem onSelect={exportSummary}><Download /> Export summary (.md)</DropdownMenuItem>
               {canWrite && (patient.status === "active"
                 ? <DropdownMenuItem onSelect={() => setStatus("archived")}><Archive /> Archive chart</DropdownMenuItem>
@@ -123,7 +124,7 @@ export default function PatientWorkspace() {
       </div>
 
       <nav className="glass no-print mb-5 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-white/70 p-1 shadow-card dark:border-white/[0.06]">
-        {TABS.map((t) => (
+        {TABS.filter((t) => !t.module || hasModule(me, t.module)).map((t) => (
           <NavLink
             key={t.label} to={t.to} end={t.end}
             className={({ isActive }) => cn("flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[0.8rem] font-medium transition-all", isActive ? "bg-strong text-strong-foreground shadow-card" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground")}

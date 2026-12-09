@@ -9,11 +9,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 
 from app.api.care import RxItemIn
-from app.api.deps import DB, ClinicalUser, WriteUser
+from app.api.deps import DB, ClinicalUser, WriteUser, needs
 from app.db import utcnow
 from app.models import DrugFavourite, Prescription, PrescriptionItem, RxTemplate
 
-router = APIRouter(prefix="/api/rx", tags=["prescribing shortcuts"])
+router = APIRouter(prefix="/api/rx", tags=["prescribing shortcuts"], dependencies=[needs("consult")])
 
 
 class TemplateIn(BaseModel):

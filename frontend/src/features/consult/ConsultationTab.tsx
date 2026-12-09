@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { hasModule } from "@/lib/modules";
 import { CheckCircle2, ClipboardPen, FlaskConical, ListPlus, Microscope, Play, Plus, Sparkles, Stethoscope, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
@@ -78,6 +79,7 @@ export default function ConsultationTab() {
 }
 
 function Consultation({ encounterId, writer }: { encounterId: string; writer: boolean }) {
+  const { data: me } = useMe();
   const { patient } = useWorkspace();
   const { data, isLoading } = useConsultation(encounterId);
   const qc = useQueryClient();
@@ -133,7 +135,7 @@ function Consultation({ encounterId, writer }: { encounterId: string; writer: bo
         <div className="min-w-0 space-y-[var(--gap)]">
           <BriefCard patientId={patient.id} canRun={writer} />
           <NotesCard enc={enc} editable={editable} />
-          <DiagnosisCheckCard encounterId={encounterId} run={data.diagnosis_check} canRun={writer} />
+          {(data.diagnosis_check || hasModule(me, "ai_consult")) && <DiagnosisCheckCard encounterId={encounterId} run={data.diagnosis_check} canRun={writer && hasModule(me, "ai_consult")} />}
         </div>
         <div className="min-w-0 space-y-[var(--gap)]">
           {data.prescription ? (

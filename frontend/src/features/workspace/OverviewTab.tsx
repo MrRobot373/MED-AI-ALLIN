@@ -6,7 +6,8 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
-import { useInvalidatePatient, useOverview, usePatientDocuments, useScores, useTrends } from "@/api/hooks";
+import { useInvalidatePatient, useMe, useOverview, usePatientDocuments, useScores, useTrends } from "@/api/hooks";
+import { hasModule } from "@/lib/modules";
 import type { AIRun, ClinicalScore, TrendSeries } from "@/api/types";
 import { Badge, Button, Card, CardHeader, EmptyState, Popover, PopoverContent, PopoverTrigger, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { DocumentDrawer } from "@/components/clinical/DocumentDrawer";
@@ -148,6 +149,7 @@ function ConcernTile({ s }: { s: TrendSeries }) {
 
 export default function OverviewTab() {
   const { patient, canWrite } = useWorkspace();
+  const { data: me } = useMe();
   const { data, isLoading } = useOverview(patient.id);
   const { data: trends } = useTrends(patient.id);
   const { data: scores } = useScores(patient.id);
@@ -278,7 +280,7 @@ export default function OverviewTab() {
       <div className="grid gap-[var(--gap)] xl:grid-cols-[1.4fr_1fr]">
         <Card>
           <CardHeader title="AI case summary" icon={<Sparkles />} description={summaryRun ? `Generated ${fmtDate(summaryRun.created_at, "d MMM, HH:mm")} from the chart and documents` : "A concise longitudinal summary with gaps and follow-ups, grounded in this chart."}
-            actions={<Button size="sm" variant={summaryRun ? "secondary" : "strong"} className="rounded-full" loading={running} onClick={generate}>{summaryRun ? <><RefreshCw /> Regenerate</> : <><Sparkles /> Generate</>}</Button>} />
+            actions={hasModule(me, "ai_consult") && <Button size="sm" variant={summaryRun ? "secondary" : "strong"} className="rounded-full" loading={running} onClick={generate}>{summaryRun ? <><RefreshCw /> Regenerate</> : <><Sparkles /> Generate</>}</Button>} />
           <div className="card-pad">
             {running && !fresh ? <div className="space-y-2"><Skeleton className="h-4 w-3/4" /><Skeleton className="h-24" /></div>
               : summaryRun ? <ToolRunCard run={summaryRun} canReview={canWrite} compactHeader onChange={(r) => { setFresh(r); qc.invalidateQueries({ queryKey: ["patient", patient.id] }); }} />

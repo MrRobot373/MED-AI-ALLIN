@@ -44,3 +44,11 @@ matches exactly one account that one is used, otherwise the person is asked for 
 `tests/test_isolation.py` runs two hospitals side by side and, among others, calls **every API route that takes
 an id** as one hospital's administrator with the other hospital's ids, asserting nothing is readable and nothing
 changes. Add a record kind to `_seed_main` when you add one to the product.
+
+## Modules (M1.3)
+
+Every new route belongs to a module. Declare it on the route or router — `dependencies=[needs("letters")]`
+(`app.api.deps.needs`) — or call `entitlements.require(db, user, "letters")` inside a service that is reached
+some other way (AI tools, background work, the partner API). Use `core` only for what every hospital must have.
+In the frontend, tag the nav item, tab, route (`mod(...)` in `router.tsx`) or button with the same key and check
+it with `hasModule(me, key)` from `@/lib/modules`.

@@ -1,7 +1,8 @@
-import { Activity, Binary, Building2, BadgeCheck, ClipboardCheck, DatabaseBackup, Plug, GitBranch, Printer, Cpu, Database, Lock, Palette, SlidersHorizontal, UserRound, Users, type LucideIcon } from "lucide-react";
+import { Activity, Blocks, Binary, Building2, BadgeCheck, ClipboardCheck, DatabaseBackup, Plug, GitBranch, Printer, Cpu, Database, Lock, Palette, SlidersHorizontal, UserRound, Users, type LucideIcon } from "lucide-react";
 import { Navigate, NavLink, useParams } from "react-router";
 import { useBranding, useMe } from "@/api/hooks";
 import { PageHeader } from "@/components/ui";
+import { hasModule, type ModuleKey } from "@/lib/modules";
 import { cn } from "@/lib/utils";
 import { AppearanceSection } from "./sections/AppearanceSection";
 import { EmbeddingsSection } from "./sections/EmbeddingsSection";
@@ -11,10 +12,11 @@ import { BranchesSection, PrintSection } from "./sections/PrintSections";
 import { ClinicalContentSection } from "./sections/ClinicalContentSection";
 import { IntegrationsSection } from "./sections/IntegrationsSection";
 import { BackupSection, LicenceSection } from "./sections/OpsSections";
+import { PlanSection } from "./sections/PlanSection";
 import { ProfileSection } from "./sections/ProfileSection";
 import { RetrievalSection, VectorSection } from "./sections/RetrievalSection";
 
-interface Item { id: string; label: string; icon: LucideIcon; admin?: boolean; clinical?: boolean; /** Installation-wide: run by the MED-AI console once there are several hospitals. */ installation?: boolean; render: () => JSX.Element; description: string }
+interface Item { id: string; label: string; icon: LucideIcon; admin?: boolean; clinical?: boolean; /** Hidden when the module is off. */ module?: ModuleKey; /** Installation-wide: run by the MED-AI console once there are several hospitals. */ installation?: boolean; render: () => JSX.Element; description: string }
 const GROUPS: { group: string; items: Item[] }[] = [
   { group: "Personal", items: [
     { id: "profile", label: "Profile", icon: UserRound, render: () => <ProfileSection />, description: "Your details, password and sessions." },
@@ -28,12 +30,13 @@ const GROUPS: { group: string; items: Item[] }[] = [
   ] },
   { group: "Organisation", items: [
     { id: "clinical", label: "Clinical content", icon: ClipboardCheck, clinical: true, render: () => <ClinicalContentSection />, description: "Review, sign-off and measured quality of the medical content." },
+    { id: "plan", label: "Plan & modules", icon: Blocks, admin: true, render: () => <PlanSection />, description: "Your MED-AI plan, its usage, and which modules are switched on." },
     { id: "branding", label: "Branding", icon: Building2, admin: true, render: () => <BrandingSection />, description: "Name, logo, colours and disclaimer." },
     { id: "print", label: "Letterhead & print", icon: Printer, admin: true, render: () => <PrintSection />, description: "How prescriptions and letters look on paper." },
     { id: "branches", label: "Branches", icon: GitBranch, admin: true, render: () => <BranchesSection />, description: "Sites, their contact details and who works where." },
     { id: "users", label: "Users & roles", icon: Users, admin: true, render: () => <UsersSection />, description: "Accounts and permissions." },
     { id: "security", label: "Security", icon: Lock, admin: true, render: () => <SecuritySection />, description: "Sessions and access policy." },
-    { id: "integrations", label: "Integrations", icon: Plug, admin: true, render: () => <IntegrationsSection />, description: "API keys, webhooks and spreadsheet exports for billing and pharmacy." },
+    { id: "integrations", label: "Integrations", icon: Plug, admin: true, module: "integrations", render: () => <IntegrationsSection />, description: "API keys, webhooks and spreadsheet exports for billing and pharmacy." },
     { id: "licence", label: "Licence & usage", icon: BadgeCheck, admin: true, installation: true, render: () => <LicenceSection />, description: "Your licence, seats and what the system is using." },
     { id: "backup", label: "Backups", icon: DatabaseBackup, admin: true, installation: true, render: () => <BackupSection />, description: "Daily encrypted backups, checks and restore." },
     { id: "system", label: "System status", icon: Activity, render: () => <SystemSection />, description: "Service health and deployment details." },
@@ -45,7 +48,7 @@ export default function SettingsPage() {
   const { data: me } = useMe();
   const { data: branding } = useBranding();
   const isAdmin = me?.role === "admin";
-  const shown = (i: Item) => (!i.admin || isAdmin) && !(i.clinical && me?.role === "front_desk") && !(i.installation && branding?.multi_hospital);
+  const shown = (i: Item) => (!i.admin || isAdmin) && !(i.clinical && me?.role === "front_desk") && !(i.installation && branding?.multi_hospital) && (!i.module || hasModule(me, i.module));
   const items = GROUPS.flatMap((g) => g.items);
   const current = items.find((i) => i.id === section);
   if (!current || (me && !shown(current))) return <Navigate to="/settings/profile" replace />;

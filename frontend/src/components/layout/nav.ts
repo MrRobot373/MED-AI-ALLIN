@@ -1,5 +1,6 @@
 import { BookOpenText, Home, Inbox, MessagesSquare, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
-import type { Role } from "@/api/types";
+import type { Role, User } from "@/api/types";
+import { hasModule, TOOL_MODULES, type ModuleKey } from "@/lib/modules";
 
 export interface NavItem {
   to: string;
@@ -8,6 +9,8 @@ export interface NavItem {
   roles?: Role[];
   badge?: "inbox";
   shortcut?: string;
+  /** Shown only when the person can use this module (any of several). */
+  module?: ModuleKey | ModuleKey[];
 }
 
 const CLINICAL: Role[] = ["admin", "clinician", "viewer"];
@@ -16,19 +19,20 @@ const CLINICAL: Role[] = ["admin", "clinician", "viewer"];
 export const PRIMARY_NAV: NavItem[] = [
   { to: "/", label: "Dashboard", icon: Home, shortcut: "G H" },
   { to: "/patients", label: "Patients", icon: Users, shortcut: "G P" },
-  { to: "/assistant", label: "Assistant", icon: MessagesSquare, shortcut: "G A", roles: CLINICAL },
+  { to: "/assistant", label: "Assistant", icon: MessagesSquare, shortcut: "G A", roles: CLINICAL, module: "ai_assistant" },
   { to: "/inbox", label: "Inbox", icon: Inbox, badge: "inbox", shortcut: "G I", roles: CLINICAL },
 ];
 
 /** Left icon rail — tools and administration. */
 export const RAIL_NAV: NavItem[] = [
-  { to: "/tools", label: "Clinical tools", icon: Stethoscope, roles: CLINICAL },
-  { to: "/library", label: "Knowledge library", icon: BookOpenText, shortcut: "G L", roles: CLINICAL },
+  { to: "/tools", label: "Clinical tools", icon: Stethoscope, roles: CLINICAL, module: TOOL_MODULES },
+  { to: "/library", label: "Knowledge library", icon: BookOpenText, shortcut: "G L", roles: CLINICAL, module: "knowledge" },
   { to: "/audit", label: "Audit log", icon: ScrollText, roles: ["admin"] },
   { to: "/settings", label: "Settings", icon: Settings, shortcut: "G S" },
 ];
 
-export const visibleFor = (items: NavItem[], role?: Role) => items.filter((i) => !i.roles || (role && i.roles.includes(role)));
+export const visibleFor = (items: NavItem[], me?: Pick<User, "role" | "modules"> | null) =>
+  items.filter((i) => (!i.roles || (me && i.roles.includes(me.role))) && (!i.module || hasModule(me, i.module)));
 
 export const NAV: { group: string; items: NavItem[] }[] = [
   { group: "Workspace", items: PRIMARY_NAV },

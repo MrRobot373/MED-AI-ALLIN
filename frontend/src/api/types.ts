@@ -24,7 +24,12 @@ export interface User {
   hospital?: { id: string; code: string; name: string; kind: string } | null;
   /** MED-AI support working inside the hospital for a limited time (set only on /auth/me). */
   is_support?: boolean; support_until?: string | null;
+  /** Modules this person can use (only on /auth/me), and the AI helpers they can switch for themselves. */
+  modules?: string[] | null;
+  personal_modules?: PersonalModule[] | null;
 }
+
+export interface PersonalModule { key: string; label: string; description: string; on: boolean; locked: boolean; reason: "hospital" | "administrator" | null }
 
 export interface Branch { id: string; code: string; name: string; address: string | null; phone: string | null; email: string | null; registration: string | null; footer_text: string | null; is_default: boolean; is_active: boolean; staff?: number; appointments?: number }
 

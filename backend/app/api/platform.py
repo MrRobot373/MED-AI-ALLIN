@@ -25,10 +25,10 @@ from app.core.security import (
     new_session_token,
     verify_password,
 )
-from app.db import system_session, utcnow
+from app.db import hospital_session, system_session, utcnow
 from app.models import Hospital, Package, PlatformAudit, PlatformSession, PlatformUser
 from app.models.hospital import HOSPITAL_KINDS
-from app.services import platform
+from app.services import entitlements, platform
 from app.services.rate_limit import login_limiter
 
 router = APIRouter(prefix="/api/platform", tags=["platform"])
@@ -544,6 +544,11 @@ def create_hospital(body: HospitalIn, request: Request, u: PUser, db: PDB):
 def get_hospital(hospital_id: str, _: PUser, db: PDB):
     h = _hospital(db, hospital_id)
     out = _hospital_out(db, h)
+    hdb = hospital_session(h.id)
+    try:  # what the hospital's administrator switched off inside the package
+        out["modules_off"] = entitlements.switches(hdb)["off"]
+    finally:
+        hdb.close()
     out["recent_actions"] = [
         _audit_out(r)
         for r in db.scalars(

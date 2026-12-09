@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
 import { Link } from "react-router";
 import { useBranding } from "@/api/hooks";
+import { LIMIT_LABEL } from "@/features/platform/api";
 import { api } from "@/lib/api";
 
 /** Shown to administrators only, when the licence or the backups need attention. Never blocks anything. */
@@ -11,10 +12,14 @@ export function AdminBanner() {
   const enabled = branding !== undefined && !branding.multi_hospital;
   const { data: lic } = useQuery({ queryKey: ["licence"], queryFn: () => api<{ mode: string; message: string; enforced: boolean }>("/api/system/licence"), staleTime: 300000, enabled });
   const { data: bk } = useQuery({ queryKey: ["backup"], queryFn: () => api<{ last_ok_at?: string; supported: boolean }>("/api/system/backup"), staleTime: 300000, enabled });
+  // Package limits only warn (they never block): shown to every hospital administrator.
+  const { data: over } = useQuery({ queryKey: ["plan", "warnings"], queryFn: () => api<{ key: string; used: number; limit: number; over: boolean }[]>("/api/plan/warnings"), staleTime: 300000 });
+  const overLimit = (over ?? []).filter((w) => w.over);
   const stale = bk?.supported && (!bk.last_ok_at || Date.now() - new Date(bk.last_ok_at).getTime() > 36 * 3600 * 1000);
   const licenceProblem = lic && lic.enforced && ["grace", "expired", "invalid"].includes(lic.mode);
   const items = [
     licenceProblem ? { to: "/settings/licence", text: lic!.message } : null,
+    overLimit.length ? { to: "/settings/plan", text: `Your hospital is over its MED-AI plan (${overLimit.map((w) => `${LIMIT_LABEL[w.key] ?? w.key}: ${w.used} of ${w.limit}`).join(", ")}). Nothing is blocked.` } : null,
     stale ? { to: "/settings/backup", text: bk?.last_ok_at ? "The last backup is more than a day and a half old." : "No backup has been taken yet." } : null,
   ].filter(Boolean) as { to: string; text: string }[];
   if (!items.length) return null;

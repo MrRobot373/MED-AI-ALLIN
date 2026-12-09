@@ -30,7 +30,7 @@ def vendor(monkeypatch):
     return key
 
 
-def make_licence(key, install_id, *, clinicians=1, staff=1, branches=1, expires=None, grace=30):
+def make_licence(key, install_id, *, clinicians=1, staff=1, branches=1, expires=None, grace=30, modules=None):
     payload = {
         "v": 1,
         "licence_id": "LIC-T-1",
@@ -41,6 +41,8 @@ def make_licence(key, install_id, *, clinicians=1, staff=1, branches=1, expires=
         "grace_days": grace,
         "limits": {"clinicians": clinicians, "staff": staff, "branches": branches},
     }
+    if modules is not None:
+        payload["modules"] = modules
     return {"payload": payload, "signature": base64.b64encode(key.sign(tool.canonical(payload))).decode()}
 
 
@@ -244,3 +246,15 @@ def test_the_vendor_tool_round_trip(tmp_path, monkeypatch):
     monkeypatch.setenv("LICENCE_PUBLIC_KEY", (out / "licence_public.pem").read_text().replace("\n", "\\n"))
     p = licensing.verify(json.loads(lic.read_text()), "ABCD1234ABCD1234")
     assert p["customer"] == "Round Trip Clinic" and p["limits"] == {"clinicians": 3, "staff": 2, "branches": 1}
+
+
+def test_a_licence_can_name_the_modules_of_an_isolated_install(vendor, admin):
+    """A hospital without a package (an isolated install) gets the licence's modules; none listed = all."""
+    assert "letters" in admin.get("/api/auth/me").json()["modules"]
+    doc = make_licence(vendor, _iid(), clinicians=5, staff=5, modules=["consult", "front_desk"])
+    assert admin.post("/api/system/licence", json=doc).status_code == 200
+    me = admin.get("/api/auth/me").json()
+    assert set(me["modules"]) == {"core", "consult", "front_desk"}  # core is always on
+    pid = create_patient(admin, mrn="LIC-M")["id"]
+    assert admin.get(f"/api/patients/{pid}/letters").status_code == 403
+    assert admin.get("/api/plan").json()["source"] == "licence"

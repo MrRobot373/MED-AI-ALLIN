@@ -100,13 +100,14 @@ controls which modules each hospital has. On a single-hospital install it simply
 | ☑ | Platform audit | `platform_audit`, hash-chained like the hospital logs; verify from the console. |
 | ☑ | Console UI | `/platform`: Overview, Hospitals, hospital detail, Packages, Activity, Team — same design as the hospital app. Licence and backup screens hide from hospital administrators once there are several hospitals. Docs: `docs/PLATFORM-CONSOLE.md`. |
 
-### M1.3 Modules and switches
-| ☐ | Task | Detail |
+### M1.3 Modules and switches — done 2026-12-09
+| ☑ | Task | Detail |
 |---|---|---|
-| ☐ | Module catalogue | `core`, `front_desk`, `tokens`, `ai_assistant`, `ai_consult`, `medicine_ai`, `report_reading`, `imaging`, `ecg`, `ecg_live`, `letters`, `integrations`, … |
-| ☐ | Layered switches | Effective = **package allows** ∧ **hospital admin switched on** ∧ **department switched on** ∧ **user preference** (for user-level switches such as "hide medicine suggestions for me"). |
-| ☐ | Enforcement | Each router declares its module; requests to a disabled module return 403 with a clear message; menus, dashboard tiles and search hide disabled modules. |
-| ☐ | Licence | Extend the existing signed offline licence (Ed25519) with modules and limits, so an isolated install is controlled the same way. |
+| ☑ | Module catalogue | `app/core/modules.py`: `core`, `front_desk`, `tokens`, `consult`, `medicine_ai`, `ai_assistant`, `ai_consult`, `report_reading`, `orders`, `imaging`, `ecg`, `ecg_live`, `letters`, `knowledge`, `integrations`. |
+| ☑ | Layered switches | `app/services/entitlements.py`: **package** (or the licence's `modules` for a hospital without one; none listed = all) ∧ **hospital switch** (Settings → Plan & modules) ∧ **person** for the AI helpers (`medicine_ai`, `ai_consult`, `ai_assistant`): the administrator per person, and each person in their profile. The **department** layer is added with departments (M2.1). |
+| ☑ | Enforcement | `needs("module")` on every route of a module (403 `module_disabled` with a plain message); AI tools carry their module; the partner API needs `integrations`; with `report_reading` off, documents are still read and searchable but no structured results are extracted. Menus, workspace tabs, AI buttons, tools, command palette and settings hide what is off; a page of a switched-off module says so. |
+| ☑ | Licence | Optional `modules` list in the signed licence (`tools/licence.py issue --modules …`) for isolated installs. |
+| ☑ | Limits | **Warn only** (decision 2026-12-09): nothing is blocked; administrators see a banner and Plan & modules shows usage; the console shows hospitals near or over. |
 
 **Done when:** two hospitals with different packages can run side by side; the isolation suite passes;
 switching a module off at any level removes it from both API and UI; all existing tests still pass.

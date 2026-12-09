@@ -11,7 +11,7 @@ from app.core.errors import AppError
 from app.core.security import hash_token
 from app.db import get_db
 from app.models import Hospital, User, UserSession
-from app.services import runtime_config
+from app.services import entitlements, runtime_config
 from app.tenancy import bind, unscoped
 
 DB = Annotated[Session, Depends(get_db)]
@@ -141,3 +141,18 @@ AIUser = Annotated[User, Depends(ai_user)]
 
 def client_ip(request: Request) -> str | None:
     return request.client.host if request.client else None
+
+
+def needs(key: str):
+    """Route dependency, ``dependencies=[needs("letters")]``: refuses the request (403 ``module_disabled``) when the
+    module is off for the person's hospital or for them (see app.services.entitlements)."""
+    from app.core.modules import BY_KEY
+
+    if key not in BY_KEY:
+        raise ValueError(f"Unknown module {key!r}")
+
+    def dep(user: CurrentUser, db: DB) -> None:
+        entitlements.require(db, user, key)
+
+    dep.__name__ = f"needs_{key}"
+    return Depends(dep)

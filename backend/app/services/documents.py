@@ -21,7 +21,7 @@ from app.db import hospital_session, system_session, utcnow
 from app.ingestion import chunking, identity, labs, parsers
 from app.models import Chunk, Document, Observation, Patient, User
 from app.rag import indexing
-from app.services import audit, hospitals, runtime_config, vision
+from app.services import audit, entitlements, hospitals, runtime_config, vision
 
 logger = get_logger(__name__)
 
@@ -291,7 +291,11 @@ async def _process(db: Session, doc: Document) -> None:
             if doc.document_date
             else datetime.now(UTC)
         )
-        found = [] if quarantined else labs.extract(pages)
+        # Structured results (trends, abnormal flags) are the Report reading module; without it the document is
+        # still stored, read and searchable.
+        reading = entitlements.is_on(db, None, "report_reading")
+        extraction["report_reading"] = reading
+        found = [] if quarantined or not reading else labs.extract(pages)
         for o in found:
             db.add(
                 Observation(

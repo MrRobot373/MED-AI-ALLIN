@@ -24,36 +24,43 @@ TOOLS = {
     "summary": {
         "name": "Case summary",
         "description": "Concise longitudinal summary with gaps and follow-ups.",
+        "module": "ai_consult",  # app.core.modules — the tool is off when its module is
         "needs": ["patient"],
     },
     "soap": {
         "name": "SOAP note",
         "description": "Draft a SOAP note for an encounter.",
+        "module": "ai_consult",
         "needs": ["patient", "encounter"],
     },
     "entities": {
         "name": "Entity extraction",
         "description": "Problems, medications, allergies, labs and procedures from a document.",
+        "module": "ai_consult",
         "needs": ["patient", "document"],
     },
     "differential": {
         "name": "Differential support",
         "description": "Considerations for a presentation, with supporting and opposing evidence.",
+        "module": "ai_consult",
         "needs": ["patient", "presentation"],
     },
     "guideline_qa": {
         "name": "Guideline Q&A",
         "description": "Answer from the knowledge library only, with citations.",
+        "module": "knowledge",
         "needs": ["question"],
     },
     "comparison": {
         "name": "Report comparison",
         "description": "What changed between a prior and a current report.",
+        "module": "ai_consult",
         "needs": ["patient", "two documents"],
     },
     "med_reconciliation": {
         "name": "Medication reconciliation",
         "description": "Compare chart medications with a document's medication list.",
+        "module": "medicine_ai",
         "needs": ["patient", "document"],
     },
 }
@@ -99,6 +106,9 @@ def _doc(db: Session, patient: Patient, doc_id: str | None) -> Document:
 async def run(db: Session, user: User, tool: str, params: dict) -> AIRun:
     if tool not in TOOLS:
         raise NotFound(f"Unknown tool '{tool}'")
+    from app.services import entitlements
+
+    entitlements.require(db, user, TOOLS[tool]["module"])
     cfg = runtime_config.load(db)
     started = time.perf_counter()
     run_row = AIRun(

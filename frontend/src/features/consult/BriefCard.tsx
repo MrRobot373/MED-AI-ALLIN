@@ -1,9 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { hasModule } from "@/lib/modules";
 import { CalendarClock, ClipboardList, FileText, FlaskConical, HelpCircle, Pill, ShieldAlert, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { qk, usePrevisit } from "@/api/hooks";
+import { qk, usePrevisit, useMe } from "@/api/hooks";
 import type { BriefOutput, CopilotRun } from "@/api/types";
 import { Badge, Button, Card, CardHeader, Skeleton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -11,7 +12,9 @@ import { cn, fmtDate } from "@/lib/utils";
 import { AIEmpty, Bullets, MiniHeading, RunError, RunMeta } from "./parts";
 
 /** What to know before the patient sits down: chart facts since the last visit plus an AI brief. */
-export function BriefCard({ patientId, canRun, className }: { patientId: string; canRun: boolean; className?: string }) {
+export function BriefCard({ patientId, canRun: canRunProp, className }: { patientId: string; canRun: boolean; className?: string }) {
+  const { data: me } = useMe();
+  const canRun = canRunProp && hasModule(me, "ai_consult"); // the facts are the record; the brief is AI
   const { data, isLoading } = usePrevisit(patientId);
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);

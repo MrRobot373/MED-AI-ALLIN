@@ -1,10 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, KeyRound, LogOut, MonitorSmartphone, PenLine, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { BadgeCheck, KeyRound, Sparkles, LogOut, MonitorSmartphone, PenLine, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { qk, useMe } from "@/api/hooks";
 import type { User } from "@/api/types";
-import { Avatar, Badge, Button, Field, Input } from "@/components/ui";
+import { Avatar, Badge, Button, Field, Input, SwitchRow } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { fmtRelative } from "@/lib/utils";
 import { MfaCard } from "@/features/auth/Mfa";
@@ -74,6 +74,7 @@ export function ProfileSection() {
           </div>
         </SettingsCard>
       )}
+      {me.role !== "front_desk" && !!me.personal_modules?.length && <PersonalModulesCard me={me} />}
       <SettingsCard title={<span className="flex items-center gap-2"><KeyRound className="size-4 text-primary" /> Password</span>} footer={<Button size="sm" onClick={changePw} loading={busy === "pw"} disabled={!pw.current || pw.next.length < 10}>Change password</Button>}>
         <div className="grid gap-4 md:grid-cols-3">
           <Field label="Current password"><Input type="password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} autoComplete="current-password" /></Field>
@@ -96,5 +97,30 @@ export function ProfileSection() {
         </div>
       </SettingsCard>
     </div>
+  );
+}
+
+/** The AI helpers a person can switch off for themselves, e.g. a doctor who does not want medicine suggestions. */
+function PersonalModulesCard({ me }: { me: User }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState<string | null>(null);
+  const set = async (key: string, on: boolean) => {
+    setBusy(key);
+    try {
+      qc.setQueryData(qk.me, await api<User>("/api/auth/me/modules", { method: "PUT", body: { key, on } }));
+      toast.success(on ? "Switched on for you" : "Switched off for you");
+    } catch (e) { toast.error(e instanceof ApiError ? e.message : "Failed"); } finally { setBusy(null); }
+  };
+  return (
+    <SettingsCard title={<span className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /> AI helpers</span>}
+      description="Switch off the AI suggestions you do not want to see. Only you are affected.">
+      <div className="divide-y">
+        {me.personal_modules!.map((m) => (
+          <SwitchRow key={m.key} label={m.label}
+            description={m.locked ? (m.reason === "administrator" ? "Switched off for you by your administrator." : "Not switched on for your hospital.") : m.description}
+            checked={!m.locked && m.on} disabled={m.locked || busy === m.key} onCheckedChange={(v) => set(m.key, v)} />
+        ))}
+      </div>
+    </SettingsCard>
   );
 }

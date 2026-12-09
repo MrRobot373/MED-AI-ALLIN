@@ -81,8 +81,12 @@ export default function HospitalDetailPage() {
               {h.package ? (
                 <>
                   <div className="flex flex-wrap gap-1.5">
-                    {h.package.modules.map((m) => <Badge key={m} tone={labels[m]?.planned ? "outline" : "primary"} title={labels[m]?.description}>{labels[m]?.label ?? m}{labels[m]?.planned ? " (coming)" : ""}</Badge>)}
+                    {h.package.modules.map((m) => {
+                      const off = h.modules_off?.includes(m);
+                      return <Badge key={m} tone={off || labels[m]?.planned ? "outline" : "primary"} className={off ? "line-through" : undefined} title={off ? "Switched off by the hospital" : labels[m]?.description}>{labels[m]?.label ?? m}{labels[m]?.planned ? " (coming)" : ""}</Badge>;
+                    })}
                   </div>
+                  {!!h.modules_off?.length && <p className="text-[0.75rem] text-muted-foreground">Crossed out: switched off by the hospital's administrator.</p>}
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{h.limits.map((l) => <LimitMeter key={l.key} l={l} />)}</div>
                 </>
               ) : (

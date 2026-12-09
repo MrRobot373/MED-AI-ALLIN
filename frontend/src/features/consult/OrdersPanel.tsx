@@ -1,4 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useMe } from "@/api/hooks";
+import { hasModule } from "@/lib/modules";
 import { Check, FileSearch, FlaskConical, HeartPulse, Plus, ScanLine, Sparkles, TestTubes, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -55,7 +57,9 @@ export function OrderForm({ patientId, encounterId, onDone }: { patientId: strin
   );
 }
 
-export function OrderRow({ order, canWrite, canAI }: { order: Order; canWrite: boolean; canAI: boolean }) {
+export function OrderRow({ order, canWrite, canAI: canAIProp }: { order: Order; canWrite: boolean; canAI: boolean }) {
+  const { data: me } = useMe();
+  const canAI = canAIProp && hasModule(me, "ai_consult");
   const qc = useQueryClient();
   const [busy, setBusy] = useState<"ai" | "review" | "cancel" | null>(null);
   const [note, setNote] = useState("");

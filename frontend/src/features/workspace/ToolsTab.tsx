@@ -2,7 +2,8 @@ import { History, ImageUp, Play, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
-import { useInvalidatePatient, usePatientDocuments, useRuns, useSubList } from "@/api/hooks";
+import { useInvalidatePatient, useMe, usePatientDocuments, useRuns, useSubList } from "@/api/hooks";
+import { hasModule } from "@/lib/modules";
 import type { AIRun, Encounter } from "@/api/types";
 import { Button, Card, CardHeader, Checkbox, EmptyState, Field, Input, Select, Skeleton, Textarea } from "@/components/ui";
 import { RunStatusBadge } from "@/components/clinical/badges";
@@ -15,7 +16,10 @@ import { useWorkspace } from "./context";
 export default function ToolsTab() {
   const { patient, canWrite } = useWorkspace();
   const [params, setParams] = useSearchParams();
-  const [tool, setTool] = useState(params.get("tool") ?? "summary");
+  const { data: me } = useMe();
+  const tools = PATIENT_TOOLS.filter((t) => hasModule(me, t.module));
+  const asked = params.get("tool");
+  const [tool, setTool] = useState(tools.some((t) => t.id === asked) ? asked! : (tools[0]?.id ?? "summary"));
   const [run, setRun] = useState<AIRun | null>(null);
   const [busy, setBusy] = useState(false);
   const { data: history, refetch } = useRuns({ patient_id: patient.id, limit: 40 });
@@ -80,13 +84,14 @@ export default function ToolsTab() {
     }
   };
 
-  const meta = PATIENT_TOOLS.find((t) => t.id === tool)!;
+  const meta = tools.find((t) => t.id === tool) ?? tools[0];
+  if (!meta) return null;
   const disabled = (tool === "soap" && !encounterId) || (tool === "differential" && presentation.trim().length < 3) || (["entities", "med_reconciliation"].includes(tool) && !docId) || (tool === "comparison" && (!prior || !current || prior === current)) || (tool === "vision" && !image);
 
   return (
     <div className="grid gap-[var(--gap)] xl:grid-cols-[280px_1fr]">
       <div className="space-y-1.5">
-        {PATIENT_TOOLS.map((t) => (
+        {tools.map((t) => (
           <button key={t.id} onClick={() => { setTool(t.id); setRun(null); setParams({ tool: t.id }, { replace: true }); }}
             className={cn("flex w-full items-start gap-3 rounded-xl border bg-card p-3 text-left shadow-xs transition-all hover:border-primary/40", tool === t.id && "border-primary ring-2 ring-primary/15")}>
             <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", tool === t.id ? "bg-primary text-primary-foreground" : "bg-primary-soft text-primary-soft-foreground")}><t.icon className="size-4" /></span>

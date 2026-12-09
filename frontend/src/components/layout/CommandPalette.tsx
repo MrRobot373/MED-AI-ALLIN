@@ -8,7 +8,8 @@ import type { PatientListItem } from "@/api/types";
 import { useAppearance } from "@/app/appearance";
 import { Avatar, Kbd } from "@/components/ui";
 import { api } from "@/lib/api";
-import { NAV } from "./nav";
+import { hasModule } from "@/lib/modules";
+import { NAV, visibleFor } from "./nav";
 
 const PaletteContext = createContext<{ open: () => void }>({ open: () => undefined });
 export const usePalette = () => useContext(PaletteContext);
@@ -96,15 +97,14 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
           )}
           <Command.Group heading="Actions" className={group}>
             {me?.role !== "viewer" && <Command.Item value="new patient register" onSelect={() => go("/patients?new=1")} className={item}><UserPlus /> Register new patient</Command.Item>}
-            <Command.Item value="new conversation ask assistant question" onSelect={() => go("/assistant?new=1")} className={item}><MessageSquarePlus /> New assistant conversation</Command.Item>
-            {me?.role === "admin" && <Command.Item value="upload knowledge document library" onSelect={() => go("/library?upload=1")} className={item}><FilePlus2 /> Add to knowledge library</Command.Item>}
+            {hasModule(me, "ai_assistant") && me?.role !== "front_desk" && <Command.Item value="new conversation ask assistant question" onSelect={() => go("/assistant?new=1")} className={item}><MessageSquarePlus /> New assistant conversation</Command.Item>}
+            {me?.role === "admin" && hasModule(me, "knowledge") && <Command.Item value="upload knowledge document library" onSelect={() => go("/library?upload=1")} className={item}><FilePlus2 /> Add to knowledge library</Command.Item>}
             <Command.Item value="theme light" onSelect={() => run(() => update({ theme: "light" }))} className={item}><Sun /> Switch to light theme</Command.Item>
             <Command.Item value="theme dark" onSelect={() => run(() => update({ theme: "dark" }))} className={item}><Moon /> Switch to dark theme</Command.Item>
             <Command.Item value="theme system" onSelect={() => run(() => update({ theme: "system" }))} className={item}><Monitor /> Use system theme</Command.Item>
           </Command.Group>
           <Command.Group heading="Go to" className={group}>
-            {NAV.flatMap((g) => g.items)
-              .filter((i) => !i.roles || (me && i.roles.includes(me.role)))
+            {visibleFor(NAV.flatMap((g) => g.items), me)
               .map((i) => (
                 <Command.Item key={i.to} value={`go ${i.label}`} onSelect={() => go(i.to)} className={item}>
                   <i.icon /> {i.label}

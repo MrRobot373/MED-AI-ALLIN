@@ -1,4 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useMe } from "@/api/hooks";
+import { hasModule } from "@/lib/modules";
 import { CalendarPlus, Check, FileSignature, Plus, Printer, ShieldAlert, ShieldCheck, Sparkles, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -24,6 +26,7 @@ export function PrescriptionBuilder({ rx, review, canWrite, onFinalised }: {
   rx: Prescription; review: CopilotRun<RxReviewOutput> | null; canWrite: boolean; onFinalised?: () => void;
 }) {
   const qc = useQueryClient();
+  const { data: me } = useMe();
   const editable = canWrite && rx.status === "draft";
   const [rows, setRows] = useState<Row[]>(() => (rx.items.length ? toRows(rx.items) : [newRow()]));
   const [diagnosis, setDiagnosis] = useState(rx.diagnosis ?? "");
@@ -239,7 +242,7 @@ export function PrescriptionBuilder({ rx, review, canWrite, onFinalised }: {
               {!!reviewOut.counselling.length && <div><MiniHeading>Tell the patient</MiniHeading><Bullets items={reviewOut.counselling} /></div>}
             </div>
           </div>
-        ) : editable && filled.length > 0 ? (
+        ) : editable && filled.length > 0 && hasModule(me, "medicine_ai") ? (
           <AIEmpty busy={reviewing} title="Second opinion on doses" text="The clinical model checks each dose for this patient — age, weight, kidney and liver function, current medicines — and whether it is enough or too strong."
             action={<Button size="sm" variant="soft" className="rounded-full" onClick={runReview}><Sparkles /> Review with clinical AI</Button>} />
         ) : null}

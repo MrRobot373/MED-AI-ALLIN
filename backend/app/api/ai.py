@@ -7,7 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Reque
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 
-from app.api.deps import DB, AIUser, ClinicalUser, WriteUser
+from app.api.deps import DB, AIUser, ClinicalUser, WriteUser, needs
 from app.core.errors import AppError, ServiceUnavailable
 from app.core.logging import get_logger
 from app.db import hospital_session
@@ -22,7 +22,7 @@ from app.schemas.common import (
     ReviewIn,
     ToolRunIn,
 )
-from app.services import audit, chat, documents, runtime_config, tools, vision
+from app.services import audit, chat, documents, entitlements, runtime_config, tools, vision
 
 router = APIRouter(prefix="/api", tags=["ai"])
 logger = get_logger(__name__)
@@ -35,12 +35,12 @@ def _conv(db, user, conv_id: str) -> Conversation:
     return c
 
 
-@router.get("/conversations", response_model=list[ConversationOut])
+@router.get("/conversations", response_model=list[ConversationOut], dependencies=[needs("ai_assistant")])
 def list_conversations(db: DB, user: ClinicalUser, patient_id: str | None = None):
     return chat.conversations_for(db, user, patient_id)
 
 
-@router.post("/conversations", response_model=ConversationOut, status_code=201)
+@router.post("/conversations", response_model=ConversationOut, status_code=201, dependencies=[needs("ai_assistant")])
 def create_conversation(body: ConversationIn, db: DB, user: AIUser):
     if body.patient_id and db.get(Patient, body.patient_id) is None:
         raise HTTPException(404, "Patient not found")
@@ -55,7 +55,7 @@ def create_conversation(body: ConversationIn, db: DB, user: AIUser):
     return c
 
 
-@router.get("/conversations/{conv_id}")
+@router.get("/conversations/{conv_id}", dependencies=[needs("ai_assistant")])
 def read_conversation(conv_id: str, db: DB, user: ClinicalUser):
     c = _conv(db, user, conv_id)
     patient = db.get(Patient, c.patient_id) if c.patient_id else None
@@ -66,7 +66,7 @@ def read_conversation(conv_id: str, db: DB, user: ClinicalUser):
     }
 
 
-@router.patch("/conversations/{conv_id}", response_model=ConversationOut)
+@router.patch("/conversations/{conv_id}", response_model=ConversationOut, dependencies=[needs("ai_assistant")])
 def update_conversation(conv_id: str, body: ConversationUpdate, db: DB, user: ClinicalUser):
     c = _conv(db, user, conv_id)
     for k, v in body.model_dump(exclude_unset=True).items():
@@ -75,13 +75,13 @@ def update_conversation(conv_id: str, body: ConversationUpdate, db: DB, user: Cl
     return c
 
 
-@router.delete("/conversations/{conv_id}", status_code=204)
+@router.delete("/conversations/{conv_id}", status_code=204, dependencies=[needs("ai_assistant")])
 def delete_conversation(conv_id: str, db: DB, user: ClinicalUser):
     db.delete(_conv(db, user, conv_id))
     db.commit()
 
 
-@router.post("/conversations/{conv_id}/messages")
+@router.post("/conversations/{conv_id}/messages", dependencies=[needs("ai_assistant")])
 async def ask(conv_id: str, body: AskIn, request: Request, db: DB, user: AIUser):
     _conv(db, user, conv_id)
     user_id, hospital_id = user.id, user.hospital_id
@@ -108,7 +108,7 @@ async def ask(conv_id: str, body: AskIn, request: Request, db: DB, user: AIUser)
     )
 
 
-@router.post("/messages/{message_id}/feedback")
+@router.post("/messages/{message_id}/feedback", dependencies=[needs("ai_assistant")])
 def feedback(message_id: str, body: FeedbackIn, db: DB, user: ClinicalUser):
     m = db.get(Message, message_id)
     if m is None or m.conversation.user_id != user.id:
@@ -130,8 +130,9 @@ def feedback(message_id: str, body: FeedbackIn, db: DB, user: ClinicalUser):
 
 # ---- Tools ------------------------------------------------------------------
 @router.get("/tools")
-def tool_catalog(_: ClinicalUser):
-    return [{"id": k, **v} for k, v in tools.TOOLS.items()]
+def tool_catalog(user: ClinicalUser, db: DB):
+    on = entitlements.user_modules(db, user)
+    return [{"id": k, **v} for k, v in tools.TOOLS.items() if v["module"] in on]
 
 
 @router.post("/tools/{tool}/run", response_model=AIRunOut)
@@ -175,7 +176,7 @@ def review_run(run_id: str, body: ReviewIn, db: DB, user: WriteUser):
 
 
 # ---- Vision -----------------------------------------------------------------
-@router.post("/vision/analyze", response_model=AIRunOut)
+@router.post("/vision/analyze", response_model=AIRunOut, dependencies=[needs("imaging")])
 async def analyze_image(
     db: DB,
     user: AIUser,

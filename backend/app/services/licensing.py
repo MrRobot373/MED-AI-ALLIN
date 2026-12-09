@@ -231,6 +231,8 @@ def state(db: Session) -> dict:
         "customer": p.get("customer"),
         "licence_id": p.get("licence_id"),
         "limits": p["limits"],
+        # Modules the licence allows a hospital without a package (None: every module).
+        "modules": p.get("modules"),
         "enforced": True,
         "can_add": can_add,
         "expires_at": p.get("expires_at"),

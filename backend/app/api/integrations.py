@@ -12,14 +12,14 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from app.api.deps import DB, AdminUser, WriteUser
+from app.api.deps import DB, AdminUser, WriteUser, needs
 from app.db import utcnow
 from app.models import ApiToken, Encounter, Patient, Prescription, Webhook, WebhookDelivery
 from app.services import audit, integration, printing
 
-admin = APIRouter(prefix="/api/integrations", tags=["integrations"])
+admin = APIRouter(prefix="/api/integrations", tags=["integrations"], dependencies=[needs("integrations")])
 partner = APIRouter(prefix="/api/integration/v1", tags=["partner API"])
-exports = APIRouter(prefix="/api/exports", tags=["exports"])
+exports = APIRouter(prefix="/api/exports", tags=["exports"], dependencies=[needs("integrations")])
 
 
 # ------------------------------------------------------------------------------------------- admin: tokens

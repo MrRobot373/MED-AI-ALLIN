@@ -7,6 +7,7 @@ import type { AIRun } from "@/api/types";
 import { Badge, Button, Card, CardHeader, Field, Input, PageHeader, Skeleton, Textarea } from "@/components/ui";
 import { PatientPicker } from "@/components/clinical/PatientPicker";
 import { PATIENT_TOOLS } from "@/components/clinical/ToolForms";
+import { hasModule } from "@/lib/modules";
 import { ToolRunCard } from "@/components/clinical/ToolOutput";
 import { api, ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -45,17 +46,17 @@ export default function ToolsPage() {
     <div className="space-y-[var(--gap)]">
       <PageHeader title="Clinical tools" description="Structured AI workflows. Every output is a reviewable draft grounded in your records and library." />
 
-      <Card>
+      {hasModule(me, ["ai_consult", "medicine_ai"]) && <Card>
         <CardHeader title="Patient tools" description="Case summaries, SOAP notes, differentials, report comparison, medication reconciliation and more — run inside a patient's chart." icon={<ArrowRight />} />
         <div className="card-pad flex flex-col gap-4 lg:flex-row lg:items-end">
           <Field label="Patient" className="lg:w-96"><PatientPicker value={patient} onChange={setPatient} /></Field>
           <Button disabled={!patient} onClick={() => patient && navigate(`/patients/${patient.id}/tools`)}>Open tools <ArrowRight /></Button>
-          <div className="flex flex-wrap gap-1.5 lg:ml-auto">{PATIENT_TOOLS.map((t) => <Badge key={t.id} tone="neutral"><t.icon /> {t.name}</Badge>)}</div>
+          <div className="flex flex-wrap gap-1.5 lg:ml-auto">{PATIENT_TOOLS.filter((t) => hasModule(me, t.module)).map((t) => <Badge key={t.id} tone="neutral"><t.icon /> {t.name}</Badge>)}</div>
         </div>
-      </Card>
+      </Card>}
 
       <div className="grid gap-[var(--gap)] xl:grid-cols-2">
-        <Card>
+        {hasModule(me, "knowledge") && <Card>
           <CardHeader title="Guideline Q&A" description="Answers only from the knowledge library — abstains when the library doesn't cover it." icon={<FileSearch />} />
           <div className="card-pad space-y-4">
             <Field label="Question"><Textarea rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="e.g. What blood pressure target is recommended in CKD?" onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ask(); }} /></Field>
@@ -73,9 +74,9 @@ export default function ToolsPage() {
             {qaBusy && <Skeleton className="h-32" />}
             {qaRun && <div className="border-t pt-4"><ToolRunCard run={qaRun} canReview={false} /></div>}
           </div>
-        </Card>
+        </Card>}
 
-        <Card>
+        {hasModule(me, "imaging") && <Card>
           <CardHeader title="Image analysis" description="Neutral, structured description of a clinical image — never a diagnosis." icon={<Eye />} />
           <div className="card-pad space-y-4">
             <label className="flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-input bg-subtle text-sm text-muted-foreground hover:border-primary/50">
@@ -90,7 +91,7 @@ export default function ToolsPage() {
             {vBusy && <Skeleton className="h-32" />}
             {visionRun && <div className="border-t pt-4"><ToolRunCard run={visionRun} canReview={false} /></div>}
           </div>
-        </Card>
+        </Card>}
       </div>
     </div>
   );

@@ -117,6 +117,9 @@ def authenticate(db: Session, request: Request, scope: str) -> ApiToken:
     if hospital is None or hospital.status != "active":
         raise HTTPException(403, "Access for this hospital is suspended.")
     bind(db, row.hospital_id)
+    from app.services import entitlements
+
+    entitlements.require(db, None, "integrations")
     if scope not in (row.scopes or []):
         raise HTTPException(403, f"This key does not have the '{scope}' permission.")
     if not row.last_used_at or (now - row.last_used_at).total_seconds() > 60:

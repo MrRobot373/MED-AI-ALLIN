@@ -37,6 +37,9 @@ class UserOut(ORM):
     hospital: dict | None = None
     # A support session's hard end (MED-AI support only).
     support_until: datetime | None = None
+    # Only on the signed-in person's own record: modules they can use, and the AI helpers they can switch themselves.
+    modules: list[str] | None = None
+    personal_modules: list[dict] | None = None
     phone: str | None = None
     qualifications: str | None = None
     registration_no: str | None = None

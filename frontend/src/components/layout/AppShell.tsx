@@ -12,6 +12,7 @@ import { AdminBanner } from "./AdminBanner";
 import { SupportBanner } from "./SupportBanner";
 import { BrandMark } from "./BrandMark";
 import { CommandPaletteProvider, usePalette } from "./CommandPalette";
+import { hasModule } from "@/lib/modules";
 import { NAV, PRIMARY_NAV, RAIL_NAV, visibleFor } from "./nav";
 import { canSeeClinical } from "@/lib/roles";
 import { StatusIndicator } from "./StatusIndicator";
@@ -50,7 +51,7 @@ function TopBar() {
   const { data: inbox } = useInbox(clinical);
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const primary = visibleFor(PRIMARY_NAV, me?.role);
+  const primary = visibleFor(PRIMARY_NAV, me);
   const urgent = inbox?.filter((i) => i.priority !== "low").length ?? 0;
   const qc = useQueryClient();
   const savePrefs = useSavePreferences();
@@ -69,7 +70,7 @@ function TopBar() {
               {NAV.map((g) => (
                 <div key={g.group}>
                   <div className="text-label mb-1 px-2">{g.group}</div>
-                  {g.items.filter((i) => !i.roles || (me && i.roles.includes(me.role))).map((i) => (
+                  {visibleFor(g.items, me).map((i) => (
                     <NavLink key={i.to} to={i.to} end={i.to === "/"} onClick={() => setMobileOpen(false)} className={({ isActive }) => cn("flex items-center gap-2.5 rounded-full px-3 py-2 text-sm font-medium", isActive ? "bg-strong text-strong-foreground" : "hover:bg-muted")}>
                       <i.icon className="size-4" /> {i.label}
                     </NavLink>
@@ -122,8 +123,8 @@ function TopBar() {
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56">
               {me?.role !== "viewer" && <DropdownMenuItem onSelect={() => navigate("/patients?new=1")}><UserPlus /> Patient</DropdownMenuItem>}
-              {clinical && <DropdownMenuItem onSelect={() => navigate("/assistant?new=1")}><MessageSquarePlus /> Conversation</DropdownMenuItem>}
-              {me?.role === "admin" && <DropdownMenuItem onSelect={() => navigate("/library?upload=1")}><Upload /> Library document</DropdownMenuItem>}
+              {clinical && hasModule(me, "ai_assistant") && <DropdownMenuItem onSelect={() => navigate("/assistant?new=1")}><MessageSquarePlus /> Conversation</DropdownMenuItem>}
+              {me?.role === "admin" && hasModule(me, "knowledge") && <DropdownMenuItem onSelect={() => navigate("/library?upload=1")}><Upload /> Library document</DropdownMenuItem>}
             </DropdownMenuContent>
           </DropdownMenu>
           <UserMenu />
@@ -145,7 +146,7 @@ function Rail() {
   return (
     <aside className="no-print sticky top-[88px] hidden h-fit shrink-0 md:block">
       <div className="glass flex flex-col items-center gap-1.5 rounded-full border border-white/70 p-1.5 shadow-card dark:border-white/[0.06]">
-        {RAIL_NAV.filter((i) => !i.roles || (me && i.roles.includes(me.role))).map((item) => (
+        {visibleFor(RAIL_NAV, me).map((item) => (
           <Tooltip key={item.to} content={item.label} side="right">
             {/* span wrapper: Radix Slot would stringify NavLink's function className */}
             <span className="block">

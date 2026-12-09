@@ -1,5 +1,20 @@
 # Changelog
 
+## M1.3 — Modules and switches (2026-12-09)
+
+- **Modules follow the package.** What a hospital's package does not include is gone from its menus, patient tabs,
+  AI buttons and tools, and refused by the API. A hospital without a package keeps everything (or what its licence
+  lists).
+- **Settings → Plan & modules** (administrators): the hospital's plan and usage, switches to turn modules off for
+  the whole hospital, and the AI helpers per person (for example medicine suggestions off for one doctor).
+- **Profile → AI helpers:** each doctor can hide medicine suggestions, consultation support or the assistant for
+  themselves.
+- **Limits only warn.** Going over a plan's limits never blocks anyone; administrators see a notice.
+- With *Report reading* off, uploaded reports are still read and searchable, but no results are extracted into
+  trends.
+- The licence file can list modules for an isolated installation (`tools/licence.py issue --modules …`).
+- The console's hospital page shows which modules the hospital switched off.
+
 ## M1.2 — MED-AI provider console (2026-12-09)
 
 - **Console at `/platform`** for the MED-AI provider, with its own accounts and sign-in (two-step sign-in required in

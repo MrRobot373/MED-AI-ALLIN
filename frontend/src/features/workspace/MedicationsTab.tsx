@@ -2,7 +2,8 @@ import { MoreHorizontal, Pencil, Pill, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { useInvalidatePatient, useSubList } from "@/api/hooks";
+import { useInvalidatePatient, useMe, useSubList } from "@/api/hooks";
+import { hasModule } from "@/lib/modules";
 import type { Medication } from "@/api/types";
 import { Badge, Button, Card, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, Segmented, Skeleton, Table, TBody, TD, TH, THead, TR } from "@/components/ui";
 import { RecordDialog, type FieldDef } from "@/components/clinical/RecordDialog";
@@ -23,6 +24,7 @@ const FIELDS: FieldDef[] = [
 ];
 
 export default function MedicationsTab() {
+  const { data: me } = useMe();
   const { patient, canWrite } = useWorkspace();
   const { data, isLoading } = useSubList<Medication>(patient.id, "medications");
   const invalidate = useInvalidatePatient();
@@ -47,7 +49,7 @@ export default function MedicationsTab() {
       <div className="flex flex-wrap items-center gap-2">
         <Segmented value={filter} onChange={setFilter} options={[{ value: "active", label: "Active" }, { value: "all", label: "All history" }]} />
         <div className="ml-auto flex gap-2">
-          <Button variant="secondary" size="sm" onClick={() => navigate("../tools?tool=med_reconciliation", { relative: "path" })}>Reconcile with a document</Button>
+          {hasModule(me, "medicine_ai") && <Button variant="secondary" size="sm" onClick={() => navigate("../tools?tool=med_reconciliation", { relative: "path" })}>Reconcile with a document</Button>}
           {canWrite && <Button size="sm" onClick={() => setEditing(null)}><Plus /> Add medication</Button>}
         </div>
       </div>

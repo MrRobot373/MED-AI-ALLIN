@@ -1,9 +1,11 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { createBrowserRouter, Navigate } from "react-router";
+import { PowerOff } from "lucide-react";
+import { createBrowserRouter, Link, Navigate } from "react-router";
 import { useMe } from "@/api/hooks";
+import { hasModule, TOOL_MODULES, type ModuleKey } from "@/lib/modules";
 import { isFrontDesk } from "@/lib/roles";
 import { AppShell } from "@/components/layout/AppShell";
-import { Spinner } from "@/components/ui";
+import { Button, EmptyState, Spinner } from "@/components/ui";
 import LoginPage from "@/features/auth/LoginPage";
 import { RouteError } from "./RouteError";
 
@@ -57,6 +59,21 @@ function Clinical({ children }: { children: ReactNode }) {
 }
 const clinical = (el: ReactNode) => page(<Clinical>{el}</Clinical>);
 
+/** A page of a module that is switched off: say so instead of an error from every request. */
+function Module({ k, children }: { k: ModuleKey | ModuleKey[]; children: ReactNode }) {
+  const { data: me } = useMe();
+  if (me && !hasModule(me, k)) {
+    return (
+      <EmptyState icon={<PowerOff />} title="This part of MED-AI is switched off"
+        description="Your hospital's package or your administrator has switched it off. Ask your administrator if you need it."
+        action={<Button variant="secondary" asChild><Link to="/">Back to the dashboard</Link></Button>} />
+    );
+  }
+  return <>{children}</>;
+}
+const mod = (k: ModuleKey | ModuleKey[], el: ReactNode, isClinical = false) =>
+  isClinical ? clinical(<Module k={k}>{el}</Module>) : page(<Module k={k}>{el}</Module>);
+
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage />, errorElement: <RouteError /> },
   { path: "/platform/login", element: page(<PlatformLogin />), errorElement: <RouteError /> },
@@ -87,24 +104,24 @@ export const router = createBrowserRouter([
         element: page(<PatientWorkspace />),
         children: [
           { index: true, element: page(<OverviewTab />) },
-          { path: "consult", element: page(<ConsultationTab />) },
-          { path: "orders", element: page(<OrdersTab />) },
-          { path: "prescriptions", element: page(<PrescriptionsTab />) },
-          { path: "letters", element: page(<LettersTab />) },
+          { path: "consult", element: mod("consult", <ConsultationTab />) },
+          { path: "orders", element: mod("orders", <OrdersTab />) },
+          { path: "prescriptions", element: mod("consult", <PrescriptionsTab />) },
+          { path: "letters", element: mod("letters", <LettersTab />) },
           { path: "timeline", element: page(<TimelineTab />) },
           { path: "documents", element: page(<DocumentsTab />) },
           { path: "results", element: page(<ResultsTab />) },
           { path: "medications", element: page(<MedicationsTab />) },
           { path: "problems", element: page(<ProblemsTab />) },
           { path: "encounters", element: page(<EncountersTab />) },
-          { path: "assistant", element: page(<PatientAssistantTab />) },
-          { path: "tools", element: page(<PatientToolsTab />) },
+          { path: "assistant", element: mod("ai_assistant", <PatientAssistantTab />) },
+          { path: "tools", element: mod(TOOL_MODULES, <PatientToolsTab />) },
         ],
       },
-      { path: "assistant", element: clinical(<AssistantPage />) },
-      { path: "assistant/:conversationId", element: clinical(<AssistantPage />) },
-      { path: "tools", element: clinical(<ToolsPage />) },
-      { path: "library", element: clinical(<LibraryPage />) },
+      { path: "assistant", element: mod("ai_assistant", <AssistantPage />, true) },
+      { path: "assistant/:conversationId", element: mod("ai_assistant", <AssistantPage />, true) },
+      { path: "tools", element: mod(TOOL_MODULES, <ToolsPage />, true) },
+      { path: "library", element: mod("knowledge", <LibraryPage />, true) },
       { path: "audit", element: page(<AuditPage />) },
       { path: "settings", element: <Navigate to="/settings/profile" replace /> },
       { path: "settings/:section", element: page(<SettingsPage />) },

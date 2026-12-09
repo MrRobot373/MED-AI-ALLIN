@@ -7,13 +7,13 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from app.api.deps import DB, ClinicalUser, WriteUser
+from app.api.deps import DB, ClinicalUser, WriteUser, needs
 from app.core.config import get_settings
 from app.models import Branch, Letter, Patient, User
 from app.services import audit, letters, pdfgen, printing, runtime_config
 from app.services import branches as branch_svc
 
-router = APIRouter(prefix="/api", tags=["letters"])
+router = APIRouter(prefix="/api", tags=["letters"], dependencies=[needs("letters")])
 
 
 class LetterIn(BaseModel):

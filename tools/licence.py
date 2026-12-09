@@ -4,7 +4,8 @@
     python tools/licence.py keygen  --out ~/gms-vendor-keys          one time: creates the signing key pair
     python tools/licence.py issue   --key ~/gms-vendor-keys/licence_private.pem \\
         --customer "Life Care Medico" --install-id 9F2C41A07B3D5E68 \\
-        --clinicians 5 --staff 4 --branches 2 --expires 2027-11-01 --out licence-lifecare.json
+        --clinicians 5 --staff 4 --branches 2 --expires 2027-11-01 --out licence-lifecare.json \\
+        [--modules core,front_desk,consult,letters]   modules for an isolated install (default: all)
     python tools/licence.py inspect licence-lifecare.json            show what a licence file says
 
 After `keygen`, copy licence_public.pem to backend/app/assets/licence_public.pem and rebuild the product.
@@ -56,6 +57,8 @@ def issue(args) -> int:
         "grace_days": args.grace_days,
         "limits": {"clinicians": args.clinicians, "staff": args.staff, "branches": args.branches},
     }
+    if getattr(args, "modules", None):  # an isolated install: the modules it may use (omit for every module)
+        payload["modules"] = sorted({m.strip() for m in args.modules.split(",") if m.strip()} | {"core"})
     doc = {"payload": payload, "signature": base64.b64encode(key.sign(canonical(payload))).decode()}
     Path(args.out).write_text(json.dumps(doc, indent=2) + "\n")
     print(f"Wrote {args.out}")
@@ -84,6 +87,7 @@ def main() -> int:
     i.add_argument("--expires", help="YYYY-MM-DD; omit for a perpetual licence")
     i.add_argument("--grace-days", type=int, default=30)
     i.add_argument("--licence-id")
+    i.add_argument("--modules", help="comma-separated module keys, e.g. core,front_desk,consult,letters (default: all)")
     i.add_argument("--out", required=True)
     i.set_defaults(fn=issue)
     n = sub.add_parser("inspect")

@@ -8,6 +8,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException, Request, Response
+from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from app.api.deps import DB, AdminUser, CurrentUser, client_ip, mfa_required_for
@@ -332,32 +333,72 @@ def logout(request: Request, response: Response, db: DB):
     response.delete_cookie(s.session_cookie_name, path="/")
 
 
-@router.get("/auth/me", response_model=UserOut)
-def me(user: CurrentUser, db: DB, request: Request):
+def me_out(user: User, db: DB, request: Request) -> UserOut:
+    """The signed-in person's own record: adds what only they need (modules, support end)."""
+    from app.core import modules as catalog
+    from app.services import entitlements
+
     out = user_out(user, db)
+    on = entitlements.user_modules(db, user)
+    out.modules = [k for k in catalog.KEYS if k in on]
+    out.personal_modules = entitlements.personal(db, user)
     if user.is_support:
         sess = db.get(UserSession, request.state.session_id)
         out.support_until = sess.not_after if sess else None
     return out
 
 
+@router.get("/auth/me", response_model=UserOut)
+def me(user: CurrentUser, db: DB, request: Request):
+    return me_out(user, db, request)
+
+
+class PersonalModuleIn(BaseModel):
+    key: str
+    on: bool
+
+
+@router.put("/auth/me/modules", response_model=UserOut)
+def set_personal_module(body: PersonalModuleIn, user: CurrentUser, db: DB, request: Request):
+    """A person switches one of the AI helpers on or off for themselves (e.g. medicine suggestions)."""
+    from app.services import entitlements
+
+    if body.key not in entitlements.PERSONAL:
+        raise HTTPException(422, "This module cannot be switched per person.")
+    prefs = dict(user.preferences or {})
+    off = set(prefs.get("modules_off") or [])
+    if body.on:
+        off.discard(body.key)
+    else:
+        off.add(body.key)
+    prefs["modules_off"] = sorted(off)
+    user.preferences = prefs
+    db.commit()
+    db.info.pop("entitlements", None)
+    label = "on" if body.on else "off"
+    audit.record(
+        db, user, "user.module_switched", f"Switched {body.key} {label} for themselves", details={"module": body.key}
+    )
+    return me_out(user, db, request)
+
+
 @router.patch("/auth/me", response_model=UserOut)
-def update_me(body: ProfileIn, user: CurrentUser, db: DB):
+def update_me(body: ProfileIn, user: CurrentUser, db: DB, request: Request):
     for k, v in body.model_dump(exclude_unset=True).items():
         setattr(user, k, v)
     db.commit()
-    return user_out(user, db)
+    return me_out(user, db, request)
 
 
 @router.put("/auth/me/preferences", response_model=UserOut)
-def update_preferences(body: dict, user: CurrentUser, db: DB):
+def update_preferences(body: dict, user: CurrentUser, db: DB, request: Request):
     prefs = dict(user.preferences or {})
     for k, v in body.items():
         if k in PREFERENCE_KEYS:
             prefs[k] = v
     user.preferences = prefs
     db.commit()
-    return user_out(user, db)
+    return me_out(user, db, request)
 
 
 @router.post("/auth/me/password", status_code=204)

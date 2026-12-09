@@ -27,6 +27,8 @@ export interface Hospital {
   created_at: string; exported_at: string | null; contact_name: string | null; contact_email: string | null;
   contact_phone: string | null; city: string | null; country: string | null; notes: string | null;
   usage: Usage; limits: LimitStatus[]; recent_actions?: PlatformAuditRow[];
+  /** Modules the hospital's administrator switched off inside its package (detail view only). */
+  modules_off?: string[];
 }
 export interface Dashboard {
   totals: { hospitals: number; active: number; clinicians: number; staff: number; patients: number; documents: number; ai_runs_month: number };

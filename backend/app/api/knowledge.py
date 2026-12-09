@@ -5,7 +5,7 @@ from datetime import date
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, UploadFile
 from sqlalchemy import func, or_, select
 
-from app.api.deps import DB, AdminUser, AIUser, ClinicalUser
+from app.api.deps import DB, AdminUser, AIUser, ClinicalUser, needs
 from app.api.documents import doc_out
 from app.models import Document
 from app.rag.retrieve import retrieve
@@ -13,7 +13,7 @@ from app.schemas.common import RetrievalTestIn
 from app.services import audit, documents, runtime_config
 from app.services.knowledge_domains import DOMAINS
 
-router = APIRouter(prefix="/api/knowledge", tags=["knowledge"])
+router = APIRouter(prefix="/api/knowledge", tags=["knowledge"], dependencies=[needs("knowledge")])
 
 
 @router.get("")
