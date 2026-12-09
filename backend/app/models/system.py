@@ -35,3 +35,5 @@ class AuditLog(HospitalScoped, Base):
     outcome: Mapped[str] = mapped_column(String(16), default="success")
     prev_hash: Mapped[str | None] = mapped_column(String(64))
     entry_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    # How entry_hash was computed: None = plain SHA-256 (before M2.6), "hmac1" = HMAC-SHA-256 with the audit key.
+    alg: Mapped[str | None] = mapped_column(String(8))

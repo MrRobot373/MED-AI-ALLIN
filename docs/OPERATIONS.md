@@ -40,11 +40,19 @@ docker compose run --rm app python -m app.cli backup-list
 docker compose run --rm app python -m app.cli restore gms-backup-20261102-020000.gmsbak --yes
 docker compose start app
 ```
-You need the same `APP_SECRET_KEY` and `BACKUP_ENCRYPTION_KEY` as when the backup was made. The data it replaced is moved to
+You need the same `APP_SECRET_KEY` and `BACKUP_ENCRYPTION_KEY` as when the backup was made, and the audit key
+(`AUDIT_KEY` or the file `data/audit.key`, which is not in backups) to verify the audit log afterwards. The data it replaced is moved to
 `data/before-restore-<time>` — delete it once you are satisfied. If the search index was not in the backup, run a re-index (Settings → Retrieval).
 
 **Disaster recovery (server lost):** install on a new machine (`./install.sh`), copy a backup file into `data/backups/`,
 put the *old* keys into `.env` (replacing the new ones before first sign-in), restore as above. Expect an hour.
+
+## Audit log
+
+Each hospital's log is a keyed hash chain: `python -m app.cli audit-verify` checks it and prints an **anchor** line
+(`entry:hash`); so does Audit log → Integrity & settings. Keep anchors somewhere the database administrators cannot
+change (a printout, a signed e-mail). `audit-verify --anchor LINE --hospital CODE` later proves nothing up to that entry
+was changed or removed. Retention (keep at least 365 days, default everything) is applied once a day.
 
 ## Licence
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## M2.6 — Log management (2026-12-09)
+
+- **Audit log:** filter by department and dates, save filters as views, export exactly what is shown (exports are
+  logged too).
+- **Needs a look:** repeated failed sign-ins, data exports and chart access after working hours are listed at the
+  top of the audit log.
+- **Who opened this chart:** administrators see everyone who viewed or changed a patient's chart (patient menu).
+- **Integrity & settings:** verify the log, take an anchor to keep outside MED-AI, set how long entries are kept
+  (at least a year), the after-hours window and the failed sign-in threshold.
+- The log's chain is now keyed: changing an entry cannot be hidden without the audit key (`AUDIT_KEY`; keep a copy
+  off the server).
+
 ## M2.4–M2.5 — Roles screen and staff import (2026-12-09)
 
 - **Settings → Roles:** see what each built-in role can do, copy it, or start a role from a template (nurse,

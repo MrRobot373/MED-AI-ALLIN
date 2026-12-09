@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Activity, AlertTriangle, Archive, ArchiveRestore, CalendarClock, ChevronLeft, Download, FileText, FlaskConical, LayoutDashboard,
+  Activity, AlertTriangle, Archive, ArchiveRestore, CalendarClock, ChevronLeft, Download, Eye, FileText, FlaskConical, LayoutDashboard,
   Mail, MessagesSquare, MoreHorizontal, Pill, Pencil, Stethoscope, Trash2, Wand2, HeartPulse, ClipboardPen, Microscope, FileSignature,
 } from "lucide-react";
 import { useState } from "react";
@@ -14,6 +14,7 @@ import {
   Avatar, Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, EmptyState, Skeleton,
 } from "@/components/ui";
 import { ConfirmDialog } from "@/components/clinical/ConfirmDialog";
+import { ChartAccessDialog } from "./ChartAccessDialog";
 import { PatientFormDialog } from "@/features/patients/PatientFormDialog";
 import { api } from "@/lib/api";
 import { cn, fmtDate, sexLabel } from "@/lib/utils";
@@ -42,6 +43,7 @@ export default function PatientWorkspace() {
   const { data: overview } = useOverview(patientId, !!me && !frontDesk);
   const { data: today } = useToday();
   const [editOpen, setEditOpen] = useState(false);
+  const [accessOpen, setAccessOpen] = useState(false);
   const navigate = useNavigate();
   const qc = useQueryClient();
   const canManage = canChart(me?.role);
@@ -110,6 +112,7 @@ export default function PatientWorkspace() {
                 : <DropdownMenuItem onSelect={() => setStatus("active")}><ArchiveRestore /> Restore chart</DropdownMenuItem>)}
               {me?.role === "admin" && (
                 <>
+                  <DropdownMenuItem onSelect={() => setAccessOpen(true)}><Eye /> Who opened this chart</DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <ConfirmDialog
                     danger title="Delete patient permanently?" confirmLabel="Delete permanently"
@@ -137,6 +140,7 @@ export default function PatientWorkspace() {
       </nav>
 
       <Outlet context={{ patient, canWrite, can: (p: string) => can(me, p) }} />
+      {me?.role === "admin" && <ChartAccessDialog patientId={patient.id} open={accessOpen} onOpenChange={setAccessOpen} />}
       <PatientFormDialog open={editOpen} onOpenChange={setEditOpen} patient={patient} />
     </div>
   );

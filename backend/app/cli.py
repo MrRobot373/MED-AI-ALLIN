@@ -58,19 +58,23 @@ def _hospital_db(args):
     return hospital_session(rows[0].id)
 
 
-def cmd_audit_verify(_args) -> int:
-    """Each hospital keeps its own chain; all of them are checked."""
+def cmd_audit_verify(args) -> int:
+    """Each hospital keeps its own chain; all of them are checked. ``--anchor ID:HASH`` (with ``--hospital`` when
+    there are several) also proves nothing up to that entry changed."""
     worst = 0
     rows = _hospitals()
+    if getattr(args, "hospital", None):
+        rows = [h for h in rows if h.code.upper() == args.hospital.upper()]
     for h in rows:
         db = hospital_session(h.id)
         try:
-            r = audit.verify_chain(db)
+            r = audit.verify_chain(db, anchor=getattr(args, "anchor", None))
+            a = audit.anchor(db)
         finally:
             db.close()
         print(f"[{h.code}] {r.message}" if len(rows) > 1 else r.message)
-        if r.last_hash:
-            print(f"Latest hash (keep a copy somewhere the database administrator cannot change): {r.last_hash}")
+        if a["line"]:
+            print(f"Anchor (keep a copy somewhere the database administrator cannot change): {a['line']}")
         if r.unchained:
             print(f"{r.unchained} older entries pre-date the chain.")
         if not r.ok:
@@ -255,7 +259,12 @@ def command(name: str, help_: str, *arguments: tuple[tuple, dict]):
     return deco
 
 
-command("audit-verify", "check the audit log's tamper-evident chain")(cmd_audit_verify)
+command(
+    "audit-verify",
+    "check the audit log's tamper-evident chain",
+    (("--anchor",), {"default": None, "help": "an anchor line ID:HASH recorded earlier"}),
+    (("--hospital",), {"default": None, "help": "hospital code (when there is more than one)"}),
+)(cmd_audit_verify)
 command("rotate-secret", "re-encrypt stored secrets under a new APP_SECRET_KEY", (("old",), {}), (("new",), {}))(
     cmd_rotate_secret
 )

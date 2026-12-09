@@ -195,6 +195,42 @@ async def _backup_scheduler() -> None:
             logger.warning("Scheduled backup failed", exc_info=True)
 
 
+def run_audit_retention() -> int:
+    """Applies each hospital's audit retention setting. Returns how many entries were removed in all."""
+    from app.services import audit as audit_service
+
+    sysdb = system_session()
+    try:
+        ids = [h.id for h in hospitals.active(sysdb)]
+    finally:
+        sysdb.close()
+    removed = 0
+    for hid in ids:
+        db = hospital_session(hid)
+        try:
+            removed += audit_service.apply_retention(db)
+        except Exception:
+            logger.warning("Audit retention failed for hospital %s", hid, exc_info=True)
+        finally:
+            db.close()
+    return removed
+
+
+async def _maintenance_loop() -> None:
+    """Once a day (first run an hour after start): audit retention."""
+    await asyncio.sleep(3600)
+    while True:
+        try:
+            removed = await asyncio.to_thread(run_audit_retention)
+            if removed:
+                logger.info("Audit retention removed %d old entries", removed)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.warning("Daily maintenance failed", exc_info=True)
+        await asyncio.sleep(86400)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     s = get_settings()
@@ -217,6 +253,7 @@ async def lifespan(app: FastAPI):
         tasks.append(asyncio.create_task(_recover_documents()))
         tasks.append(asyncio.create_task(_backup_scheduler()))
         tasks.append(asyncio.create_task(_webhook_worker()))
+        tasks.append(asyncio.create_task(_maintenance_loop()))
     try:
         yield
     finally:
