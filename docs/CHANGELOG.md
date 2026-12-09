@@ -14,3 +14,9 @@
   (see `docs/MED-AI-DESIGN.md`).
 - **Licence seats:** anyone who can act as the treating clinician now uses a clinician seat whatever their role is
   called; before, a custom "Doctor + admin" role used no seat.
+- **Logo:** placeholder MED-AI mark (`brand-mark.svg`, an "M" on the accent blue) replaces the GMS logotype in the app,
+  login page, settings preview and browser tab. The default organisation name is blank (each hospital sets its own);
+  prescriptions and the verification page fall back to the product name until it is set.
+- **Decisions recorded:** separate patient records per hospital; medicine AI switchable by hospital and by each
+  doctor; desk upload now, patient phone upload later; pathology package reads reports/images only; new imaging tests;
+  billing outside MED-AI for now.

@@ -159,7 +159,7 @@ dataset licences, regulatory classification (CDSCO; FDA if US).
 
 ---
 
-## 8. Open questions for the owner
+## 8. Questions for the owner — answered 2026-12-09 (see MED-AI-PLAN.md "Answered questions")
 
 1. **Patient identity across hospitals** — if a patient visits two MED-AI hospitals, is it one patient record they share
    (with consent), or completely separate records per hospital?

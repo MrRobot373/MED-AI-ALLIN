@@ -55,7 +55,7 @@ M7/M8 can start before M6 is finished if two people work on the project.
 
 ---
 
-## M0 — Repository setup and housekeeping (S) — ☑ done 2026-12-09 (logo and M0.7 pending the owner)
+## M0 — Repository setup and housekeeping (S) — ☑ done 2026-12-09 
 
 **Goal:** a clean single product folder to build in; the other two apps kept only as a reference until ported.
 
@@ -67,7 +67,7 @@ M7/M8 can start before M6 is finished if two people work on the project.
 | ☑ | M0.4 CI | GitHub Actions: backend tests, frontend type check + lint + unit tests, Docker build. Runs on every push. |
 | ☑ | M0.5 Seat loophole | Custom roles with base role *admin* currently use no licence seat even if they treat patients; count `clinical.treating` roles as clinician seats. |
 | ☑ | M0.6 Changelog | `docs/CHANGELOG.md` started. |
-| ◐ | M0.7 MedicalAi tests | Its backend tests are not in its GitHub repo. Ask the owner for them; if unavailable, the imaging port writes new tests (planned in M5). |
+| ☑ | M0.7 MedicalAi tests — not available; new tests written in M5 | Its backend tests are not in its GitHub repo. Ask the owner for them; if unavailable, the imaging port writes new tests (planned in M5). |
 
 **Done when:** `scripts/dev.sh` runs the product; CI is green on the branch; README describes the new layout.
 
@@ -205,7 +205,7 @@ and a radiology receptionist works as described in spec §5; scope tests prove n
 | ☐ | M3.4 Consent | Record patient consent for record use and AI (who, when, how: signature/OTP/paper scan); AI features refuse patients without consent where the hospital requires it. |
 | ☐ | M3.5 Old reports at the desk | Existing upload flow, tuned for the desk: multi-file drop, phone-camera capture, progress, wrong-patient quarantine. |
 | ☐ | M3.6 Medicine AI suggestions | "Suggest for this visit": uses last prescriptions, diagnosis, labs and the formulary; every suggested line passes the deterministic safety engine before display; shown as a suggestion with reasons; doctor clicks to add; accept/reject logged. Switches: package → hospital → doctor (default **off**). |
-| ☐ | M3.7 Patient self-upload (if owner confirms) | Time-limited link/QR sent to the patient to upload reports before the visit. |
+| — | M3.7 Patient self-upload — **later** (owner: desk now, phone link later) | Time-limited link/QR sent to the patient to upload reports before the visit. |
 
 **Done when:** a full OPD day can be run in the demo: register → token → call → consult with AI brief and
 medicine suggestions (when on) → print → done; switching medicine AI off removes it everywhere.
@@ -355,14 +355,20 @@ Hindi/Marathi/Tamil interface, ABHA/ABDM, SMS/WhatsApp notifications.
 | 2026-12-09 | The med-ai UI/design system is the only UI; all imported screens are rebuilt in it (exact elements, styles, colours) |
 | 2026-12-09 | Each hospital admin gets full customization of their site (branding, print, labels, fields, numbering, domains), within the design system |
 
-## Open questions (needed before the milestone shown)
+## Answered questions (2026-12-09)
+
+| Question | Answer | Effect on the plan |
+|---|---|---|
+| Patient shared across MED-AI hospitals? | **Separate per hospital.** Consent-based sharing may come later | M1: every patient belongs to one hospital; no cross-hospital lookup |
+| Who can switch off medicine suggestions? | **Hospital and each doctor** (package must include it) | M1.3: user-level switch for `medicine_ai`; M3.6 |
+| Patient self-upload of old reports? | **Desk now, phone link later** | M3.7 moved to "later" |
+| Pathology lab package | **Read reports and microscope images only**; no LIS | M4/M5: lab report reading + histopathology images; LIS stays a later module |
+| MedicalAi backend tests | **Not available: write new tests** | M5.8 writes tests from scratch |
+| Customer billing | **Invoice outside MED-AI for now**; MED-AI enforces package, limits, expiry and shows usage | M2.9 read-only subscription view; no payment gateway |
+| Logo | **Simple placeholder mark for now** | Done: `frontend/public/brand-mark.svg` |
+
+## Open questions
 
 | Question | Needed by |
 |---|---|
-| Is one patient shared across MED-AI hospitals (with consent) or separate per hospital? | M1 |
-| Can each doctor switch off medicine suggestions, or only the hospital? | M1.3 |
-| Patient self-upload of old reports from their phone: yes or no? | M3.7 |
-| Pathology lab package: only reading reports/microscope images, or running the lab? | M4 |
-| Do you have MedicalAi's backend tests locally? | M5 |
-| Does MED-AI bill customers itself (online payment), or invoice outside? | M2.9 / later |
 | Hosting cloud and region for hosted customers | D1 |

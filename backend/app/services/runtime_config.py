@@ -151,7 +151,7 @@ class VectorStoreConfig(BaseModel):
 class BrandingConfig(BaseModel):
     product_name: str = "MED-AI"
     tagline: str = "Clinical intelligence, grounded in evidence"
-    organization: str = "MED-AI"
+    organization: str = ""  # each hospital sets its own name
     logo_data_url: str | None = None
     default_accent: str = "#246BFD"
     default_theme: Literal["light", "dark", "system"] = "light"

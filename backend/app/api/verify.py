@@ -24,7 +24,7 @@ def verify_prescription(rx_id: str, s: str, request: Request, db: DB):
     if rx is None or not hmac.compare_digest(s, printing.verify_sig(rx_id)) or rx.status == "draft":
         raise HTTPException(404, "This prescription could not be verified.")
     doctor = db.get(User, rx.clinician_id) if rx.clinician_id else None
-    org = runtime_config.load(db).branding.organization
+    org = runtime_config.load(db).branding.organization or runtime_config.load(db).branding.product_name
     _ = st
     return {
         "valid": rx.status == "final",

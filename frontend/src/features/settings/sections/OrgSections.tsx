@@ -31,7 +31,7 @@ export function BrandingSection() {
   return (
     <SettingsCard title={<span className="flex items-center gap-2"><Palette className="size-4 text-primary" /> Organisation &amp; branding</span>} description="White-label the product for your organisation. Applies to every user and the sign-in page." footer={<SaveBar dirty={s.dirty} saving={s.saving} onSave={s.save} onReset={s.reset} />}>
       <div className="flex items-center gap-4">
-        <img src={d.logo_data_url || "/brand-mark.webp"} alt="" className="size-16 rounded-xl border bg-card object-contain p-1" />
+        <img src={d.logo_data_url || "/brand-mark.svg"} alt="" className="size-16 rounded-xl border bg-card object-contain p-1" />
         <div className="space-y-1.5">
           <div className="flex gap-2">
             <Button size="sm" variant="secondary" asChild><label className="cursor-pointer"><ImagePlus /> Upload logo<input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) s.set({ logo_data_url: await resizeLogo(f) }); }} /></label></Button>

@@ -63,7 +63,7 @@ export default function LoginPage() {
         </svg>
         <div className="relative flex flex-1 flex-col justify-between p-10 text-white">
           <div className="flex items-center gap-3">
-            <img src={b?.logo_data_url || "/brand-mark.webp"} alt="" className="size-10 rounded-xl bg-white object-contain p-1 shadow-lg" />
+            <img src={b?.logo_data_url || "/brand-mark.svg"} alt="" className="size-10 rounded-xl bg-white object-contain p-1 shadow-lg" />
             <div>
               <div className="text-lg font-semibold tracking-tight">{b?.product_name ?? "MED-AI"}</div>
               <div className="text-sm opacity-75">{b?.organization}</div>
@@ -90,7 +90,7 @@ export default function LoginPage() {
       <div className="flex items-center justify-center px-6 py-12 sm:px-12">
         <div className="w-full max-w-[360px] animate-slide-up">
           <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <img src={b?.logo_data_url || "/brand-mark.webp"} alt="" className="size-9 rounded-lg object-contain" />
+            <img src={b?.logo_data_url || "/brand-mark.svg"} alt="" className="size-9 rounded-lg object-contain" />
             <span className="text-lg font-semibold">{b?.product_name}</span>
           </div>
           <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>
