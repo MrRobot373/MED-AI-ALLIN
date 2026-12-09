@@ -120,7 +120,7 @@ def add_appointment(body: AppointmentIn, db: DB, user: StaffUser):
         time=body.time,
         reason=body.reason,
         created_by=user.id,
-        clinician_id=user.id if user.role == "clinician" else None,
+        clinician_id=user.id if user.can("clinical.treating") else None,
     )
     db.add(a)
     db.commit()
@@ -767,7 +767,7 @@ def list_orders(patient_id: str, db: DB, user: CurrentUser, status: str | None =
     stmt = select(Order).where(Order.patient_id == patient_id)
     if status:
         stmt = stmt.where(Order.status.in_(status.split(",")))
-    clinical = user.role != "front_desk"
+    clinical = user.can("clinical.read")
     return [order_out(db, o, clinical) for o in db.scalars(stmt.order_by(Order.ordered_at.desc()))]
 
 
@@ -823,7 +823,7 @@ def attach_result(order_id: str, body: OrderAttach, db: DB, user: StaffUser):
         entity_id=o.id,
         patient_id=o.patient_id,
     )
-    return order_out(db, o, user.role != "front_desk")
+    return order_out(db, o, user.can("clinical.read"))
 
 
 @router.post("/orders/{order_id}/ai-review")
@@ -867,7 +867,7 @@ def today_list(db: DB, user: CurrentUser, branch_id: str | None = None):
     out = []
     for a in rows:
         item = appointment_out(db, a)
-        if user.role != "front_desk":
+        if user.can("clinical.read"):
             p = db.get(Patient, a.patient_id)
             latest = latest_observations(db, p.id, limit_codes=60)
             last = db.scalar(

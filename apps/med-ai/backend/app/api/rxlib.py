@@ -52,7 +52,7 @@ def _out(t: RxTemplate, me) -> dict:
 def _mine_or_admin(t: RxTemplate | None, user) -> RxTemplate:
     if t is None:
         raise HTTPException(404, "Template not found")
-    if t.owner_id != user.id and user.role != "admin":
+    if t.owner_id != user.id and not user.can("templates.share"):
         raise HTTPException(403, "Only the owner or an administrator can change this template.")
     return t
 
@@ -69,7 +69,7 @@ def list_templates(db: DB, user: ClinicalUser):
 
 @router.post("/templates", status_code=201)
 def create_template(body: TemplateIn, db: DB, user: WriteUser):
-    if body.is_shared and user.role != "admin":
+    if body.is_shared and not user.can("templates.share"):
         raise HTTPException(403, "Only an administrator can share a template with the whole clinic.")
     t = RxTemplate(
         owner_id=user.id,
@@ -89,7 +89,7 @@ def template_from_prescription(body: TemplateFromRx, db: DB, user: WriteUser):
     rx = db.get(Prescription, body.prescription_id)
     if rx is None or not rx.items:
         raise HTTPException(404, "That prescription has no medicines to save.")
-    if body.is_shared and user.role != "admin":
+    if body.is_shared and not user.can("templates.share"):
         raise HTTPException(403, "Only an administrator can share a template with the whole clinic.")
     items = [
         _clean(
@@ -121,7 +121,7 @@ def template_from_prescription(body: TemplateFromRx, db: DB, user: WriteUser):
 @router.put("/templates/{template_id}")
 def update_template(template_id: str, body: TemplateIn, db: DB, user: WriteUser):
     t = _mine_or_admin(db.get(RxTemplate, template_id), user)
-    if body.is_shared != t.is_shared and user.role != "admin":
+    if body.is_shared != t.is_shared and not user.can("templates.share"):
         raise HTTPException(403, "Only an administrator can change who a template is shared with.")
     t.name, t.diagnosis, t.advice, t.is_shared = body.name.strip(), body.diagnosis, body.advice, body.is_shared
     t.items = [_clean(i.model_dump()) for i in body.items]

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, TimestampMixin, UTCDateTime, utcnow
 from app.models._ids import new_id
+from app.models.rbac import Role  # noqa: F401
 
 ROLES = ("admin", "clinician", "viewer", "front_desk")
 
@@ -19,7 +20,8 @@ class User(TimestampMixin, Base):
     full_name: Mapped[str] = mapped_column(String(200))
     title: Mapped[str | None] = mapped_column(String(80))
     specialty: Mapped[str | None] = mapped_column(String(120))
-    role: Mapped[str] = mapped_column(String(20), default="clinician")
+    role: Mapped[str] = mapped_column(String(20), default="clinician")  # built-in role, or the base role of a custom one
+    role_id: Mapped[str | None] = mapped_column(ForeignKey("roles.id", ondelete="SET NULL"), index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     preferences: Mapped[dict] = mapped_column(JSON, default=dict)
@@ -40,6 +42,12 @@ class User(TimestampMixin, Base):
     signature_data_url: Mapped[str | None] = mapped_column(Text)  # small PNG, optional
 
     sessions: Mapped[list[UserSession]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    role_ref: Mapped["Role | None"] = relationship("Role", lazy="joined")
+
+    def can(self, permission: str) -> bool:
+        from app.core.permissions import permissions_for
+
+        return permission in permissions_for(self)
 
 
 class UserSession(Base):

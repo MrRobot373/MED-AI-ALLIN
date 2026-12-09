@@ -1,0 +1,118 @@
+"""Permission catalogue and role templates.
+
+Access is decided by *permissions*, not by role names. A role is a named set of permissions; the hospital
+administrator can create their own roles (e.g. "ICU nurse") by ticking permissions. The four original roles
+(admin, clinician, viewer, front_desk) are built-in roles whose permission sets reproduce exactly what those
+roles could always do.
+
+``base_role`` ties a custom role to one of the four built-in roles for things that are about the *seat* and not
+about permissions: licence seat classes and which roles must use two-step verification.
+
+Entries marked ``planned`` belong to modules that are being merged in (imaging, ECG); they can already be
+ticked in a role so roles do not need re-editing later, but nothing enforces them until the module lands.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+BASE_ROLES = ("admin", "clinician", "viewer", "front_desk")
+
+
+@dataclass(frozen=True)
+class Permission:
+    key: str
+    module: str
+    label: str
+    planned: bool = False
+
+
+CATALOG: tuple[Permission, ...] = (
+    # Administration
+    Permission("admin.manage", "Administration", "Administer the system: users, roles, settings, backups, integrations, licence"),
+    Permission("admin.knowledge", "Administration", "Manage the shared knowledge library"),
+    Permission("branches.all", "Administration", "Work in every branch (otherwise only assigned branches)"),
+    Permission("templates.share", "Administration", "Create and edit prescription templates shared with the whole clinic"),
+    # Patients and clinical work
+    Permission("patients.register", "Patients", "Register patients, see the day list, upload reports (demographics and paperwork)"),
+    Permission("clinical.read", "Clinical", "Read clinical content: notes, results, medicines, documents"),
+    Permission("clinical.write", "Clinical", "Write clinical content: notes, prescriptions, results, problems"),
+    Permission("clinical.treating", "Clinical", "Appears as the treating clinician on encounters"),
+    Permission("ai.use", "AI", "Use the AI assistant and AI tools"),
+    # Modules being merged in (not enforced yet)
+    Permission("imaging.view", "Imaging", "View scans and imaging reports", planned=True),
+    Permission("imaging.upload", "Imaging", "Upload scans", planned=True),
+    Permission("imaging.report", "Imaging", "Run and edit AI imaging reports", planned=True),
+    Permission("imaging.verify", "Imaging", "Verify and sign imaging reports", planned=True),
+    Permission("ecg.view", "ECG", "View ECG recordings and reports", planned=True),
+    Permission("ecg.upload", "ECG", "Upload or receive ECG recordings", planned=True),
+    Permission("ecg.review", "ECG", "Review and edit ECG findings", planned=True),
+    Permission("ecg.sign", "ECG", "Sign ECG reports", planned=True),
+    Permission("nursing.vitals", "Nursing", "Record vitals and nursing notes", planned=True),
+    Permission("reception.queue", "Reception", "Run the live queue", planned=True),
+)
+KEYS = frozenset(p.key for p in CATALOG)
+ENFORCED = frozenset(p.key for p in CATALOG if not p.planned)
+
+# What the four built-in roles can do. This is the behaviour the product always had.
+BUILTIN: dict[str, frozenset[str]] = {
+    "admin": frozenset(ENFORCED - {"clinical.treating"}),
+    "clinician": frozenset({"clinical.read", "clinical.write", "clinical.treating", "patients.register", "ai.use"}),
+    "viewer": frozenset({"clinical.read", "ai.use"}),  # AI additionally needs the security setting "allow_viewer_ai"
+    "front_desk": frozenset({"patients.register"}),
+}
+BUILTIN_LABEL = {
+    "admin": "Administrator",
+    "clinician": "Clinician",
+    "viewer": "Read-only",
+    "front_desk": "Front desk",
+}
+
+# One-click starting points for the roles a larger hospital needs. They are copied into editable roles.
+# Until finer permissions exist for a module, "clinical.write" is the coarse gate for notes AND prescriptions.
+TEMPLATES: tuple[dict, ...] = (
+    {"key": "nurse", "name": "Nurse", "base_role": "viewer",
+     "description": "Reads charts, registers patients and uses AI tools. Cannot prescribe.",
+     "permissions": ["clinical.read", "patients.register", "ai.use", "nursing.vitals"]},
+    {"key": "doctor", "name": "Doctor", "base_role": "clinician",
+     "description": "Full clinical work as the treating clinician.",
+     "permissions": ["clinical.read", "clinical.write", "clinical.treating", "patients.register", "ai.use"]},
+    {"key": "radiologist", "name": "Radiologist", "base_role": "clinician",
+     "description": "Reads and signs imaging reports.",
+     "permissions": ["clinical.read", "clinical.write", "clinical.treating", "ai.use",
+                     "imaging.view", "imaging.upload", "imaging.report", "imaging.verify"]},
+    {"key": "cardiologist", "name": "Cardiologist", "base_role": "clinician",
+     "description": "Clinical work plus ECG review and sign-off.",
+     "permissions": ["clinical.read", "clinical.write", "clinical.treating", "patients.register", "ai.use",
+                     "ecg.view", "ecg.review", "ecg.sign"]},
+    {"key": "technician", "name": "Imaging / ECG technician", "base_role": "viewer",
+     "description": "Uploads scans and ECG recordings; cannot read clinical notes.",
+     "permissions": ["patients.register", "imaging.upload", "ecg.upload"]},
+    {"key": "receptionist", "name": "Receptionist", "base_role": "front_desk",
+     "description": "Registration, day list and the live queue.",
+     "permissions": ["patients.register", "reception.queue"]},
+    {"key": "manager", "name": "Hospital manager", "base_role": "admin",
+     "description": "Runs the hospital's account: users, roles, settings, branches.",
+     "permissions": sorted(ENFORCED - {"clinical.treating"})},
+)
+
+
+def permissions_for(user) -> frozenset[str]:
+    """Effective permissions of a person: their custom role if they have one, else their built-in role."""
+    ref = getattr(user, "role_ref", None) if getattr(user, "role_id", None) else None
+    if ref is not None:
+        return frozenset(ref.permissions or [])
+    return BUILTIN.get(user.role, frozenset())
+
+
+def validate(perms: list[str], base_role: str) -> list[str]:
+    """Normalised permission list for a custom role, or ValueError with a plain message."""
+    unknown = sorted(set(perms) - KEYS)
+    if unknown:
+        raise ValueError(f"Unknown permission: {', '.join(unknown)}")
+    if base_role not in BASE_ROLES:
+        raise ValueError("Base role must be one of: " + ", ".join(BASE_ROLES))
+    clean = sorted(set(perms))
+    if ("admin.manage" in clean) != (base_role == "admin"):
+        raise ValueError("A role with 'administer the system' must have base role admin, and no other role may.")
+    return clean

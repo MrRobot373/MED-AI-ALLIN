@@ -25,6 +25,7 @@ from app.api import (
     org,
     patient_tools,
     patients,
+    roles,
     rxlib,
     settings,
     system,
@@ -226,6 +227,7 @@ def create_app(*, skip_migrations: bool = False) -> FastAPI:
         letters,
         rxlib,
         clinical_content,
+        roles,
     ):
         app.include_router(r.router)
     for sub in (integrations.admin, integrations.partner, integrations.exports):

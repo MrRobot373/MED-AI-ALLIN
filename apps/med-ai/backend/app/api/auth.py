@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from sqlalchemy import func, select
 
 from app.api.deps import DB, AdminUser, CurrentUser, client_ip, mfa_required_for
-from app.core import passwords, totp
+from app.core import passwords, permissions, totp
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.security import (
@@ -22,7 +22,7 @@ from app.core.security import (
     new_session_token,
     verify_password,
 )
-from app.models import User, UserSession
+from app.models import Role, User, UserSession
 from app.schemas.common import (
     LoginIn,
     MfaDisableIn,
@@ -64,6 +64,8 @@ _TOO_MANY = "Too many sign-in attempts. Please wait a few minutes and try again.
 def user_out(user: User, db) -> UserOut:
     out = UserOut.model_validate(user)
     out.mfa_required = mfa_required_for(user, db)
+    out.role_name = user.role_ref.name if user.role_ref else permissions.BUILTIN_LABEL.get(user.role)
+    out.permissions = sorted(permissions.permissions_for(user))
     out.has_signature = bool(user.signature_data_url)
     options = branches_service.accessible(db, user)
     out.branches = [{"id": b.id, "name": b.name, "code": b.code} for b in options]
@@ -412,6 +414,13 @@ def mfa_disable(body: MfaDisableIn, request: Request, user: CurrentUser, db: DB)
 
 
 # ---- User administration ----------------------------------------------------
+def _custom_role(db, role_id: str) -> Role:
+    role = db.get(Role, role_id)
+    if role is None or not role.is_active:
+        raise HTTPException(400, "That role does not exist or is switched off.")
+    return role
+
+
 @router.get("/users", response_model=list[UserOut])
 def list_users(_: AdminUser, db: DB):
     return [user_out(u, db) for u in db.scalars(select(User).order_by(User.full_name))]
@@ -424,7 +433,11 @@ def create_user(body: UserCreate, admin: AdminUser, db: DB):
         raise HTTPException(409, "A user with this email already exists.")
     from app.services import licensing
 
-    licensing.assert_can_add_user(db, body.role)
+    role_key, role_id = body.role, None
+    if body.role_id:
+        custom = _custom_role(db, body.role_id)
+        role_key, role_id = custom.base_role, custom.id
+    licensing.assert_can_add_user(db, role_key)
     cfg = runtime_config.load(db).security
     passwords.check(body.password, min_length=cfg.min_password_length, email=email, name=body.full_name)
     user = User(
@@ -432,7 +445,8 @@ def create_user(body: UserCreate, admin: AdminUser, db: DB):
         full_name=body.full_name,
         title=body.title,
         specialty=body.specialty,
-        role=body.role,
+        role=role_key,
+        role_id=role_id,
         password_hash=hash_password(body.password),
         must_change_password=True,  # the administrator knows this password; the person chooses their own
         password_changed_at=_now(),
@@ -441,7 +455,7 @@ def create_user(body: UserCreate, admin: AdminUser, db: DB):
     db.flush()
     branches_service.ensure_membership(db, user)
     db.commit()
-    audit.record(db, admin, "user.create", f"Created user {email} ({body.role})", entity_type="user", entity_id=user.id)
+    audit.record(db, admin, "user.create", f"Created user {email} ({user.role_ref.name if user.role_ref else role_key})", entity_type="user", entity_id=user.id)
     return user_out(user, db)
 
 
@@ -452,8 +466,19 @@ def update_user(user_id: str, body: UserUpdate, admin: AdminUser, db: DB):
         raise HTTPException(404, "User not found")
     changes = body.model_dump(exclude_unset=True)
     branch_ids = changes.pop("branch_ids", None)
-    if user.id == admin.id and (changes.get("role", "admin") != "admin" or changes.get("is_active") is False):
-        raise HTTPException(400, "You can't remove your own administrator access.")
+    if "role_id" in changes and changes["role_id"]:
+        custom = _custom_role(db, changes["role_id"])
+        changes["role"] = custom.base_role  # the seat / MFA class follows the custom role
+    elif "role" in changes and "role_id" not in changes:
+        changes["role_id"] = None  # picking a built-in role leaves any custom role
+    if user.id == admin.id:
+        probe = User(role=changes.get("role", user.role), role_id=changes.get("role_id", user.role_id))
+        if "role_id" in changes and changes["role_id"]:
+            probe.role_ref = custom
+        elif probe.role_id and user.role_ref:
+            probe.role_ref = user.role_ref
+        if not probe.can("admin.manage") or changes.get("is_active") is False:
+            raise HTTPException(400, "You can't remove your own administrator access.")
     from app.services import licensing
 
     new_role = changes.get("role", user.role)

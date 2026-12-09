@@ -12,11 +12,13 @@ from app.models.library import (
     WebhookDelivery,
 )
 from app.models.org import Branch, UserBranch
+from app.models.rbac import Role
 from app.models.patient import Allergy, Condition, Encounter, Medication, Observation, Patient
 from app.models.system import AppSetting, AuditLog
 from app.models.user import User, UserSession
 
 __all__ = [
+    "Role",
     "AIRun",
     "ApiToken",
     "Appointment",

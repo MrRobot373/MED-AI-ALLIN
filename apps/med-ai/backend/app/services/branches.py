@@ -28,7 +28,7 @@ def accessible(db: Session, user: User) -> list[Branch]:
     """Active branches the person may work in. Administrators: all of them."""
     ensure_default(db)
     stmt = select(Branch).where(Branch.is_active.is_(True)).order_by(Branch.is_default.desc(), Branch.name)
-    if user.role != "admin":
+    if not user.can("branches.all"):
         ids = [r for (r,) in db.execute(select(UserBranch.branch_id).where(UserBranch.user_id == user.id))]
         stmt = stmt.where(Branch.id.in_(ids)) if ids else stmt.where(Branch.is_default.is_(True))
     return list(db.scalars(stmt))
@@ -59,5 +59,5 @@ def assign(db: Session, user: User, branch_ids: list[str]) -> None:
 
 def ensure_membership(db: Session, user: User) -> None:
     """A new person starts in the default branch."""
-    if user.role != "admin" and not db.scalar(select(UserBranch.branch_id).where(UserBranch.user_id == user.id)):
+    if not user.can("branches.all") and not db.scalar(select(UserBranch.branch_id).where(UserBranch.user_id == user.id)):
         db.add(UserBranch(user_id=user.id, branch_id=ensure_default(db).id))

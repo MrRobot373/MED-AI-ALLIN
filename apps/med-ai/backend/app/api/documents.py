@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api", tags=["documents"])
 
 def doc_out(d: Document, user: User | None = None) -> dict:
     data = DocumentOut.model_validate(d).model_dump()
-    if user is not None and user.role == "front_desk":
+    if user is not None and not user.can("clinical.read"):
         # Paperwork view: what was filed and whether it processed, not what it says
         data["extraction"] = {}
     return data
@@ -235,7 +235,7 @@ def reprocess(doc_id: str, db: DB, user: WriteUser, background: BackgroundTasks)
 @router.delete("/documents/{doc_id}", status_code=204)
 async def delete_document(doc_id: str, db: DB, user: WriteUser):
     d = _get(db, doc_id)
-    if d.scope == "knowledge" and user.role != "admin":
+    if d.scope == "knowledge" and not user.can("admin.knowledge"):
         raise HTTPException(403, "Only administrators can delete library documents")
     await documents.remove(db, user, d)
 

@@ -23,6 +23,9 @@ class UserOut(ORM):
     title: str | None
     specialty: str | None
     role: str
+    role_id: str | None = None
+    role_name: str | None = None
+    permissions: list[str] = []
     is_active: bool
     preferences: dict
     last_login_at: datetime | None
@@ -75,6 +78,7 @@ class UserCreate(BaseModel):
     title: str | None = None
     specialty: str | None = None
     role: Literal["admin", "clinician", "viewer", "front_desk"] = "clinician"
+    role_id: str | None = None  # a custom role; overrides ``role``
     password: str = Field(min_length=1, max_length=200)
 
 
@@ -88,6 +92,7 @@ class UserUpdate(BaseModel):
     registration_council: str | None = None
     branch_ids: list[str] | None = None
     role: Literal["admin", "clinician", "viewer", "front_desk"] | None = None
+    role_id: str | None = None  # a custom role; send null together with ``role`` to go back to a built-in role
     is_active: bool | None = None
 
 

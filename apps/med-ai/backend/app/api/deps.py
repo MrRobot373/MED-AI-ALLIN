@@ -72,28 +72,30 @@ def current_user(request: Request, db: DB) -> User:
 CurrentUser = Annotated[User, Depends(current_user)]
 
 
-def require_roles(*roles: str):
+def require_permission(*permissions: str):
+    """Allow the request when the person holds at least one of the permissions (see app.core.permissions)."""
+
     def dep(user: CurrentUser) -> User:
-        if user.role not in roles:
+        if not any(user.can(p) for p in permissions):
             raise HTTPException(403, "You don't have permission to do this")
         return user
 
     return dep
 
 
-AdminUser = Annotated[User, Depends(require_roles("admin"))]
+AdminUser = Annotated[User, Depends(require_permission("admin.manage"))]
 # Clinical writes (notes, prescriptions, results, problems…)
-WriteUser = Annotated[User, Depends(require_roles("admin", "clinician"))]
+WriteUser = Annotated[User, Depends(require_permission("clinical.write"))]
 # Reading clinical content — everyone except the front desk
-ClinicalUser = Annotated[User, Depends(require_roles("admin", "clinician", "viewer"))]
+ClinicalUser = Annotated[User, Depends(require_permission("clinical.read"))]
 # Registration, report uploads and the day list — clinical staff and the front desk
-StaffUser = Annotated[User, Depends(require_roles("admin", "clinician", "front_desk"))]
+StaffUser = Annotated[User, Depends(require_permission("patients.register"))]
 
 
 def ai_user(user: CurrentUser, db: DB) -> User:
-    if user.role == "front_desk":
+    if not user.can("ai.use"):
         raise HTTPException(403, "AI features are available to clinical staff only")
-    if user.role == "viewer" and not runtime_config.load(db).security.allow_viewer_ai:
+    if user.role == "viewer" and user.role_id is None and not runtime_config.load(db).security.allow_viewer_ai:
         raise HTTPException(403, "AI features are disabled for viewer accounts")
     return user
 

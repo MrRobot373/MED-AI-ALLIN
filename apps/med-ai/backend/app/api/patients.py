@@ -131,7 +131,7 @@ def list_patients(
     out = []
     for p in patients:
         item = patient_out(p)
-        if user.role == "front_desk":  # demographics and paperwork only
+        if not user.can("clinical.read"):  # demographics and paperwork only
             item.update(notes=None, document_count=doc_counts.get(p.id, 0), last_encounter_at=last_enc.get(p.id))
             out.append(item)
             continue
@@ -221,7 +221,7 @@ def read_patient(patient_id: str, db: DB, user: CurrentUser):
         patient_id=p.id,
     )
     data = patient_out(p)
-    if user.role == "front_desk":
+    if not user.can("clinical.read"):
         data["notes"] = None
     return data
 

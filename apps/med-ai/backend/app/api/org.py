@@ -58,7 +58,7 @@ def out(db, b: Branch, with_counts: bool = False) -> dict:
 
 @router.get("/branches")
 def list_branches(db: DB, user: CurrentUser, all: bool = False):
-    if all and user.role == "admin":
+    if all and user.can("branches.all"):
         svc.ensure_default(db)
         rows = db.scalars(select(Branch).order_by(Branch.is_default.desc(), Branch.name)).all()
         return [out(db, b, with_counts=True) for b in rows]
