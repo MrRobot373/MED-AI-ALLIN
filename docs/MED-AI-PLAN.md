@@ -127,7 +127,35 @@ switching a module off at any level removes it from both API and UI; all existin
 | ☐ | M2.6 Log management | Audit viewer with filters (user, patient, department, action, date), saved views, "who viewed this patient", CSV export per filter, retention setting, alerts (after-hours access, bulk export, repeated failed sign-ins) to admins. Port Cardiotic's read-access logging and keyed hash chain. |
 | ☐ | M2.7 Hospital admin home | One screen: users, roles, departments, modules (within package), settings, logs, subscription info. Small clinics: a doctor with the "Doctor + admin" template does the same from the same screen. |
 | ☐ | M2.8 Onboarding wizard | First sign-in of a new hospital admin: hospital details + logo → departments (optional) → add doctors and staff → print settings → done. |
+| ☐ | M2.10 Site customization (per hospital) | Make the existing med-ai customization **per hospital** and extend it — see "Customization" below. |
 | ☐ | M2.9 Subscription view | Package, limits, usage, renewal date (read-only for the hospital; editing stays with superadmin). Payments come later. |
+
+### Customization: what exists and what M2.10 adds
+
+Already built in med-ai (today one set per installation; M1 makes it one set **per hospital**):
+
+| Area | Admin can set today |
+|---|---|
+| Branding | Product name, tagline, organisation name, logo, default accent colour, default theme (light/dark/system), AI disclaimer, login-page message |
+| Print / letterhead | Paper size (A4/A5/Letter), text size, accent colour, logo on/off, title, subtitle, address, phone, email, website, registration and tax numbers, footer, disclaimer, which sections print (generic names, vitals, complaint, QR, doctor registration), signature label, follow-up note; live preview; per-branch contact details |
+| Personal appearance (each user) | Theme, accent colour, density, corner style, text size, typeface, high contrast, reduced motion |
+
+M2.10 adds:
+
+| ☐ | Addition |
+|---|---|
+| ☐ | Hospital-wide **defaults and locks** for every personal appearance setting (e.g. force the hospital accent, allow users to change only theme and text size) |
+| ☐ | Favicon, login-page image, app icon; email/SMS/WhatsApp sender name and message templates |
+| ☐ | Rename labels and menu items (e.g. "Patients" → "Registrations", "OPD"), hide menu items the hospital doesn't use |
+| ☐ | Custom fields on patient registration (e.g. ABHA ID, insurance no.) and on the visit form |
+| ☐ | Number formats: MRN/UHID prefix and sequence, prescription, letter, token and order numbers |
+| ☐ | Letterheads per department/branch; print layouts for imaging and ECG reports, token slips, order slips, patient ID card |
+| ☐ | Waiting-room display branding |
+| ☐ | Hosted mode: hospital subdomain (e.g. `cityhospital.med-ai…`) and optional custom domain |
+| ☐ | Superadmin can lock what a package may customize (e.g. white-label only in higher packages) |
+
+All customization works inside the med-ai design (rule 10): hospitals change brand colours, logos, words and layouts,
+never the component designs; every accent colour is passed through the existing contrast-safe colour maths.
 
 **Done when:** a "big hospital" demo setup with OPD, radiology and cardiology departments, a receptionist per doctor
 and a radiology receptionist works as described in spec §5; scope tests prove nobody sees outside their scope.
@@ -291,7 +319,8 @@ Hindi/Marathi/Tamil interface, ABHA/ABDM, SMS/WhatsApp notifications.
 | 2026-12-09 | Deployment: connected (central) and isolated (on-site); four patterns, built after the product (D1–D5) |
 | 2026-12-09 | AI endpoints configurable per hospital |
 | 2026-12-09 | Medicine AI suggestions: optional, default off, switchable |
-| 2026-12-09 | The med-ai UI/design system is the only UI; all imported screens are rebuilt in it |
+| 2026-12-09 | The med-ai UI/design system is the only UI; all imported screens are rebuilt in it (exact elements, styles, colours) |
+| 2026-12-09 | Each hospital admin gets full customization of their site (branding, print, labels, fields, numbering, domains), within the design system |
 
 ## Open questions (needed before the milestone shown)
 
