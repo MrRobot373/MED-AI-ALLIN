@@ -168,3 +168,49 @@ dataset licences, regulatory classification (CDSCO; FDA if US).
 4. **Medicine-AI switch** — at hospital level only, or can each doctor switch it off for themself?
 5. **Customer billing** — should MED-AI charge customers itself (online payment, invoices), or do you invoice outside the product?
 6. **Hosting** — for hosted customers, which cloud/region (India data residency)?
+
+---
+
+## 9. Deployment patterns we support (owner's decision: all four)
+
+| # | Pattern | App runs | AI runs | Database | Package | Control by superadmin |
+|---|---|---|---|---|---|---|
+| 1 | **Hosted** – client gets a link | Our cloud (multi-hospital) | Our GPU pool | PostgreSQL | Docker on our servers | Live, central console |
+| 2 | **Hybrid** – software on site, AI on our server | Client server or PC | Our GPU pool via the **AI Gateway** | SQLite (PostgreSQL optional) | Docker (server) or Windows installer (PC) | Licence file + online check through the AI Gateway |
+| 3 | **Fully on site**, AI included | Client server | Client GPU | SQLite / PostgreSQL | Docker + bundled model server and offline model pack | Signed licence file, vendor-sealed local superadmin |
+| 4 | **Simple Windows install** on a normal PC | One clinic PC (others connect over the clinic LAN) | Our AI Gateway, or no AI | SQLite | Windows installer, no Docker, runs as a service | Licence file + online check when AI is used |
+
+### 9.1 One codebase, three settings
+- `DEPLOYMENT_MODE` = `hosted` | `site` | `desktop` – multi-hospital or single-hospital, which database, which screens.
+- AI endpoint per hospital = **our AI Gateway** | **local model server** | **none** (already supported by med-ai runtime settings).
+- `CONNECTED` = yes | no – whether licence/usage/update checks may go out (never patient data).
+
+### 9.2 New pieces this requires
+| Piece | Needed by | What it is |
+|---|---|---|
+| **AI Gateway** (our server) | 1, 2, 4 | One front door to our GPUs: per-clinic API key from the licence, queue + rate limits, usage metering for billing, no storage of requests, counts-only logs, licence/module check |
+| **De-identification** | 2, 4 | Strip name, phone, address, MRN before patient context goes to our AI; re-attach on return |
+| **Graceful AI-off mode** | all | If the GPU or internet is down, records, prescriptions (rule engine), printing and ECG keep working; AI tasks wait and show "AI unavailable" |
+| **Windows installer** | 2 (PC), 4 | Bundled Python + built web app + SQLite + embedded vector store + ECG ONNX models; Windows service; LAN access; signed auto-updates; automatic encrypted backup to USB/cloud |
+| **Offline model pack** | 3 | Model files + model server shipped as an installable, versioned package |
+| Multi-hospital + superadmin + module switches | all (hosted uses it live; others via licence) | As in §3a / §4 |
+
+### 9.3 Bottlenecks and how we handle them
+| Bottleneck | Patterns | Mitigation |
+|---|---|---|
+| GPU cost grows with clinics; rush hours | 1, 2, 4 | Gateway queue + per-plan limits; smaller models for routine tasks, large model on demand; meter usage and price by it |
+| Normal PC cannot run the AI | 4 | AI always via our Gateway (or none); ECG models run on CPU |
+| Patient data leaves the site for AI | 1, 2, 4 | Consent, TLS, de-identification, no retention, data-processing agreement, India-region servers |
+| Internet outage | 2, 4 | AI-off mode; everything else local |
+| Single PC fails / data loss | 4 | Mandatory automatic encrypted backups, restore wizard |
+| Client GPU hardware | 3 | Published sizing: ~12 GB GPU minimum, ~18 GB recommended, ~32 GB for MedGemma 27B (med-ai `SERVER_SIZING.md`) |
+| Updates across many sites | 2, 3, 4 | Signed update packages, backup-before-update, automatic rollback (exists in med-ai) |
+| Docker too heavy for clinic PCs | 4 (and 2 on PC) | Native Windows installer |
+
+### 9.4 Build order
+1. **Foundation** (all patterns): multi-hospital accounts, superadmin console, module switches, licence with modules, deployment-mode setting.
+2. **Pattern 1 (hosted)** + **AI Gateway** + de-identification + AI-off mode.
+3. **Pattern 2**: site install pointed at the Gateway (mostly config once step 2 exists).
+4. **Imaging module** port, then **ECG module** port (sold in every pattern).
+5. **Pattern 3**: offline model pack + bundled model server.
+6. **Pattern 4**: Windows installer with backups and auto-update.
