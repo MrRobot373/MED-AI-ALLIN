@@ -17,6 +17,7 @@ from app.formulary import dosing, images
 from app.models import (
     Appointment,
     Condition,
+    Department,
     Document,
     Encounter,
     Medication,
@@ -26,8 +27,9 @@ from app.models import (
     PrescriptionItem,
     User,
 )
-from app.services import audit, consult, integration, orders, printing, runtime_config
+from app.services import audit, consult, integration, orders, printing, runtime_config, scope
 from app.services import branches as branch_svc
+from app.services import departments as departments_svc
 
 router = APIRouter(prefix="/api", tags=["care"])
 
@@ -40,6 +42,8 @@ router = APIRouter(prefix="/api", tags=["care"])
 class AppointmentIn(BaseModel):
     patient_id: str
     branch_id: str | None = None
+    clinician_id: str | None = None  # the doctor the patient is booked with
+    department_id: str | None = None
     day: date | None = None
     time: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     reason: str | None = Field(None, max_length=300)
@@ -50,6 +54,16 @@ class AppointmentUpdate(BaseModel):
     time: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     reason: str | None = Field(None, max_length=300)
     status: Literal["expected", "arrived", "seen", "cancelled"] | None = None
+
+
+def _person(db, user_id: str | None) -> dict | None:
+    u = db.get(User, user_id) if user_id else None
+    return {"id": u.id, "full_name": u.full_name} if u else None
+
+
+def _department(db, department_id: str | None) -> dict | None:
+    d = db.get(Department, department_id) if department_id else None
+    return {"id": d.id, "name": d.name, "kind": d.kind} if d else None
 
 
 def appointment_out(db, a: Appointment) -> dict:
@@ -63,6 +77,10 @@ def appointment_out(db, a: Appointment) -> dict:
         "encounter_id": a.encounter_id,
         "patient_id": a.patient_id,
         "branch_id": a.branch_id,
+        "clinician_id": a.clinician_id,
+        "department_id": a.department_id,
+        "clinician": _person(db, a.clinician_id),
+        "department": _department(db, a.department_id),
         "patient": {
             "id": p.id,
             "name": p.full_name,
@@ -96,15 +114,51 @@ def list_appointments(
         stmt = stmt.where(Appointment.patient_id == patient_id, Appointment.day >= date.today() - timedelta(days=1))
     else:
         stmt = stmt.where(Appointment.day == (day or date.today()), _in_branches(db, user, branch_id))
+    if (mine := scope.appointment_clause(db)) is not None:
+        stmt = stmt.where(mine)
     rows = db.scalars(
         stmt.order_by(Appointment.day, Appointment.time.is_(None), Appointment.time, Appointment.created_at)
     ).all()
     return [appointment_out(db, a) for a in rows]
 
 
+def _booking_target(db, user, sc, body: AppointmentIn) -> tuple[str | None, str | None]:
+    """Which doctor and department an appointment is for, within what the person may book."""
+    clinician_id, department_id = body.clinician_id, body.department_id
+    if clinician_id:
+        doc = db.get(User, clinician_id)
+        if doc is None or not doc.is_active or not doc.can("clinical.treating"):
+            raise HTTPException(422, "Choose a treating doctor of this hospital.")
+    if department_id and db.get(Department, department_id) is None:
+        raise HTTPException(422, "That department does not exist.")
+    if sc is not None:
+        if clinician_id and clinician_id not in sc.doctors:
+            raise HTTPException(403, "You can book only for the doctors you work for.")
+        if department_id and department_id not in sc.departments:
+            raise HTTPException(403, "You can book only for your own departments.")
+        if not clinician_id and not department_id:
+            others = sorted(sc.doctors - {user.id})
+            if user.can("clinical.treating"):
+                clinician_id = user.id
+            elif len(others) == 1:
+                clinician_id = others[0]
+            elif len(sc.departments) == 1:
+                department_id = next(iter(sc.departments))
+            else:
+                raise HTTPException(422, "Choose the doctor or department the patient is booked with.")
+    elif not clinician_id and user.can("clinical.treating"):
+        clinician_id = user.id
+    return clinician_id, department_id
+
+
 @router.post("/appointments", status_code=201)
 def add_appointment(body: AppointmentIn, db: DB, user: StaffUser):
-    p = consult.patient_or_404(db, body.patient_id)
+    sc = scope.current(db)
+    # A person who works for some doctors may book a patient they found by exact MRN or phone (scope.exact_lookup):
+    # booking is what links that patient to their doctor.
+    with scope.off(db):
+        p = consult.patient_or_404(db, body.patient_id)
+    clinician_id, department_id = _booking_target(db, user, sc, body)
     day = body.day or date.today()
     dup = db.scalar(
         select(Appointment).where(
@@ -120,7 +174,8 @@ def add_appointment(body: AppointmentIn, db: DB, user: StaffUser):
         time=body.time,
         reason=body.reason,
         created_by=user.id,
-        clinician_id=user.id if user.can("clinical.treating") else None,
+        clinician_id=clinician_id,
+        department_id=department_id,
     )
     db.add(a)
     db.commit()
@@ -714,6 +769,7 @@ class OrderIn(BaseModel):
     reason: str | None = Field(None, max_length=500)
     urgency: Literal["routine", "urgent"] = "routine"
     encounter_id: str | None = None
+    department_id: str | None = None  # where it is carried out; default: routed by category
 
 
 class OrderUpdate(BaseModel):
@@ -745,6 +801,7 @@ def order_out(db, o: Order, clinical: bool = True) -> dict:
         "result_at": o.result_at.isoformat() if o.result_at else None,
         "reviewed_at": o.reviewed_at.isoformat() if o.reviewed_at else None,
         "result_document": {"id": doc.id, "title": doc.title, "status": doc.status, "kind": doc.kind} if doc else None,
+        "department": _department(db, o.department_id),
     }
     if clinical:
         data.update(
@@ -774,14 +831,18 @@ def list_orders(patient_id: str, db: DB, user: CurrentUser, status: str | None =
 @router.post("/patients/{patient_id}/orders", status_code=201, dependencies=[needs("orders")])
 def create_order(patient_id: str, body: OrderIn, db: DB, user: WriteUser):
     p = consult.patient_or_404(db, patient_id)
+    category = body.category or orders.guess_category(body.test_name)
+    if body.department_id and db.get(Department, body.department_id) is None:
+        raise HTTPException(422, "That department does not exist.")
     o = Order(
         patient_id=p.id,
         encounter_id=body.encounter_id,
         clinician_id=user.id,
         test_name=body.test_name.strip(),
-        category=body.category or orders.guess_category(body.test_name),
+        category=category,
         reason=body.reason,
         urgency=body.urgency,
+        department_id=body.department_id or departments_svc.route_order(db, category, branch_svc.active(db, user).id),
     )
     db.add(o)
     db.commit()
@@ -861,7 +922,12 @@ def today_list(db: DB, user: CurrentUser, branch_id: str | None = None):
 
     rows = db.scalars(
         select(Appointment)
-        .where(Appointment.day == date.today(), Appointment.status != "cancelled", _in_branches(db, user, branch_id))
+        .where(
+            Appointment.day == date.today(),
+            Appointment.status != "cancelled",
+            _in_branches(db, user, branch_id),
+            *([c] if (c := scope.appointment_clause(db)) is not None else []),
+        )
         .order_by(Appointment.time.is_(None), Appointment.time, Appointment.created_at)
     ).all()
     out = []

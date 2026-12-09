@@ -11,7 +11,7 @@ from app.core.errors import AppError
 from app.core.security import hash_token
 from app.db import get_db
 from app.models import Hospital, User, UserSession
-from app.services import entitlements, runtime_config
+from app.services import entitlements, runtime_config, scope
 from app.tenancy import bind, unscoped
 
 DB = Annotated[Session, Depends(get_db)]
@@ -74,6 +74,7 @@ def current_user(request: Request, db: DB) -> User:
         db.commit()
     request.state.user = user
     request.state.session_id = session.id
+    scope.activate(db, user)  # an "assigned" person sees only their doctors' and departments' patients
     if not request.url.path.startswith(_ALLOWED_WHILE_PENDING):
         if user.must_change_password:
             raise AppError(

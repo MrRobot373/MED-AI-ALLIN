@@ -254,6 +254,10 @@ def create_hospital(
         for u in hdb.scalars(select(User)):
             branches.ensure_membership(hdb, u)
         hdb.commit()
+        # Medicine suggestions start switched off: the hospital decides to use them (spec §6).
+        from app.services import entitlements
+
+        entitlements.save_switches(hdb, ["medicine_ai"], {}, None)
     finally:
         hdb.close()
     return h, password

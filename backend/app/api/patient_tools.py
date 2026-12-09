@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from app.api.deps import DB, StaffUser, WriteUser
 from app.models import Patient
 from app.rag import registry_access
-from app.services import audit, dedupe
+from app.services import audit, dedupe, scope
 from app.services import branches as branch_svc
 
 router = APIRouter(prefix="/api/patients", tags=["patients"])
@@ -34,7 +34,8 @@ def check_duplicates(body: PersonIn, db: DB, _: StaffUser):
     """Used while registering: who in the clinic might this already be? Reveals only what the front desk already sees."""
     if len(body.first_name.strip()) < 2 and not body.phone and not body.email:
         return []
-    return dedupe.find_matches(db, body.model_dump(exclude={"exclude_id"}), exclude_id=body.exclude_id)
+    with scope.off(db):  # duplicates anywhere in the hospital, not only in the person's scope (M2.2)
+        return dedupe.find_matches(db, body.model_dump(exclude={"exclude_id"}), exclude_id=body.exclude_id)
 
 
 @router.get("/duplicates")

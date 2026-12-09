@@ -6,7 +6,8 @@ Layers, each able only to narrow what the one above allows:
    licence: its ``modules`` list if the licence names one, otherwise every module (an isolated install that was never
    given a package or a module list keeps everything it had).
 2. **Hospital switches** set by the hospital administrator (Settings → Plan & modules).
-3. *(Department switches arrive with departments in M2.)*
+3. **Department switches** (Settings → Departments): off for a person when every department they work in has it
+   off. People in no department are not affected.
 4. **Person** — for the AI helpers only (``PERSONAL``): the administrator can switch one off for a person, and each
    person can hide it for themselves (for example a doctor who does not want medicine suggestions).
 
@@ -121,8 +122,14 @@ def own_off(user: User) -> set[str]:
     return {m for m in ((user.preferences or {}).get("modules_off") or []) if m in PERSONAL}
 
 
+def department_off(db: Session, user: User) -> set[str]:
+    from app.services import departments
+
+    return departments.modules_off_for(db, user) - set(LOCKED_ON)
+
+
 def user_modules(db: Session, user: User) -> frozenset[str]:
-    on = hospital_modules(db)
+    on = hospital_modules(db) - department_off(db, user)
     admin_off = set(switches(db)["people"].get(user.id) or [])
     return on - ((admin_off | own_off(user)) & set(PERSONAL))
 
@@ -144,6 +151,12 @@ def require(db: Session, user: User | None, key: str) -> None:
             status_code=403,
             code="module_disabled",
         )
+    if user is not None and key in department_off(db, user):
+        raise AppError(
+            f"{catalog.BY_KEY[key].label} is switched off for your department.",
+            status_code=403,
+            code="module_disabled",
+        )
     if user is not None and key not in user_modules(db, user):
         raise AppError(
             f"{catalog.BY_KEY[key].label} is switched off for you. It can be switched back on in your profile "
@@ -155,7 +168,7 @@ def require(db: Session, user: User | None, key: str) -> None:
 
 def personal(db: Session, user: User) -> list[dict]:
     """The AI helpers this person can switch for themselves, as the profile page shows them."""
-    on = hospital_modules(db)
+    on = hospital_modules(db) - department_off(db, user)
     admin_off = set(switches(db)["people"].get(user.id) or [])
     mine = own_off(user)
     return [

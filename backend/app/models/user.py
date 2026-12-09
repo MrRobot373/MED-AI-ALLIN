@@ -26,6 +26,9 @@ class User(HospitalScoped, TimestampMixin, Base):
         String(20), default="clinician"
     )  # built-in role, or the base role of a custom one
     role_id: Mapped[str | None] = mapped_column(ForeignKey("roles.id", ondelete="SET NULL"), index=True)
+    # Where the role applies: "hospital" (everywhere) or "assigned" (only the patients, lists and worklists of the
+    # doctors they work for and the departments they work in — see app/services/scope.py).
+    scope: Mapped[str] = mapped_column(String(16), default="hospital", server_default="hospital")
     password_hash: Mapped[str] = mapped_column(String(255))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     preferences: Mapped[dict] = mapped_column(JSON, default=dict)

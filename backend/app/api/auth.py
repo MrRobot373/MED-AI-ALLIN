@@ -40,6 +40,7 @@ from app.schemas.common import (
 )
 from app.services import audit, runtime_config
 from app.services import branches as branches_service
+from app.services import departments as departments_service
 from app.services import hospitals as hospitals_service
 from app.services.rate_limit import login_limiter
 from app.tenancy import bind, unscoped
@@ -79,6 +80,8 @@ def user_out(user: User, db) -> UserOut:
     h = db.get(Hospital, user.hospital_id)
     if h is not None:
         out.hospital = {"id": h.id, "code": h.code, "name": h.name, "kind": h.kind}
+    out.departments = [{"id": d.id, "name": d.name, "kind": d.kind} for d in departments_service.of_user(db, user.id)]
+    out.doctors = [{"id": d.id, "full_name": d.full_name} for d in departments_service.doctors_of(db, user.id)]
     return out
 
 
@@ -577,6 +580,7 @@ def create_user(body: UserCreate, admin: AdminUser, db: DB):
         specialty=body.specialty,
         role=role_key,
         role_id=role_id,
+        scope=body.scope,
         password_hash=hash_password(body.password),
         must_change_password=True,  # the administrator knows this password; the person chooses their own
         password_changed_at=_now(),
@@ -584,6 +588,8 @@ def create_user(body: UserCreate, admin: AdminUser, db: DB):
     db.add(user)
     db.flush()
     branches_service.ensure_membership(db, user)
+    departments_service.assign_departments(db, user, body.department_ids)
+    departments_service.assign_doctors(db, user, body.doctor_ids)
     db.commit()
     audit.record(
         db,
@@ -603,6 +609,10 @@ def update_user(user_id: str, body: UserUpdate, admin: AdminUser, db: DB):
         raise HTTPException(404, "User not found")
     changes = body.model_dump(exclude_unset=True)
     branch_ids = changes.pop("branch_ids", None)
+    department_ids = changes.pop("department_ids", None)
+    doctor_ids = changes.pop("doctor_ids", None)
+    if changes.get("scope", "x") is None:
+        changes.pop("scope")
     if "role_id" in changes and changes["role_id"]:
         custom = _custom_role(db, changes["role_id"])
         changes["role"] = custom.base_role  # the seat / MFA class follows the custom role
@@ -632,6 +642,12 @@ def update_user(user_id: str, body: UserUpdate, admin: AdminUser, db: DB):
     if branch_ids is not None:
         branches_service.assign(db, user, branch_ids)
         changes["branch_ids"] = branch_ids
+    if department_ids is not None:
+        departments_service.assign_departments(db, user, department_ids)
+        changes["department_ids"] = department_ids
+    if doctor_ids is not None:
+        departments_service.assign_doctors(db, user, doctor_ids)
+        changes["doctor_ids"] = doctor_ids
     if changes.get("is_active") is False:
         _revoke_sessions(user, db)
     db.commit()

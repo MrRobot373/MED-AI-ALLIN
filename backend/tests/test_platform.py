@@ -102,6 +102,9 @@ def test_creating_a_hospital_gives_a_working_first_administrator(console):
     assert console.post("/api/platform/hospitals", json={**_hospital_body("bad code!")}).status_code == 422
     me = _hospital_login(console, "admin@city.test", tmp)
     assert me["must_change_password"] is True and me["hospital"]["code"] == "CITY"
+    assert (
+        "medicine_ai" not in console.get("/api/auth/me").json()["modules"]
+    )  # medicine suggestions start off until the hospital turns them on
     assert console.get("/api/branding").json()["organization"] == "City Hospital"
     assert console.get("/api/patients").json() == []  # nothing from the first hospital
     db = app_db.system_session()

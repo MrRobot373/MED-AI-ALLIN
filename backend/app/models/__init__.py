@@ -12,7 +12,7 @@ from app.models.library import (
     Webhook,
     WebhookDelivery,
 )
-from app.models.org import Branch, UserBranch
+from app.models.org import Branch, Department, UserBranch, UserDepartment, UserDoctor
 from app.models.patient import Allergy, Condition, Encounter, Medication, Observation, Patient
 from app.models.platform import Package, PlatformAudit, PlatformSession, PlatformUser
 from app.models.rbac import Role
@@ -55,5 +55,8 @@ __all__ = [
     "Webhook",
     "WebhookDelivery",
     "UserBranch",
+    "Department",
+    "UserDepartment",
+    "UserDoctor",
     "UserSession",
 ]

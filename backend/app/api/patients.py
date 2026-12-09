@@ -25,7 +25,7 @@ from app.schemas.common import (
     PatientOut,
     PatientUpdate,
 )
-from app.services import audit
+from app.services import audit, scope
 
 router = APIRouter(prefix="/api/patients", tags=["patients"])
 
@@ -156,6 +156,12 @@ def list_patients(
         out.sort(key=lambda x: _ts(x["created_at"]), reverse=True)
     else:
         out.sort(key=lambda x: max(_ts(x["last_encounter_at"]), _ts(x["updated_at"])), reverse=True)
+    if q and scope.current(db) is not None:
+        # Exact MRN or phone finds anyone, so a returning patient can be booked in; nothing clinical is shown.
+        seen = {p.id for p in patients}
+        for p in scope.exact_lookup(db, q):
+            if p.id not in seen:
+                out.append({**patient_out(p), "notes": None, "outside_scope": True})
     return out
 
 
@@ -166,21 +172,21 @@ def create_patient(body: PatientIn, db: DB, user: StaffUser):
 
     data = body.model_dump(exclude={"allow_duplicate"})
     mrn = (data.pop("mrn") or "").strip()
-    if mrn and db.scalars(select(Patient).where(func.lower(Patient.mrn) == mrn.lower())).first():
-        raise HTTPException(409, f"A patient with MRN {mrn} already exists.")
-    if not body.allow_duplicate:
-        strong = [m for m in dedupe.find_matches(db, data) if m["strong"]]
-        if strong:
-            top = strong[0]
-            raise AppError(
-                f"{top['name']} ({top['mrn']}) looks like the same person: {', '.join(top['reasons'])}.",
-                status_code=409,
-                code="possible_duplicate",
-                extra={"matches": jsonable_encoder(strong)},
-            )
-    p = Patient(
-        **data, mrn=mrn or dedupe.next_mrn(db), created_by=user.id, registered_branch_id=branch_svc.active(db, user).id
-    )
+    # MRNs and duplicate checks are about the whole hospital, whatever part of it the person works in (M2.2).
+    with scope.off(db):
+        if mrn and db.scalars(select(Patient).where(func.lower(Patient.mrn) == mrn.lower())).first():
+            raise HTTPException(409, f"A patient with MRN {mrn} already exists.")
+        strong = [] if body.allow_duplicate else [m for m in dedupe.find_matches(db, data) if m["strong"]]
+        mrn = mrn or dedupe.next_mrn(db)
+    if strong:
+        top = strong[0]
+        raise AppError(
+            f"{top['name']} ({top['mrn']}) looks like the same person: {', '.join(top['reasons'])}.",
+            status_code=409,
+            code="possible_duplicate",
+            extra={"matches": jsonable_encoder(strong)},
+        )
+    p = Patient(**data, mrn=mrn, created_by=user.id, registered_branch_id=branch_svc.active(db, user).id)
     db.add(p)
     db.flush()
     from app.services import integration

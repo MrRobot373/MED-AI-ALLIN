@@ -40,6 +40,10 @@ class UserOut(ORM):
     # Only on the signed-in person's own record: modules they can use, and the AI helpers they can switch themselves.
     modules: list[str] | None = None
     personal_modules: list[dict] | None = None
+    # Where the role applies (app/services/scope.py), the departments the person works in, the doctors they work for.
+    scope: str = "hospital"
+    departments: list[dict] = []
+    doctors: list[dict] = []
     phone: str | None = None
     qualifications: str | None = None
     registration_no: str | None = None
@@ -90,6 +94,9 @@ class UserCreate(BaseModel):
     role: Literal["admin", "clinician", "viewer", "front_desk"] = "clinician"
     role_id: str | None = None  # a custom role; overrides ``role``
     password: str = Field(min_length=1, max_length=200)
+    scope: Literal["hospital", "assigned"] = "hospital"
+    department_ids: list[str] = []
+    doctor_ids: list[str] = []
 
 
 class UserUpdate(BaseModel):
@@ -104,6 +111,9 @@ class UserUpdate(BaseModel):
     role: Literal["admin", "clinician", "viewer", "front_desk"] | None = None
     role_id: str | None = None  # a custom role; send null together with ``role`` to go back to a built-in role
     is_active: bool | None = None
+    scope: Literal["hospital", "assigned"] | None = None
+    department_ids: list[str] | None = None
+    doctor_ids: list[str] | None = None
 
 
 class ResetPasswordIn(BaseModel):
@@ -171,6 +181,8 @@ class PatientListItem(PatientOut):
     last_encounter_at: datetime | None = None
     open_alerts: int = 0
     document_count: int = 0
+    # Found by exact MRN or phone although outside the person's scope (M2.2): shown so they can book them.
+    outside_scope: bool = False
 
 
 class ConditionIn(BaseModel):
