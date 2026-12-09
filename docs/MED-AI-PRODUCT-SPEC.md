@@ -58,6 +58,27 @@ Small customers are **hosted by you** (no server needed); large hospitals can be
 
 ---
 
+## 3a. Deployment modes (owner's decision: both)
+
+| | **Connected (central)** | **Isolated (on-premise, "no external attachment")** |
+|---|---|---|
+| Who it's for | Clinics, labs, scan centres, hospitals happy to be hosted | Hospitals that refuse any outside connection |
+| Where it runs | Your central platform; every customer is a tenant | The hospital's own server, inside its network |
+| Superadmin | Central console, manages all connected customers live | A **local superadmin console** on that server, used by your engineer on site (or over a hospital-approved remote session) |
+| Module switches / plan | Changed live from the central console | Set by a **signed licence file** (modules, seats, expiry) that only you can issue; the local superadmin imports it. Without a valid file, locked modules stay locked |
+| Updates | Automatic, by you | Offline update package, installed on site with backup + automatic rollback (exists in med-ai) |
+| Data | In your cloud (India region) | Never leaves the hospital |
+| Optional middle option | — | **Outbound-only "phone home"**: only licence/usage counts and update checks, no patient data; the hospital can switch it off |
+
+Design rules that make both work from one codebase:
+- The local install is simply the platform with exactly one tenant; the superadmin screens are the same.
+- The local superadmin account is **sealed for the vendor**: the hospital's own admins cannot see or change plan/module
+  settings, and every superadmin action on site is written to the audit log the hospital can read.
+- Module/feature locks are checked on the server from the licence (offline) or the central plan (connected), never only in the UI.
+- med-ai already has signed offline licences (Ed25519) with seats and branches; they are extended with module entitlements.
+
+---
+
 ## 4. Switches: who can turn what on/off
 
 A layered switch system so the superadmin decides what is *possible*, the hospital decides what is *used*:
