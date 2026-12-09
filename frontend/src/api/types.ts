@@ -58,12 +58,35 @@ export interface Branding {
   default_accent: string; default_theme: "light" | "dark" | "system"; disclaimer: string; login_message: string;
   /** The hospital whose branding this is (null: product defaults), and whether the installation serves several. */
   hospital_code?: string | null; multi_hospital?: boolean;
+  /** M2.10: tab icon (blank → logo), picture beside the sign-in form, hospital appearance defaults and locks. */
+  favicon_data_url?: string | null; login_image_data_url?: string | null;
+  default_density?: "comfortable" | "compact"; default_radius?: "sharp" | "default" | "round";
+  default_font_scale?: "sm" | "md" | "lg"; default_font_family?: "inter" | "system";
+  locked_appearance?: LockableAppearance[];
+  /** "MED-AI" when the hospital's package has no white-label. */
+  powered_by?: string | null;
+}
+
+export type LockableAppearance = "theme" | "accent" | "density" | "radius" | "font_family";
+
+export interface CustomField {
+  key: string; label: string; type: "text" | "number" | "date" | "select" | "yes_no";
+  options: string[]; required: boolean; print: boolean; active: boolean;
+}
+export type CustomizationKey = "white_label" | "menus" | "custom_fields";
+/** The hospital's customization every signed-in screen needs (GET /api/site). */
+export interface Site {
+  labels: Record<string, string>; hidden: string[];
+  fields: { patient: CustomField[]; visit: CustomField[] };
+  customization: CustomizationKey[];
 }
 
 export interface Patient {
   id: string; mrn: string; first_name: string; last_name: string; full_name: string; date_of_birth: string | null;
   age: number | null; sex: string; phone: string | null; email: string | null; address: string | null;
   blood_group: string | null; notes: string | null; tags: string[]; status: "active" | "archived"; synthetic: boolean; merged_into_id?: string | null;
+  /** Answers to the hospital's own registration fields, by field key. */
+  extra?: Record<string, string | number | boolean>;
   created_at: string; updated_at: string;
 }
 
@@ -77,7 +100,7 @@ export interface Condition { id: string; patient_id: string; name: string; code:
 export interface Allergy { id: string; patient_id: string; substance: string; reaction: string | null; severity: string; status: string; notes: string | null; created_at: string }
 export interface Medication { id: string; patient_id: string; name: string; dose: string | null; route: string | null; frequency: string | null; indication: string | null; start_date: string | null; end_date: string | null; status: string; notes: string | null; source: string; source_document_id: string | null; encounter_id: string | null; created_at: string; prescription_id?: string | null; generic?: string | null }
 export interface Diagnosis { name: string; code?: string | null; add_to_problems?: boolean }
-export interface Encounter { id: string; patient_id: string; type: string; status: string; started_at: string; ended_at: string | null; reason: string | null; notes: string | null; vitals: Record<string, any>; clinician_id: string | null; created_at?: string; history?: string | null; examination?: string | null; assessment?: string | null; plan?: string | null; diagnoses?: Diagnosis[] }
+export interface Encounter { id: string; patient_id: string; type: string; status: string; started_at: string; ended_at: string | null; reason: string | null; notes: string | null; vitals: Record<string, any>; clinician_id: string | null; created_at?: string; history?: string | null; examination?: string | null; assessment?: string | null; plan?: string | null; diagnoses?: Diagnosis[]; extra?: Record<string, string | number | boolean> }
 
 export interface Observation {
   id: string; patient_id: string; document_id: string | null; name: string; code: string; value_num: number | null;

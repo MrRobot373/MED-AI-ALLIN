@@ -1,4 +1,5 @@
-import { Check, Monitor, Moon, RotateCcw, Sun } from "lucide-react";
+import { Check, Lock, Monitor, Moon, RotateCcw, Sun } from "lucide-react";
+import type { ReactNode } from "react";
 import { useBranding } from "@/api/hooks";
 import { useAppearance } from "@/app/appearance";
 import { Badge, Button, Card, Field, Input, Segmented, SwitchRow } from "@/components/ui";
@@ -24,20 +25,31 @@ function ThemeCard({ mode, label, icon: Icon, active, onClick }: { mode: "light"
   );
 }
 
+/** A setting the hospital decided for everyone: shown, not changeable. */
+function Lockable({ on, children }: { on: boolean; children: ReactNode }) {
+  if (!on) return <>{children}</>;
+  return (
+    <fieldset disabled className="relative space-y-1 opacity-60" title="Set by your hospital">
+      {children}
+      <p className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="size-3" /> Set by your hospital</p>
+    </fieldset>
+  );
+}
+
 export function AppearanceSection() {
-  const { appearance: a, update, reset, effectiveAccent } = useAppearance();
+  const { appearance: a, update, reset, effectiveAccent, locked } = useAppearance();
   const { data: branding } = useBranding();
   return (
     <div className="grid gap-[var(--gap)] 2xl:grid-cols-[1fr_340px]">
       <SettingsCard title="Appearance" description="Personal to your account and synced across devices. Changes apply instantly." footer={<Button size="sm" variant="ghost" onClick={reset}><RotateCcw /> Reset to organisation defaults</Button>}>
-        <Field label="Theme">
+        <Lockable on={locked.has("theme")}><Field label="Theme">
           <div className="grid grid-cols-3 gap-3">
             <ThemeCard mode="light" label="Light" icon={Sun} active={a.theme === "light"} onClick={() => update({ theme: "light" })} />
             <ThemeCard mode="dark" label="Dark" icon={Moon} active={a.theme === "dark"} onClick={() => update({ theme: "dark" })} />
             <ThemeCard mode="system" label="System" icon={Monitor} active={a.theme === "system"} onClick={() => update({ theme: "system" })} />
           </div>
-        </Field>
-        <Field label="Accent colour" hint={a.accent ? undefined : `Using the organisation default (${branding?.default_accent ?? "#246BFD"})`}>
+        </Field></Lockable>
+        <Lockable on={locked.has("accent")}><Field label="Accent colour" hint={a.accent ? undefined : `Using the organisation default (${branding?.default_accent ?? "#246BFD"})`}>
           <div className="flex flex-wrap items-center gap-2">
             {ACCENT_PRESETS.map((p) => (
               <button key={p.hex} onClick={() => update({ accent: p.hex })} title={p.name} aria-label={p.name}
@@ -52,12 +64,12 @@ export function AppearanceSection() {
             <Input value={a.accent ?? ""} onChange={(e) => /^#[0-9a-f]{6}$/i.test(e.target.value) && update({ accent: e.target.value })} placeholder={effectiveAccent} className="w-28 font-mono text-xs" />
             {a.accent && <Button size="xs" variant="ghost" onClick={() => update({ accent: null })}>Use default</Button>}
           </div>
-        </Field>
+        </Field></Lockable>
         <div className="grid gap-5 md:grid-cols-2">
-          <Field label="Density"><Segmented value={a.density} onChange={(v) => update({ density: v })} options={[{ value: "comfortable", label: "Comfortable" }, { value: "compact", label: "Compact" }]} /></Field>
-          <Field label="Corner style"><Segmented value={a.radius} onChange={(v) => update({ radius: v })} options={[{ value: "sharp", label: "Sharp" }, { value: "default", label: "Default" }, { value: "round", label: "Round" }]} /></Field>
+          <Lockable on={locked.has("density")}><Field label="Density"><Segmented value={a.density} onChange={(v) => update({ density: v })} options={[{ value: "comfortable", label: "Comfortable" }, { value: "compact", label: "Compact" }]} /></Field></Lockable>
+          <Lockable on={locked.has("radius")}><Field label="Corner style"><Segmented value={a.radius} onChange={(v) => update({ radius: v })} options={[{ value: "sharp", label: "Sharp" }, { value: "default", label: "Default" }, { value: "round", label: "Round" }]} /></Field></Lockable>
           <Field label="Text size"><Segmented value={a.font_scale} onChange={(v) => update({ font_scale: v })} options={[{ value: "sm", label: "Small" }, { value: "md", label: "Default" }, { value: "lg", label: "Large" }]} /></Field>
-          <Field label="Typeface"><Segmented value={a.font_family} onChange={(v) => update({ font_family: v })} options={[{ value: "inter", label: "Inter" }, { value: "system", label: "System" }]} /></Field>
+          <Lockable on={locked.has("font_family")}><Field label="Typeface"><Segmented value={a.font_family} onChange={(v) => update({ font_family: v })} options={[{ value: "inter", label: "Inter" }, { value: "system", label: "System" }]} /></Field></Lockable>
         </div>
         <div className="space-y-3 border-t pt-4">
           <SwitchRow label="High contrast" description="Stronger borders and darker secondary text." checked={a.contrast === "high"} onCheckedChange={(v) => update({ contrast: v ? "high" : "normal" })} />

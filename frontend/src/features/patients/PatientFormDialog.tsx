@@ -3,7 +3,9 @@ import { AlertTriangle, UserPlus, UserRoundPen } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
+import { useSite } from "@/api/hooks";
 import type { Patient } from "@/api/types";
+import { CustomFieldInputs, type Answers } from "@/components/clinical/CustomFields";
 import { Button, Dialog, DialogContent, Field, Input, Select, Textarea } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { fmtDate } from "@/lib/utils";
@@ -14,6 +16,9 @@ const EMPTY = { mrn: "", first_name: "", last_name: "", date_of_birth: "", sex: 
 
 export function PatientFormDialog({ open, onOpenChange, patient }: { open: boolean; onOpenChange: (o: boolean) => void; patient?: Patient }) {
   const [form, setForm] = useState(EMPTY);
+  const [extra, setExtra] = useState<Answers>({});
+  const { data: site } = useSite();
+  const ownFields = site?.fields.patient ?? [];
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [matches, setMatches] = useState<Match[]>([]);
@@ -24,6 +29,7 @@ export function PatientFormDialog({ open, onOpenChange, patient }: { open: boole
   useEffect(() => {
     if (open) {
       setError(null);
+      setExtra(patient?.extra ?? {});
       setForm(patient ? {
         mrn: patient.mrn, first_name: patient.first_name, last_name: patient.last_name, date_of_birth: patient.date_of_birth ?? "",
         sex: patient.sex, phone: patient.phone ?? "", email: patient.email ?? "", address: patient.address ?? "",
@@ -55,6 +61,8 @@ export function PatientFormDialog({ open, onOpenChange, patient }: { open: boole
       date_of_birth: form.date_of_birth || null,
       tags: form.tags.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean),
       ...Object.fromEntries(["phone", "email", "address", "blood_group", "notes"].map((k) => [k, (form as any)[k] || null])),
+      // The hospital's own fields; sent only when it has some, so their checks apply to this form.
+      ...(ownFields.length ? { extra } : {}),
     };
     try {
       const saved = await api<Patient>(patient ? `/api/patients/${patient.id}` : "/api/patients", { method: patient ? "PATCH" : "POST", body });
@@ -105,6 +113,7 @@ export function PatientFormDialog({ open, onOpenChange, patient }: { open: boole
           <Field label="Phone" htmlFor="ph"><Input id="ph" value={form.phone} onChange={set("phone")} /></Field>
           <Field label="Email" htmlFor="em"><Input id="em" type="email" value={form.email} onChange={set("email")} /></Field>
           <Field label="Address" htmlFor="ad" className="sm:col-span-2"><Input id="ad" value={form.address} onChange={set("address")} /></Field>
+          <CustomFieldInputs fields={ownFields} values={extra} onChange={setExtra} />
           <Field label="Tags" htmlFor="tg" hint="Comma-separated, e.g. diabetes, high-risk" className="sm:col-span-2"><Input id="tg" value={form.tags} onChange={set("tags")} /></Field>
           <Field label="Notes" htmlFor="nt" className="sm:col-span-2"><Textarea id="nt" value={form.notes} onChange={set("notes")} rows={3} /></Field>
         </form>

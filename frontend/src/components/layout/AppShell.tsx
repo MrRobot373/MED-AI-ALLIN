@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Inbox, Menu, MessageSquarePlus, Moon, Plus, Search, Sun, Upload, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { useBranding, useInbox, useMe, useSavePreferences } from "@/api/hooks";
+import { useBranding, useInbox, useMe, useSavePreferences, useSite } from "@/api/hooks";
 import { ForcePasswordChange, MfaEnrolmentRequired } from "@/features/auth/SecurityGate";
 import { useAppearance } from "@/app/appearance";
 import { Button, Select, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Kbd, SheetContent, Spinner, Tooltip } from "@/components/ui";
@@ -48,11 +48,12 @@ function TopBar() {
   const palette = usePalette();
   const { resolvedTheme, update } = useAppearance();
   const { data: me } = useMe();
+  const { data: site } = useSite(!!me);
   const clinical = canSeeClinical(me?.role);
   const { data: inbox } = useInbox(clinical);
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const primary = visibleFor(PRIMARY_NAV, me);
+  const primary = visibleFor(PRIMARY_NAV, me, site);
   const urgent = inbox?.filter((i) => i.priority !== "low").length ?? 0;
   const qc = useQueryClient();
   const savePrefs = useSavePreferences();
@@ -71,7 +72,7 @@ function TopBar() {
               {NAV.map((g) => (
                 <div key={g.group}>
                   <div className="text-label mb-1 px-2">{g.group}</div>
-                  {visibleFor(g.items, me).map((i) => (
+                  {visibleFor(g.items, me, site).map((i) => (
                     <NavLink key={i.to} to={i.to} end={i.to === "/"} onClick={() => setMobileOpen(false)} className={({ isActive }) => cn("flex items-center gap-2.5 rounded-full px-3 py-2 text-sm font-medium", isActive ? "bg-strong text-strong-foreground" : "hover:bg-muted")}>
                       <i.icon className="size-4" /> {i.label}
                     </NavLink>
@@ -144,10 +145,11 @@ function TopBar() {
 
 function Rail() {
   const { data: me } = useMe();
+  const { data: site } = useSite(!!me);
   return (
     <aside className="no-print sticky top-[88px] hidden h-fit shrink-0 md:block">
       <div className="glass flex flex-col items-center gap-1.5 rounded-full border border-white/70 p-1.5 shadow-card dark:border-white/[0.06]">
-        {visibleFor(RAIL_NAV, me).map((item) => (
+        {visibleFor(RAIL_NAV, me, site).map((item) => (
           <Tooltip key={item.to} content={item.label} side="right">
             {/* span wrapper: Radix Slot would stringify NavLink's function className */}
             <span className="block">

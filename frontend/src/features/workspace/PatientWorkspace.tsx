@@ -6,7 +6,8 @@ import {
 import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import { useMe, useOverview, usePatient, useToday } from "@/api/hooks";
+import { useMe, useOverview, usePatient, useSite, useToday } from "@/api/hooks";
+import { answerText } from "@/components/clinical/CustomFields";
 import { FrontDeskPatient } from "@/features/frontdesk/FrontDeskPatient";
 import { hasModule, TOOL_MODULES, type ModuleKey } from "@/lib/modules";
 import { can, canChart, isFrontDesk } from "@/lib/roles";
@@ -38,6 +39,7 @@ const TABS: { to: string; label: string; icon: typeof Activity; end?: boolean; m
 export default function PatientWorkspace() {
   const { patientId = "" } = useParams();
   const { data: me } = useMe();
+  const { data: site } = useSite();
   const frontDesk = isFrontDesk(me?.role);
   const { data: patient, isLoading, error } = usePatient(patientId);
   const { data: overview } = useOverview(patientId, !!me && !frontDesk);
@@ -88,6 +90,7 @@ export default function PatientWorkspace() {
               <span>{patient.age ?? "—"} y · {sexLabel(patient.sex)}</span>
               <span>DOB {fmtDate(patient.date_of_birth)}</span>
               {patient.blood_group && <span>Blood {patient.blood_group}</span>}
+              {(site?.fields.patient ?? []).filter((f) => patient.extra?.[f.key] !== undefined).map((f) => <span key={f.key}>{f.label} {answerText(f, patient.extra?.[f.key])}</span>)}
             </div>
           </div>
         </div>

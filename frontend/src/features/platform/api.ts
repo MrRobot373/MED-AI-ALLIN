@@ -11,6 +11,8 @@ export interface ModuleInfo { key: string; label: string; description: string; p
 export interface Package {
   id: string; code: string; name: string; description: string | null; modules: string[];
   limits: Record<string, number>; is_active: boolean; hospitals: number;
+  /** What hospitals on this package may customize (white_label, menus, custom_fields). */
+  customization: string[];
 }
 export interface LimitStatus { key: string; used: number; limit: number; near: boolean; over: boolean }
 export interface Usage {
@@ -57,7 +59,7 @@ export const usePlatformMe = () =>
     retry: (n, e) => !(e instanceof ApiError && e.status === 401) && n < 2,
   });
 export const useModules = () =>
-  useQuery({ queryKey: pk.modules, queryFn: () => api<{ modules: ModuleInfo[]; limits: string[]; always_on: string[] }>("/api/platform/modules"), staleTime: 3600_000 });
+  useQuery({ queryKey: pk.modules, queryFn: () => api<{ modules: ModuleInfo[]; limits: string[]; always_on: string[]; customization: { key: string; label: string }[] }>("/api/platform/modules"), staleTime: 3600_000 });
 export const usePackages = () => useQuery({ queryKey: pk.packages, queryFn: () => api<Package[]>("/api/platform/packages") });
 
 export const KIND_LABEL: Record<string, string> = {

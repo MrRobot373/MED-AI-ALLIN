@@ -3,7 +3,7 @@ import { Command } from "cmdk";
 import { FilePlus2, MessageSquarePlus, Monitor, Moon, Palette, Search, Settings2, Sun, UserPlus, Users } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { useMe } from "@/api/hooks";
+import { useMe, useSite } from "@/api/hooks";
 import type { PatientListItem } from "@/api/types";
 import { useAppearance } from "@/app/appearance";
 import { Avatar, Kbd } from "@/components/ui";
@@ -25,6 +25,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
   const { data: me } = useMe();
+  const { data: site } = useSite(!!me);
   const { update } = useAppearance();
   const [debounced, setDebounced] = useState("");
 
@@ -104,7 +105,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
             <Command.Item value="theme system" onSelect={() => run(() => update({ theme: "system" }))} className={item}><Monitor /> Use system theme</Command.Item>
           </Command.Group>
           <Command.Group heading="Go to" className={group}>
-            {visibleFor(NAV.flatMap((g) => g.items), me)
+            {visibleFor(NAV.flatMap((g) => g.items), me, site)
               .map((i) => (
                 <Command.Item key={i.to} value={`go ${i.label}`} onSelect={() => go(i.to)} className={item}>
                   <i.icon /> {i.label}

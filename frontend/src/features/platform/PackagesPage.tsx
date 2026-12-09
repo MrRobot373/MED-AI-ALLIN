@@ -36,6 +36,7 @@ export default function PackagesPage() {
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {p.modules.map((m) => <Badge key={m} tone={labels[m]?.planned ? "outline" : "primary"}>{labels[m]?.label ?? m}</Badge>)}
                 </div>
+                {(p.customization ?? []).length > 0 && <div className="mt-2 text-[0.72rem] text-muted-foreground">Customize: {(catalogue?.customization ?? []).filter((c) => p.customization.includes(c.key)).map((c) => c.key === "white_label" ? "white-label" : c.key === "menus" ? "menus" : "own fields").join(", ")}</div>}
                 <dl className="mt-4 grid grid-cols-3 gap-x-3 gap-y-2 border-t pt-3 text-xs">
                   {(catalogue?.limits ?? Object.keys(LIMIT_LABEL)).map((k) => (
                     <div key={k} className="min-w-0"><dt className="truncate text-muted-foreground">{LIMIT_LABEL[k] ?? k}</dt><dd className="num font-medium">{p.limits[k] ?? "No limit"}</dd></div>
@@ -46,25 +47,25 @@ export default function PackagesPage() {
             ))}
           </div>
         )}
-      <PackageDialog pkg={editing} modules={catalogue?.modules ?? []} alwaysOn={catalogue?.always_on ?? []} limitKeys={catalogue?.limits ?? Object.keys(LIMIT_LABEL)} onClose={() => setEditing(null)} />
+      <PackageDialog pkg={editing} modules={catalogue?.modules ?? []} alwaysOn={catalogue?.always_on ?? []} customization={catalogue?.customization ?? []} limitKeys={catalogue?.limits ?? Object.keys(LIMIT_LABEL)} onClose={() => setEditing(null)} />
     </div>
   );
 }
 
-function PackageDialog({ pkg, modules, alwaysOn, limitKeys, onClose }: { pkg: Package | "new" | null; modules: ModuleInfo[]; alwaysOn: string[]; limitKeys: string[]; onClose: () => void }) {
+function PackageDialog({ pkg, modules, alwaysOn, customization, limitKeys, onClose }: { pkg: Package | "new" | null; modules: ModuleInfo[]; alwaysOn: string[]; customization: { key: string; label: string }[]; limitKeys: string[]; onClose: () => void }) {
   const qc = useQueryClient();
   const isNew = pkg === "new";
-  const [f, setF] = useState({ code: "", name: "", description: "", modules: [] as string[], limits: {} as Record<string, string>, is_active: true });
+  const [f, setF] = useState({ code: "", name: "", description: "", modules: [] as string[], limits: {} as Record<string, string>, customization: [] as string[], is_active: true });
   useEffect(() => {
     if (!pkg) return;
-    if (pkg === "new") setF({ code: "", name: "", description: "", modules: [...alwaysOn], limits: {}, is_active: true });
-    else setF({ code: pkg.code, name: pkg.name, description: pkg.description ?? "", modules: [...pkg.modules], limits: Object.fromEntries(Object.entries(pkg.limits).map(([k, v]) => [k, String(v)])), is_active: pkg.is_active });
+    if (pkg === "new") setF({ code: "", name: "", description: "", modules: [...alwaysOn], limits: {}, customization: [], is_active: true });
+    else setF({ code: pkg.code, name: pkg.name, description: pkg.description ?? "", modules: [...pkg.modules], limits: Object.fromEntries(Object.entries(pkg.limits).map(([k, v]) => [k, String(v)])), customization: [...(pkg.customization ?? [])], is_active: pkg.is_active });
   }, [pkg]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = useMutation({
     mutationFn: () => {
       const limits = Object.fromEntries(Object.entries(f.limits).filter(([, v]) => v.trim() !== "").map(([k, v]) => [k, Number(v)]));
-      const body = { name: f.name.trim(), description: f.description.trim() || null, modules: f.modules, limits };
+      const body = { name: f.name.trim(), description: f.description.trim() || null, modules: f.modules, limits, customization: f.customization };
       return isNew
         ? api<Package>("/api/platform/packages", { method: "POST", body: { ...body, code: f.code.trim() } })
         : api<Package>(`/api/platform/packages/${(pkg as Package).id}`, { method: "PATCH", body: { ...body, is_active: f.is_active } });
@@ -116,6 +117,16 @@ function PackageDialog({ pkg, modules, alwaysOn, limitKeys, onClose }: { pkg: Pa
                 <Input inputMode="numeric" placeholder="No limit" value={f.limits[k] ?? ""} onChange={(e) => setF((p) => ({ ...p, limits: { ...p.limits, [k]: e.target.value } }))} />
               </Field>
             ))}
+            <div className="space-y-2 border-t pt-4" data-testid="package-customization">
+              <div className="text-label">Hospitals may customize</div>
+              {customization.map((c) => (
+                <label key={c.key} className="flex cursor-pointer items-start gap-2.5 text-sm">
+                  <Checkbox className="mt-0.5" checked={f.customization.includes(c.key)} onCheckedChange={(v) => setF((p) => ({ ...p, customization: v === true ? [...new Set([...p.customization, c.key])] : p.customization.filter((x) => x !== c.key) }))} />
+                  <span>{c.label}</span>
+                </label>
+              ))}
+              <p className="text-[0.75rem] text-muted-foreground">Logo, colours, letterhead and numbering are always the hospital's own.</p>
+            </div>
             {!isNew && (
               <label className="flex items-center justify-between gap-3 border-t pt-4 text-sm">
                 <span><span className="font-medium">Offered to new hospitals</span><span className="block text-[0.75rem] text-muted-foreground">Retiring keeps it on existing hospitals.</span></span>

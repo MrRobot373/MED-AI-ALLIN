@@ -1,5 +1,5 @@
 import { BookOpenText, Building2, Home, Inbox, MessagesSquare, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
-import type { Role, User } from "@/api/types";
+import type { Role, Site, User } from "@/api/types";
 import { hasModule, TOOL_MODULES, type ModuleKey } from "@/lib/modules";
 
 export interface NavItem {
@@ -32,8 +32,11 @@ export const RAIL_NAV: NavItem[] = [
   { to: "/settings", label: "Settings", icon: Settings, shortcut: "G S" },
 ];
 
-export const visibleFor = (items: NavItem[], me?: Pick<User, "role" | "modules"> | null) =>
-  items.filter((i) => (!i.roles || (me && i.roles.includes(me.role))) && (!i.module || hasModule(me, i.module)));
+/** Items this person sees, with the hospital's own names and without the items it hid (Settings → Customization). */
+export const visibleFor = (items: NavItem[], me?: Pick<User, "role" | "modules"> | null, site?: Pick<Site, "labels" | "hidden"> | null) =>
+  items
+    .filter((i) => (!i.roles || (me && i.roles.includes(me.role))) && (!i.module || hasModule(me, i.module)) && !site?.hidden.includes(i.to))
+    .map((i) => (site?.labels[i.to] ? { ...i, label: site.labels[i.to] } : i));
 
 export const NAV: { group: string; items: NavItem[] }[] = [
   { group: "Workspace", items: PRIMARY_NAV },

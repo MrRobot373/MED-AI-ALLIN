@@ -128,7 +128,7 @@ switching a module off at any level removes it from both API and UI; all existin
 | ☑ | M2.6 Log management | Audit page: filters by text, action, user, **department**, outcome and **date range**; **saved views** (per administrator, `preferences.audit_views`); CSV export per filter (the export is itself logged); **alerts** (repeated failed sign-ins over a threshold, exports, chart access after hours — hospital-set hours); **Integrity & settings** tab (verify, **anchor**, retention ≥ 365 days applied daily, after-hours window, threshold). “Who opened this chart” in the patient menu (administrators; `GET /api/audit/patients/{id}/access`, itself logged). Chain is **keyed** (HMAC-SHA-256 with `AUDIT_KEY` / `data/audit.key`, as in Cardiotic); older entries keep SHA-256 (`audit_logs.alg`, migration 0013). Chart opening was already logged (`patient.view`). |
 | ☑ | M2.7 Hospital admin home | `/admin` (“Administration”, rail, `G M`): tiles for people, roles, departments, branches, modules; needs attention (not signed in yet, locked, missing two-step, audit alerts); recent administrative changes; plan and limits; people by role; setup checklist. `GET /api/admin/overview`. Any administrator, including a doctor who runs a small clinic. |
 | ☑ | M2.8 Onboarding wizard | Opens by itself for an administrator while setup is neither finished nor complete (never for MED-AI support): name + logo → address and registration for paper → common departments → doctors and staff (temporary passwords shown once, through the staff import) → done. Every step can be skipped; “Setup guide” on Administration reopens it. `GET /api/admin/setup`, `POST /api/admin/setup/done`. |
-| ☐ | M2.10 Site customization (per hospital) | Make the existing med-ai customization **per hospital** and extend it — see "Customization" below. |
+| ☑ | M2.10 Site customization (per hospital) | Customization is per hospital (it lives in the hospital's own settings). Added: appearance defaults and locks, tab icon and sign-in picture, menu names and hidden items, own fields on registration and visits, numbering, and package gates (`packages.customization`, migration 0015). Items that need screens from later milestones moved there — see "Customization" below. |
 | ☑ | M2.9 Subscription view | Console sets the subscription period per hospital (`hospitals.subscription_start/end`, migration 0014); the hospital sees package, period, limits and usage (Plan & modules, Administration). **Decided: nothing happens when it ends** — no warnings, no blocking. |
 
 ### Customization: what exists and what M2.10 adds
@@ -145,15 +145,16 @@ M2.10 adds:
 
 | ☐ | Addition |
 |---|---|
-| ☐ | Hospital-wide **defaults and locks** for every personal appearance setting (e.g. force the hospital accent, allow users to change only theme and text size) |
-| ☐ | Favicon, login-page image, app icon; email/SMS/WhatsApp sender name and message templates |
-| ☐ | Rename labels and menu items (e.g. "Patients" → "Registrations", "OPD"), hide menu items the hospital doesn't use |
-| ☐ | Custom fields on patient registration (e.g. ABHA ID, insurance no.) and on the visit form |
-| ☐ | Number formats: MRN/UHID prefix and sequence, prescription, letter, token and order numbers |
-| ☐ | Letterheads per department/branch; print layouts for imaging and ECG reports, token slips, order slips, patient ID card |
-| ☐ | Waiting-room display branding |
-| ☐ | Hosted mode: hospital subdomain (e.g. `cityhospital.med-ai…`) and optional custom domain |
-| ☐ | Superadmin can lock what a package may customize (e.g. white-label only in higher packages) |
+| ☑ | Hospital-wide **defaults and locks** for personal appearance: Settings → Branding sets default theme, accent, density, corners, text size, typeface, and which of theme / accent / density / corners / typeface everyone shares. **Text size, high contrast and reduced motion are never locked** (accessibility). The server ignores a locked preference. |
+| ☑ | Browser-tab / home-screen icon (blank → logo) and a sign-in picture (Settings → Branding). |
+| ☐ | Email/SMS/WhatsApp sender name and message templates — **moved to M3** (there is no messaging yet; it arrives with tokens and reminders). |
+| ☑ | Menu names and hidden menu items (Settings → Customization). Home, Administration, Audit log and Settings can be renamed, never hidden. Hiding removes the menu item only; roles and modules still decide access. |
+| ☑ | Own fields on registration (e.g. ABHA ID, insurance no.) and on the visit: text, number, date, choice, yes/no; required (registration: on the form; visit: to complete it); printed on the prescription if chosen; switched off fields keep their answers. Imports and partner APIs that send no answers are not checked. |
+| ☑ | Numbering: MRN prefix (blank → organisation initials), separator, digits, with a preview of the next number; a prefix before every letter number. Token and order numbers come with M3/M4. |
+| ☐ | Letterheads per department; print layouts for imaging and ECG reports, token slips, order slips, patient ID card — **moved to** M3 (token slip, ID card), M4 (order slips, department letterhead), M6 (imaging report), M8 (ECG report). Per-branch letterhead details already exist. |
+| ☐ | Waiting-room display branding — **moved to M3** (the display arrives with tokens). |
+| ☐ | Hosted mode: hospital subdomain and optional custom domain — **moved to D** (deployment). |
+| ☑ | The package decides what a hospital may customize (`white_label`, `menus`, `custom_fields`; console → Packages). Without white-label the product name stays MED-AI and the sign-in page and printed footer say "Powered by MED-AI". Logo, colours, letterhead and numbering are always the hospital's own. A hospital without a package may customize everything. |
 
 ### What hospital admins must NOT be able to customize
 

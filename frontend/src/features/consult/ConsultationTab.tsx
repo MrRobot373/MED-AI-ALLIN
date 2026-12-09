@@ -4,7 +4,8 @@ import { CheckCircle2, ClipboardPen, FlaskConical, ListPlus, Microscope, Play, P
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
-import { qk, useConsultation, useMe, useSubList, useToday } from "@/api/hooks";
+import { qk, useConsultation, useMe, useSite, useSubList, useToday } from "@/api/hooks";
+import { CustomFieldInputs, type Answers } from "@/components/clinical/CustomFields";
 import type { CopilotRun, Diagnosis, DiagnosisCheckOutput, Encounter, Prescription } from "@/api/types";
 import { Badge, Button, Card, CardHeader, EmptyState, Field, Input, Skeleton, Spinner, Textarea, Tooltip } from "@/components/ui";
 import { useWorkspace } from "@/features/workspace/context";
@@ -168,9 +169,12 @@ function NotesCard({ enc, editable }: { enc: Encounter; editable: boolean }) {
   const [vitals, setVitals] = useState<Record<string, any>>(enc.vitals ?? {});
   const [dx, setDx] = useState<Diagnosis[]>(enc.diagnoses ?? []);
   const [dxText, setDxText] = useState("");
+  const [extra, setExtra] = useState<Answers>(enc.extra ?? {});
+  const { data: site } = useSite();
+  const visitFields = site?.fields.visit ?? [];
   const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
   const first = useRef(true);
-  const body = useMemo(() => ({ ...f, vitals, diagnoses: dx }), [f, vitals, dx]);
+  const body = useMemo(() => ({ ...f, vitals, diagnoses: dx, ...(visitFields.length ? { extra } : {}) }), [f, vitals, dx, extra, visitFields.length]);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     if (!editable) return;
@@ -231,6 +235,11 @@ function NotesCard({ enc, editable }: { enc: Encounter; editable: boolean }) {
         </Field>
         <Field label="Assessment"><Textarea rows={2} value={f.assessment} disabled={!editable} onChange={set("assessment")} placeholder="Your reasoning" /></Field>
         <Field label="Plan"><Textarea rows={2} value={f.plan} disabled={!editable} onChange={set("plan")} placeholder="Treatment, tests, follow-up" /></Field>
+        {visitFields.length > 0 && (
+          <fieldset disabled={!editable} className="grid gap-3 border-t pt-3.5 sm:grid-cols-2" data-testid="visit-fields">
+            <CustomFieldInputs fields={visitFields} values={extra} onChange={setExtra} idPrefix="vf" />
+          </fieldset>
+        )}
       </div>
     </Card>
   );

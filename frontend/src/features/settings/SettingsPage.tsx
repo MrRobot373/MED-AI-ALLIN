@@ -1,4 +1,4 @@
-import { Activity, Blocks, Binary, Building2, BadgeCheck, ClipboardCheck, DatabaseBackup, Plug, GitBranch, Printer, Cpu, Database, Lock, Palette, SlidersHorizontal, ShieldCheck, UserRound, Users, Workflow, type LucideIcon } from "lucide-react";
+import { Activity, Blocks, Binary, Building2, BadgeCheck, ClipboardCheck, DatabaseBackup, Plug, GitBranch, Printer, Cpu, Database, Lock, Palette, SlidersHorizontal, ShieldCheck, SwatchBook, UserRound, Users, Workflow, type LucideIcon } from "lucide-react";
 import { Navigate, NavLink, useParams } from "react-router";
 import { useBranding, useMe } from "@/api/hooks";
 import { PageHeader } from "@/components/ui";
@@ -10,6 +10,7 @@ import { ModelsSection } from "./sections/ModelsSection";
 import { BrandingSection, SecuritySection, SystemSection, UsersSection } from "./sections/OrgSections";
 import { BranchesSection, PrintSection } from "./sections/PrintSections";
 import { ClinicalContentSection } from "./sections/ClinicalContentSection";
+import { CustomizationSection } from "./sections/CustomizationSection";
 import { DepartmentsSection } from "./sections/DepartmentsSection";
 import { RolesSection } from "./sections/RolesSection";
 import { IntegrationsSection } from "./sections/IntegrationsSection";
@@ -34,6 +35,7 @@ const GROUPS: { group: string; items: Item[] }[] = [
     { id: "clinical", label: "Clinical content", icon: ClipboardCheck, clinical: true, render: () => <ClinicalContentSection />, description: "Review, sign-off and measured quality of the medical content." },
     { id: "plan", label: "Plan & modules", icon: Blocks, admin: true, render: () => <PlanSection />, description: "Your MED-AI plan, its usage, and which modules are switched on." },
     { id: "branding", label: "Branding", icon: Building2, admin: true, render: () => <BrandingSection />, description: "Name, logo, colours and disclaimer." },
+    { id: "customization", label: "Customization", icon: SwatchBook, admin: true, render: () => <CustomizationSection />, description: "Menu names, your own fields on registration and visits, and numbering." },
     { id: "print", label: "Letterhead & print", icon: Printer, admin: true, render: () => <PrintSection />, description: "How prescriptions and letters look on paper." },
     { id: "branches", label: "Branches", icon: GitBranch, admin: true, render: () => <BranchesSection />, description: "Sites, their contact details and who works where." },
     { id: "departments", label: "Departments", icon: Workflow, admin: true, render: () => <DepartmentsSection />, description: "OPD, radiology, lab and other desks: who works there, where orders go, and modules they use." },

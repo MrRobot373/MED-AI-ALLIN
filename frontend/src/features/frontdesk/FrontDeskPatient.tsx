@@ -1,7 +1,8 @@
 import { ChevronLeft, FileText, Pencil } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { usePatientDocuments } from "@/api/hooks";
+import { usePatientDocuments, useSite } from "@/api/hooks";
+import { CustomFieldValues } from "@/components/clinical/CustomFields";
 import type { Patient } from "@/api/types";
 import { DocStatusBadge } from "@/components/clinical/badges";
 import { Avatar, Button, Card, CardHeader, EmptyState, KeyValue, Skeleton } from "@/components/ui";
@@ -11,6 +12,7 @@ import { ReportUpload } from "./ReportUpload";
 
 /** The front desk sees registration details and paperwork only — never clinical content. */
 export function FrontDeskPatient({ patient }: { patient: Patient }) {
+  const { data: site } = useSite();
   const { data: docs, isLoading } = usePatientDocuments(patient.id);
   const [edit, setEdit] = useState(false);
   return (
@@ -33,6 +35,7 @@ export function FrontDeskPatient({ patient }: { patient: Patient }) {
             <KeyValue label="Email" value={patient.email ?? "—"} />
             <KeyValue label="Address" value={patient.address ?? "—"} />
             <KeyValue label="Blood group" value={patient.blood_group ?? "—"} />
+            <CustomFieldValues fields={site?.fields.patient ?? []} values={patient.extra} />
           </div>
         </Card>
         <div className="min-w-0 space-y-[var(--gap)]">

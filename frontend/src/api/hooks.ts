@@ -3,7 +3,7 @@ import { api } from "@/lib/api";
 import type {
   AIRun, BriefOutput, ClinicalScore, Branding, ChunkItem, Consultation, Conversation, ConversationDetail, CopilotRun, DocumentItem, Domain, Health,
   InboxItem, Observation, Order, Patient, PatientListItem, PatientOverview, Preferences, Prescription, PrevisitFacts, TimelineEvent, TodayList,
-  TrendSeries, User,
+  Site, TrendSeries, User,
 } from "./types";
 
 export const qk = {
@@ -23,6 +23,7 @@ export const qk = {
   runs: (params: object) => ["runs", params] as const,
   knowledge: (params: object) => ["knowledge", params] as const,
   settings: ["settings"] as const,
+  site: ["site"] as const,
   today: ["today"] as const,
   consultation: (id: string) => ["consultation", id] as const,
 };
@@ -43,6 +44,9 @@ export const useBranding = () =>
     queryFn: () => api<Branding>("/api/branding", { query: { hospital: preferredHospital() || undefined } }),
     staleTime: 5 * 60_000,
   });
+/** Menu words, hidden menu items and the hospital's own fields (M2.10). */
+export const useSite = (enabled = true) =>
+  useQuery({ queryKey: qk.site, queryFn: () => api<Site>("/api/site"), staleTime: 5 * 60_000, enabled: enabled && !inConsole() });
 export const useHealth = () => useQuery({ queryKey: qk.health, queryFn: () => api<Health>("/api/system/health"), refetchInterval: 60_000, staleTime: 20_000 });
 export const useDashboard = () => useQuery({ queryKey: qk.dashboard, queryFn: () => api<any>("/api/dashboard"), refetchInterval: 60_000 });
 export const useInbox = (enabled = true) => useQuery({ queryKey: qk.inbox, enabled, queryFn: () => api<InboxItem[]>("/api/inbox"), refetchInterval: 45_000 });

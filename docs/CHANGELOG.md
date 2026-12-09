@@ -1,5 +1,14 @@
 # Changelog
 
+## M2.10 — Site customization per hospital (2026-12-09)
+
+- **Settings → Customization:** your own names for menu items (e.g. “Registrations”), hide items you don't use,
+  your own fields on registration and the visit (ABHA ID, insurance number…), and how patient and letter numbers look.
+- **Branding:** browser-tab icon, sign-in picture, appearance defaults for everyone, and which appearance settings
+  everyone shares. Text size, high contrast and reduced motion always stay each person's choice.
+- **Console → Packages:** what hospitals on a package may customize (white-label, menus, own fields). Without
+  white-label, the sign-in page and printed prescriptions say “Powered by MED-AI”.
+
 ## M2.7–M2.9 — Administration home, setup guide, subscription (2026-12-09)
 
 - **Administration** (left rail): people, roles, departments, branches and modules at a glance; what needs

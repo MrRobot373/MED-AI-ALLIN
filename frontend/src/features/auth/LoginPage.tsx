@@ -6,6 +6,7 @@ import { HOSPITAL_KEY, preferredHospital, qk, useBranding } from "@/api/hooks";
 import type { MfaChallenge, User } from "@/api/types";
 import { Button, Field, Input } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 const FEATURES = [
   { icon: ShieldCheck, title: "Private by design", text: "Runs on your own infrastructure. Patient data never leaves it without your say." },
@@ -66,10 +67,11 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center p-4 md:p-8">
       <div className="glass grid w-full max-w-5xl overflow-hidden rounded-[28px] border border-white/70 shadow-float dark:border-white/[0.06] lg:grid-cols-[1.05fr_1fr]">
       <div className="relative hidden overflow-hidden bg-strong lg:flex lg:flex-col">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,hsl(var(--primary)/0.55),transparent_60%),radial-gradient(ellipse_at_bottom_left,rgba(0,0,0,0.35),transparent_60%)]" />
-        <svg className="absolute -right-24 top-0 h-full w-[140%] opacity-25" viewBox="0 0 600 600" fill="none" aria-hidden>
+        {b?.login_image_data_url && <img src={b.login_image_data_url} alt="" className="absolute inset-0 size-full object-cover" data-testid="login-image" />}
+        <div className={cn("absolute inset-0", b?.login_image_data_url ? "bg-gradient-to-t from-black/75 via-black/40 to-black/30" : "bg-[radial-gradient(ellipse_at_top_right,hsl(var(--primary)/0.55),transparent_60%),radial-gradient(ellipse_at_bottom_left,rgba(0,0,0,0.35),transparent_60%)]")} />
+        {!b?.login_image_data_url && <svg className="absolute -right-24 top-0 h-full w-[140%] opacity-25" viewBox="0 0 600 600" fill="none" aria-hidden>
           {Array.from({ length: 22 }).map((_, i) => { const y = 20 + i * 26; const a = Math.sin(i / 2.2) * 120; return <g key={i}><line x1={300 - a} y1={y} x2={300 + a} y2={y} stroke="white" strokeOpacity="0.5" /><circle cx={300 - a} cy={y} r="4" fill="white" /><circle cx={300 + a} cy={y} r="4" fill="white" fillOpacity="0.6" /></g>; })}
-        </svg>
+        </svg>}
         <div className="relative flex flex-1 flex-col justify-between p-10 text-white">
           <div className="flex items-center gap-3">
             <img src={b?.logo_data_url || "/brand-mark.svg"} alt="" className="size-10 rounded-xl bg-white object-contain p-1 shadow-lg" />
@@ -142,7 +144,7 @@ export default function LoginPage() {
               {challenge ? "Verify" : "Continue"} <ArrowRight />
             </Button>
           </form>
-
+          {b?.powered_by && <p className="mt-8 text-center text-xs text-muted-foreground" data-testid="powered-by">Powered by {b.powered_by}</p>}
         </div>
       </div>
       </div>

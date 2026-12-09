@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useBranding, useMe, useSavePreferences } from "@/api/hooks";
-import type { Preferences } from "@/api/types";
+import type { LockableAppearance, Preferences } from "@/api/types";
 import { accentVars } from "@/lib/color";
 
 export type Appearance = Required<Pick<Preferences, "theme" | "density" | "radius" | "font_scale" | "font_family" | "contrast" | "reduce_motion" | "sidebar_collapsed">> & { accent: string | null };
@@ -17,6 +17,8 @@ interface Ctx {
   effectiveAccent: string;
   update: (patch: Partial<Appearance>) => void;
   reset: () => void;
+  /** Settings the hospital decided for everyone (Settings → Branding). */
+  locked: ReadonlySet<LockableAppearance>;
 }
 
 const AppearanceContext = createContext<Ctx | null>(null);
@@ -59,10 +61,22 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     }
   }, [me]);
 
-  const appearance: Appearance = useMemo(
-    () => ({ ...DEFAULTS, theme: branding?.default_theme ?? DEFAULTS.theme, ...local }),
-    [branding?.default_theme, local],
-  );
+  const locked = useMemo(() => new Set<LockableAppearance>(branding?.locked_appearance ?? []), [branding?.locked_appearance]);
+  const appearance: Appearance = useMemo(() => {
+    const hospital: Appearance = {
+      ...DEFAULTS,
+      theme: branding?.default_theme ?? DEFAULTS.theme,
+      density: branding?.default_density ?? DEFAULTS.density,
+      radius: branding?.default_radius ?? DEFAULTS.radius,
+      font_scale: branding?.default_font_scale ?? DEFAULTS.font_scale,
+      font_family: branding?.default_font_family ?? DEFAULTS.font_family,
+    };
+    // A blank (null) personal choice means "the hospital's default".
+    const own = Object.fromEntries(Object.entries(local).filter(([, v]) => v !== null && v !== undefined));
+    const mine = { ...hospital, ...own } as Appearance;
+    for (const k of locked) (mine as Record<string, unknown>)[k] = (hospital as Record<string, unknown>)[k];
+    return mine;
+  }, [branding, local, locked]);
   const resolvedTheme = appearance.theme === "system" ? (systemDark ? "dark" : "light") : appearance.theme;
   const effectiveAccent = appearance.accent || branding?.default_accent || "#246BFD";
 
@@ -81,12 +95,22 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (branding?.product_name) document.title = branding.product_name;
-    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (icon && branding?.logo_data_url) icon.href = branding.logo_data_url;
-  }, [branding?.product_name, branding?.logo_data_url]);
+    const href = branding?.favicon_data_url || branding?.logo_data_url;
+    if (href) {
+      document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.setAttribute("href", href);
+      let touch = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+      if (!touch) {
+        touch = Object.assign(document.createElement("link"), { rel: "apple-touch-icon" });
+        document.head.appendChild(touch);
+      }
+      touch.href = href;
+    }
+  }, [branding?.product_name, branding?.logo_data_url, branding?.favicon_data_url]);
 
   const update = useCallback(
     (patch: Partial<Appearance>) => {
+      patch = Object.fromEntries(Object.entries(patch).filter(([k]) => !locked.has(k as LockableAppearance)));
+      if (!Object.keys(patch).length) return;
       setLocal((cur) => {
         const next = { ...cur, ...patch };
         try {
@@ -101,7 +125,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
         saveTimer.current = window.setTimeout(() => save.mutate(patch), 400);
       }
     },
-    [me, save],
+    [me, save, locked],
   );
 
   const reset = useCallback(() => {
@@ -111,10 +135,11 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
-    if (me) save.mutate({ ...DEFAULTS, theme: branding?.default_theme ?? "light", accent: null });
-  }, [me, save, branding?.default_theme]);
+    // Back to the hospital's defaults: the person's own choices are cleared.
+    if (me) save.mutate({ theme: null, accent: null, density: null, radius: null, font_scale: null, font_family: null, contrast: "normal", reduce_motion: false } as unknown as Preferences);
+  }, [me, save]);
 
-  return <AppearanceContext.Provider value={{ appearance, resolvedTheme, effectiveAccent, update, reset }}>{children}</AppearanceContext.Provider>;
+  return <AppearanceContext.Provider value={{ appearance, resolvedTheme, effectiveAccent, update, reset, locked }}>{children}</AppearanceContext.Provider>;
 }
 
 export function useAppearance() {

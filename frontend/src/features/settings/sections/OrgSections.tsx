@@ -12,25 +12,45 @@ import { ComponentRow, STATUS_TONE } from "@/components/layout/StatusIndicator";
 import { ACCENT_PRESETS } from "@/lib/color";
 import { api, ApiError } from "@/lib/api";
 import { cn, fmtDateTime, fmtRelative } from "@/lib/utils";
-import { useSection } from "../useSection";
+import { useSection, useSettingsView } from "../useSection";
 import { StaffImportDialog } from "./StaffImportDialog";
 import { WorksForDialog } from "./WorksForDialog";
 import { BASE_ROLES, rolesKey, type RoleRow } from "./RolesSection";
 import { NumberField, SaveBar, SettingsCard } from "../parts";
 
-export async function resizeLogo(file: File): Promise<string> {
+export async function resizeLogo(file: File, size = 128, type: "image/png" | "image/jpeg" = "image/png"): Promise<string> {
   const img = await createImageBitmap(file);
-  const size = 128;
   const scale = Math.min(size / img.width, size / img.height, 1);
   const canvas = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * scale), height: Math.round(img.height * scale) });
   canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/png");
+  return canvas.toDataURL(type, 0.85);
+}
+
+const LOCKABLE: { key: string; label: string }[] = [
+  { key: "theme", label: "Theme" }, { key: "accent", label: "Accent colour" }, { key: "density", label: "Density" },
+  { key: "radius", label: "Corner style" }, { key: "font_family", label: "Typeface" },
+];
+
+function ImagePick({ label, hint, value, onChange, size, type, wide }: { label: string; hint: string; value: string | null; onChange: (v: string | null) => void; size: number; type?: "image/png" | "image/jpeg"; wide?: boolean }) {
+  return (
+    <Field label={label} hint={hint}>
+      <div className="flex items-center gap-3">
+        {value ? <img src={value} alt="" className={cn("rounded-lg border bg-card object-cover", wide ? "h-14 w-24" : "size-10 object-contain p-0.5")} /> : <div className={cn("rounded-lg border border-dashed", wide ? "h-14 w-24" : "size-10")} />}
+        <Button size="sm" variant="secondary" asChild><label className="cursor-pointer"><ImagePlus /> Upload<input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) onChange(await resizeLogo(f, size, type)); }} /></label></Button>
+        {value && <Button size="sm" variant="ghost" onClick={() => onChange(null)}><Trash2 /> Remove</Button>}
+      </div>
+    </Field>
+  );
 }
 
 export function BrandingSection() {
   const s = useSection("branding");
+  const { data: view } = useSettingsView();
   if (!s.server) return null;
   const d = s.draft;
+  const white = (view?.customization?.allowed ?? []).includes("white_label");
+  const locked: string[] = d.locked_appearance ?? [];
+  const toggleLock = (k: string) => s.set({ locked_appearance: locked.includes(k) ? locked.filter((x) => x !== k) : [...locked, k] });
   return (
     <SettingsCard title={<span className="flex items-center gap-2"><Palette className="size-4 text-primary" /> Organisation &amp; branding</span>} description="White-label the product for your organisation. Applies to every user and the sign-in page." footer={<SaveBar dirty={s.dirty} saving={s.saving} onSave={s.save} onReset={s.reset} />}>
       <div className="flex items-center gap-4">
@@ -40,13 +60,13 @@ export function BrandingSection() {
             <Button size="sm" variant="secondary" asChild><label className="cursor-pointer"><ImagePlus /> Upload logo<input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) s.set({ logo_data_url: await resizeLogo(f) }); }} /></label></Button>
             {d.logo_data_url && <Button size="sm" variant="ghost" onClick={() => s.set({ logo_data_url: null })}><Trash2 /> Remove</Button>}
           </div>
-          <p className="text-xs text-muted-foreground">Square image recommended. Resized to 128 px and used as the favicon too.</p>
+          <p className="text-xs text-muted-foreground">Square image recommended. Resized to 128 px; also the browser-tab icon unless you upload one below.</p>
         </div>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        <Field label="Product name"><Input value={d.product_name} onChange={(e) => s.set({ product_name: e.target.value })} /></Field>
+        <Field label="Product name" hint={white ? undefined : "Your package shows MED-AI. Ask MED-AI for white-label to use your own."}><Input value={d.product_name} disabled={!white} onChange={(e) => s.set({ product_name: e.target.value })} /></Field>
         <Field label="Organisation"><Input value={d.organization} onChange={(e) => s.set({ organization: e.target.value })} /></Field>
-        <Field label="Tagline" className="md:col-span-2" hint="Shown on the sign-in page"><Input value={d.tagline} onChange={(e) => s.set({ tagline: e.target.value })} /></Field>
+        <Field label="Tagline" className="md:col-span-2" hint="Shown on the sign-in page"><Input value={d.tagline} disabled={!white} onChange={(e) => s.set({ tagline: e.target.value })} /></Field>
         <Field label="Sign-in message" className="md:col-span-2"><Input value={d.login_message} onChange={(e) => s.set({ login_message: e.target.value })} /></Field>
         <Field label="Clinical disclaimer" className="md:col-span-2" hint="Shown persistently in the app footer"><Textarea rows={2} value={d.disclaimer} onChange={(e) => s.set({ disclaimer: e.target.value })} /></Field>
       </div>
@@ -58,6 +78,21 @@ export function BrandingSection() {
           </div>
         </Field>
         <Field label="Default theme"><Segmented value={d.default_theme} onChange={(v) => s.set({ default_theme: v })} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System" }]} /></Field>
+        <Field label="Default density"><Segmented value={d.default_density} onChange={(v) => s.set({ default_density: v })} options={[{ value: "comfortable", label: "Comfortable" }, { value: "compact", label: "Compact" }]} /></Field>
+        <Field label="Default corner style"><Segmented value={d.default_radius} onChange={(v) => s.set({ default_radius: v })} options={[{ value: "sharp", label: "Sharp" }, { value: "default", label: "Default" }, { value: "round", label: "Round" }]} /></Field>
+        <Field label="Default text size"><Segmented value={d.default_font_scale} onChange={(v) => s.set({ default_font_scale: v })} options={[{ value: "sm", label: "Small" }, { value: "md", label: "Default" }, { value: "lg", label: "Large" }]} /></Field>
+        <Field label="Default typeface"><Segmented value={d.default_font_family} onChange={(v) => s.set({ default_font_family: v })} options={[{ value: "inter", label: "Inter" }, { value: "system", label: "System" }]} /></Field>
+        <Field label="Same for everyone" className="md:col-span-2" hint="People cannot change these in their own appearance settings. Text size, high contrast and reduced motion always stay each person's choice.">
+          <div className="flex flex-wrap gap-2" data-testid="appearance-locks">
+            {LOCKABLE.map((l) => (
+              <button key={l.key} type="button" onClick={() => toggleLock(l.key)} aria-pressed={locked.includes(l.key)} className={cn("rounded-full border px-3 py-1 text-sm transition-colors", locked.includes(l.key) ? "border-primary/40 bg-primary-soft text-primary-soft-foreground" : "text-muted-foreground hover:bg-muted")}>{l.label}</button>
+            ))}
+          </div>
+        </Field>
+      </div>
+      <div className="grid gap-4 border-t pt-5 md:grid-cols-2">
+        <ImagePick label="Browser-tab icon" hint="Also the icon when the app is added to a phone's home screen. Blank: the logo." value={d.favicon_data_url ?? null} onChange={(v) => s.set({ favicon_data_url: v })} size={192} />
+        <ImagePick label="Sign-in picture" hint="Shown beside the sign-in form on wide screens." value={d.login_image_data_url ?? null} onChange={(v) => s.set({ login_image_data_url: v })} size={1400} type="image/jpeg" wide />
       </div>
     </SettingsCard>
   );
