@@ -23,7 +23,7 @@ Status marks: ☐ not started · ◐ in progress · ☑ done. Sizes: **S** (a da
 8. **No secrets in code.** Defaults are blank or `change-me`; real values only in `.env` or the settings screen.
 9. **AI output is always a draft** that a named person verifies; accept/reject is logged.
 10. **One UI: the med-ai design, everywhere.** Every screen — superadmin console, admin, reception, tokens,
-    imaging, ECG — uses the med-ai design system ([apps/med-ai/docs/DESIGN.md](../apps/med-ai/docs/DESIGN.md)):
+    imaging, ECG — uses the med-ai design system ([docs/DESIGN.md](DESIGN.md)):
     its app shell and navigation (`components/layout`), component kit (`components/ui`, `components/clinical`),
     colour tokens, light/dark/high-contrast themes, accent, density, typography, motion and print styles.
     Screens from MedicalAi and Cardiotic are **rebuilt** in this design (their logic and behaviour are ported, their
@@ -55,19 +55,19 @@ M7/M8 can start before M6 is finished if two people work on the project.
 
 ---
 
-## M0 — Repository setup and housekeeping (S)
+## M0 — Repository setup and housekeeping (S) — ☑ done 2026-12-09 (logo and M0.7 pending the owner)
 
 **Goal:** a clean single product folder to build in; the other two apps kept only as a reference until ported.
 
 | ☐ | Task | Detail |
 |---|---|---|
-| ☐ | M0.1 Product folder | Move `apps/med-ai` to the repository root (`backend/`, `frontend/`, `deploy/`, `scripts/`, `knowledge-packs/`, `patient-files/`, `tools/`). Move `apps/medicalai` and `apps/cardiotic-ai` to `reference/` (read-only, deleted after M6 and M8). |
-| ☐ | M0.2 Branding | Rename GMS Clinical AI → **MED-AI** in UI defaults, docs, package names, PDF footers; keep white-label settings working. |
-| ☐ | M0.3 Dev setup | One `scripts/setup.sh` and `scripts/dev.sh` for the merged product; `.env.example` complete; mock AI server works. |
-| ☐ | M0.4 CI | GitHub Actions: backend tests, frontend type check + lint + unit tests, Docker build. Runs on every push. |
-| ☐ | M0.5 Seat loophole | Custom roles with base role *admin* currently use no licence seat even if they treat patients; count `clinical.treating` roles as clinician seats. |
-| ☐ | M0.6 Changelog | `docs/CHANGELOG.md` started. |
-| ☐ | M0.7 MedicalAi tests | Its backend tests are not in its GitHub repo. Ask the owner for them; if unavailable, the imaging port writes new tests (planned in M5). |
+| ☑ | M0.1 Product folder | Move `apps/med-ai` to the repository root (`backend/`, `frontend/`, `deploy/`, `scripts/`, `knowledge-packs/`, `patient-files/`, `tools/`). Move `apps/medicalai` and `apps/cardiotic-ai` to `reference/` (read-only, deleted after M6 and M8). |
+| ☑ | M0.2 Branding | Rename GMS Clinical AI → **MED-AI** in UI defaults, docs, package names, PDF footers; keep white-label settings working. |
+| ☑ | M0.3 Dev setup | One `scripts/setup.sh` and `scripts/dev.sh` for the merged product; `.env.example` complete; mock AI server works. |
+| ☑ | M0.4 CI | GitHub Actions: backend tests, frontend type check + lint + unit tests, Docker build. Runs on every push. |
+| ☑ | M0.5 Seat loophole | Custom roles with base role *admin* currently use no licence seat even if they treat patients; count `clinical.treating` roles as clinician seats. |
+| ☑ | M0.6 Changelog | `docs/CHANGELOG.md` started. |
+| ◐ | M0.7 MedicalAi tests | Its backend tests are not in its GitHub repo. Ask the owner for them; if unavailable, the imaging port writes new tests (planned in M5). |
 
 **Done when:** `scripts/dev.sh` runs the product; CI is green on the branch; README describes the new layout.
 

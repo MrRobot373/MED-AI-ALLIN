@@ -1,7 +1,7 @@
 # MED-AI — product design (decisions and build status)
 
 Product: **MED-AI**, one platform for hospitals, clinics and doctors containing every feature of the three source
-projects (`apps/med-ai` clinic core + RAG, `apps/medicalai` imaging, `apps/cardiotic-ai` ECG) plus a management layer.
+projects (med-ai clinic core + RAG — now the repository root; MedicalAi imaging and Cardiotic ECG — in `reference/` until ported) plus a management layer.
 Analysis of the sources: [ANALYSIS.md](ANALYSIS.md).
 
 ## Decisions (agreed with the owner)
@@ -10,7 +10,7 @@ Analysis of the sources: [ANALYSIS.md](ANALYSIS.md).
 |---|---|
 | Delivery | **Both**: hosted multi-tenant (we run it, many hospitals) **and** on-premise (one hospital installs it). One codebase; on-prem = a single-tenant deployment. |
 | Roles | **Custom roles with permission checkboxes** per hospital, plus one-click templates (nurse, doctor, radiologist, cardiologist, technician, receptionist, manager). |
-| Build approach | **Grow MED-AI from the med-ai core** (`apps/med-ai`); port Imaging and ECG in as modules. |
+| Build approach | **Grow MED-AI from the med-ai core** (now the repository root); port Imaging and ECG in as modules. |
 | AI hosting | **Configurable per hospital** (central GPU server or the hospital's own endpoint) — already supported by med-ai's runtime settings. |
 
 ## Who administers what
@@ -44,7 +44,7 @@ Analysis of the sources: [ANALYSIS.md](ANALYSIS.md).
   users accept `role_id`; `/api/auth/me` returns `role_name` and `permissions`.
 - Safety rails: unknown permissions rejected; only roles with base role *admin* may hold `admin.manage`; an administrator
   cannot remove their own admin access; roles in use cannot be deleted or switched off; seat limits re-checked when a role's base changes; every change is audited.
-- Tests: `apps/med-ai/backend/tests/test_roles.py` (10 tests); the full backend suite passes (227).
+- Tests: `backend/tests/test_roles.py` (10 tests); the full backend suite passes (227).
 - **Known limit:** `clinical.write` still gates notes *and* prescriptions together. Splitting it (e.g. a nurse who records
   vitals but cannot prescribe) is the next permission refinement, together with the Nursing module.
 
