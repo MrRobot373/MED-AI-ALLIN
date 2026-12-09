@@ -300,7 +300,7 @@ _SEX = {
 }
 
 
-def read_table(filename: str, data: bytes) -> tuple[list[str], list[list[str]]]:
+def read_table(filename: str, data: bytes, what: str = "patient") -> tuple[list[str], list[list[str]]]:
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "That file is larger than 8 MB. Split it and import in parts.")
     name = (filename or "").lower()
@@ -326,9 +326,9 @@ def read_table(filename: str, data: bytes) -> tuple[list[str], list[list[str]]]:
         raise HTTPException(422, "Use a .csv or .xlsx file.")
     rows = [[c.strip() for c in r] for r in rows if any(c.strip() for c in r)]
     if len(rows) < 2:
-        raise HTTPException(422, "The file needs a heading row and at least one patient.")
+        raise HTTPException(422, f"The file needs a heading row and at least one {what}.")
     if len(rows) - 1 > MAX_ROWS:
-        raise HTTPException(413, f"More than {MAX_ROWS} patients in one file. Split it and import in parts.")
+        raise HTTPException(413, f"More than {MAX_ROWS} {what}s in one file. Split it and import in parts.")
     return rows[0], rows[1:]
 
 

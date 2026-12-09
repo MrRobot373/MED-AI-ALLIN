@@ -30,6 +30,7 @@ from app.api import (
     roles,
     rxlib,
     settings,
+    staff_import,
     system,
     verify,
 )
@@ -272,6 +273,7 @@ def create_app(*, skip_migrations: bool = False) -> FastAPI:
         clinical_content,
         departments,
         roles,
+        staff_import,
         plan,
         platform_api,
     ):

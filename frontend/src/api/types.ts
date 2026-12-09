@@ -20,7 +20,7 @@ export interface User {
   must_change_password: boolean; mfa_enabled: boolean; mfa_required: boolean; locked_until: string | null;
   phone: string | null; qualifications: string | null; registration_no: string | null; registration_council: string | null; has_signature: boolean;
   /** Effective permissions (custom role or built-in role, expanded) and the role's display name. */
-  permissions?: string[]; role_name?: string | null;
+  permissions?: string[]; role_name?: string | null; role_id?: string | null;
   branches: { id: string; name: string; code: string }[]; branch_id: string | null;
   /** The hospital this account belongs to. */
   hospital?: { id: string; code: string; name: string; kind: string } | null;

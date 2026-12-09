@@ -1,4 +1,4 @@
-import { Activity, Blocks, Binary, Building2, BadgeCheck, ClipboardCheck, DatabaseBackup, Plug, GitBranch, Printer, Cpu, Database, Lock, Palette, SlidersHorizontal, UserRound, Users, Workflow, type LucideIcon } from "lucide-react";
+import { Activity, Blocks, Binary, Building2, BadgeCheck, ClipboardCheck, DatabaseBackup, Plug, GitBranch, Printer, Cpu, Database, Lock, Palette, SlidersHorizontal, ShieldCheck, UserRound, Users, Workflow, type LucideIcon } from "lucide-react";
 import { Navigate, NavLink, useParams } from "react-router";
 import { useBranding, useMe } from "@/api/hooks";
 import { PageHeader } from "@/components/ui";
@@ -11,6 +11,7 @@ import { BrandingSection, SecuritySection, SystemSection, UsersSection } from ".
 import { BranchesSection, PrintSection } from "./sections/PrintSections";
 import { ClinicalContentSection } from "./sections/ClinicalContentSection";
 import { DepartmentsSection } from "./sections/DepartmentsSection";
+import { RolesSection } from "./sections/RolesSection";
 import { IntegrationsSection } from "./sections/IntegrationsSection";
 import { BackupSection, LicenceSection } from "./sections/OpsSections";
 import { PlanSection } from "./sections/PlanSection";
@@ -36,7 +37,8 @@ const GROUPS: { group: string; items: Item[] }[] = [
     { id: "print", label: "Letterhead & print", icon: Printer, admin: true, render: () => <PrintSection />, description: "How prescriptions and letters look on paper." },
     { id: "branches", label: "Branches", icon: GitBranch, admin: true, render: () => <BranchesSection />, description: "Sites, their contact details and who works where." },
     { id: "departments", label: "Departments", icon: Workflow, admin: true, render: () => <DepartmentsSection />, description: "OPD, radiology, lab and other desks: who works there, where orders go, and modules they use." },
-    { id: "users", label: "Users & roles", icon: Users, admin: true, render: () => <UsersSection />, description: "Accounts and permissions." },
+    { id: "users", label: "Users", icon: Users, admin: true, render: () => <UsersSection />, description: "Accounts, their role and where they work." },
+    { id: "roles", label: "Roles", icon: ShieldCheck, admin: true, render: () => <RolesSection />, description: "What each role may do: built-in roles, templates and your own." },
     { id: "security", label: "Security", icon: Lock, admin: true, render: () => <SecuritySection />, description: "Sessions and access policy." },
     { id: "integrations", label: "Integrations", icon: Plug, admin: true, module: "integrations", render: () => <IntegrationsSection />, description: "API keys, webhooks and spreadsheet exports for billing and pharmacy." },
     { id: "licence", label: "Licence & usage", icon: BadgeCheck, admin: true, installation: true, render: () => <LicenceSection />, description: "Your licence, seats and what the system is using." },

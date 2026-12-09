@@ -30,9 +30,16 @@ class RoleUpdate(BaseModel):
     is_active: bool | None = None
 
 
+def _people(db, *where) -> list[dict]:
+    """Who is in a role (for the roles screen); the first 100 by name."""
+    stmt = select(User).where(User.is_support.is_(False), *where).order_by(User.full_name).limit(100)
+    return [{"id": u.id, "full_name": u.full_name, "is_active": u.is_active} for u in db.scalars(stmt)]
+
+
 def _out(db, r: Role) -> dict:
     users = db.scalar(select(func.count()).select_from(User).where(User.role_id == r.id)) or 0
     return {
+        "people": _people(db, User.role_id == r.id),
         "id": r.id,
         "name": r.name,
         "description": r.description,
@@ -69,6 +76,7 @@ def list_roles(admin: AdminUser, db: DB):
             )
             or 0,
             "builtin": True,
+            "people": _people(db, User.role == key, User.role_id.is_(None)),
         }
         for key, perms in permissions.BUILTIN.items()
     ]

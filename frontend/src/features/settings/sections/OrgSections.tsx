@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Check, ImagePlus, KeyRound, Lock, MoreHorizontal, Palette, RefreshCw, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
+import { AlertTriangle, Check, FileUp, ImagePlus, KeyRound, Lock, MoreHorizontal, Palette, RefreshCw, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useHealth, useMe } from "@/api/hooks";
@@ -13,7 +13,9 @@ import { ACCENT_PRESETS } from "@/lib/color";
 import { api, ApiError } from "@/lib/api";
 import { cn, fmtDateTime, fmtRelative } from "@/lib/utils";
 import { useSection } from "../useSection";
+import { StaffImportDialog } from "./StaffImportDialog";
 import { WorksForDialog } from "./WorksForDialog";
+import { BASE_ROLES, rolesKey, type RoleRow } from "./RolesSection";
 import { NumberField, SaveBar, SettingsCard } from "../parts";
 
 async function resizeLogo(file: File): Promise<string> {
@@ -91,13 +93,29 @@ export function SecuritySection() {
   );
 }
 
+/** Built-in roles, then the hospital's own (custom roles are sent as role_id, written "c:<id>"). */
+function useRoleOptions() {
+  const { data: roles } = useQuery({ queryKey: rolesKey, queryFn: () => api<RoleRow[]>("/api/roles") });
+  const builtin = [
+    { value: "clinician", label: "Clinician", description: "Full clinical access", group: "Built-in" },
+    { value: "viewer", label: "Viewer", description: "Read-only", group: "Built-in" },
+    { value: "front_desk", label: "Front desk", description: "Registration, today's list and report uploads — no clinical content", group: "Built-in" },
+    { value: "admin", label: "Administrator", description: "Clinical access + settings, users, audit", group: "Built-in" },
+  ];
+  const base = Object.fromEntries(BASE_ROLES.map((b) => [b.value, b.label]));
+  const custom = (roles ?? []).filter((r) => !r.builtin && r.is_active).map((r) => ({ value: `c:${r.id}`, label: r.name, description: r.description || `Based on ${base[r.base_role]}`, group: "Your roles" }));
+  return [...builtin, ...custom];
+}
+
 function UserDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();
   const [f, setF] = useState({ email: "", full_name: "", title: "", specialty: "", role: "clinician", password: "" });
   const [busy, setBusy] = useState(false);
+  const options = useRoleOptions();
   const submit = async () => {
     setBusy(true);
-    try { await api("/api/users", { method: "POST", body: { ...f, title: f.title || null, specialty: f.specialty || null } }); toast.success("User created"); qc.invalidateQueries({ queryKey: ["users"] }); onOpenChange(false); setF({ email: "", full_name: "", title: "", specialty: "", role: "clinician", password: "" }); }
+    const roleBody = f.role.startsWith("c:") ? { role_id: f.role.slice(2) } : { role: f.role };
+    try { await api("/api/users", { method: "POST", body: { ...f, ...roleBody, title: f.title || null, specialty: f.specialty || null } }); toast.success("User created"); qc.invalidateQueries({ queryKey: ["users"] }); onOpenChange(false); setF({ email: "", full_name: "", title: "", specialty: "", role: "clinician", password: "" }); }
     catch (e) { toast.error(e instanceof ApiError ? e.message : "Failed"); } finally { setBusy(false); }
   };
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -109,7 +127,7 @@ function UserDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
           <Field label="Email" required><Input type="email" value={f.email} onChange={set("email")} /></Field>
           <Field label="Title"><Input value={f.title} onChange={set("title")} placeholder="e.g. Dr." /></Field>
           <Field label="Specialty"><Input value={f.specialty} onChange={set("specialty")} /></Field>
-          <Field label="Role"><Select value={f.role} onValueChange={(v) => setF((x) => ({ ...x, role: v }))} options={[{ value: "clinician", label: "Clinician", description: "Full clinical access" }, { value: "viewer", label: "Viewer", description: "Read-only" }, { value: "front_desk", label: "Front desk", description: "Registration, today's list and report uploads — no clinical content" }, { value: "admin", label: "Administrator", description: "Clinical access + settings, users, audit" }]} /></Field>
+          <Field label="Role"><Select value={f.role} onValueChange={(v) => setF((x) => ({ ...x, role: v }))} options={options} /></Field>
           <Field label="Temporary password" required hint="At least 12 characters. The person must choose their own at first sign-in."><Input type="password" value={f.password} onChange={set("password")} /></Field>
         </div>
       </DialogContent>
@@ -127,6 +145,8 @@ export function UsersSection() {
   const [branchFor, setBranchFor] = useState<User | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
   const [worksFor, setWorksFor] = useState<User | null>(null);
+  const roleOptions = useRoleOptions();
+  const [importing, setImporting] = useState(false);
   const { data: allBranches } = useQuery({ queryKey: ["branches", "all"], queryFn: () => api<Branch[]>("/api/branches?all=true") });
   const patch = async (u: User, body: object, msg: string) => {
     try { await api(`/api/users/${u.id}`, { method: "PATCH", body }); toast.success(msg); qc.invalidateQueries({ queryKey: ["users"] }); }
@@ -135,8 +155,8 @@ export function UsersSection() {
   return (
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between border-b px-[var(--card-pad)] py-4">
-        <div><h3 className="flex items-center gap-2 text-[0.95rem] font-semibold"><Users className="size-4 text-primary" /> Users &amp; roles</h3><p className="text-[0.8rem] text-muted-foreground">Administrators manage settings and users; clinicians work with records; viewers are read-only.</p></div>
-        <Button size="sm" onClick={() => setOpen(true)}><UserPlus /> Add user</Button>
+        <div><h3 className="flex items-center gap-2 text-[0.95rem] font-semibold"><Users className="size-4 text-primary" /> Users</h3><p className="text-[0.8rem] text-muted-foreground">Each person has a role (what they may do, see Roles) and works for the whole hospital or only some doctors and departments.</p></div>
+        <div className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => setImporting(true)}><FileUp /> Import</Button><Button size="sm" onClick={() => setOpen(true)}><UserPlus /> Add user</Button></div>
       </div>
       {isLoading ? <div className="p-4"><Skeleton className="h-40" /></div> : (
         <Table>
@@ -145,7 +165,7 @@ export function UsersSection() {
             {data?.map((u) => (
               <TR key={u.id}>
                 <TD><div className="flex items-center gap-3"><Avatar name={u.full_name} size="sm" /><div><div className="font-medium">{u.full_name}{u.id === me?.id && <span className="ml-1.5 text-xs text-muted-foreground">(you)</span>}</div><div className="text-xs text-muted-foreground">{u.email}{u.specialty ? ` · ${u.specialty}` : ""}{u.role !== "admin" && u.branches.length > 1 ? ` · ${u.branches.map((b) => b.code).join(", ")}` : ""}</div>{u.role !== "admin" && u.scope === "assigned" && <div className="mt-0.5 text-[0.7rem] text-muted-foreground"><Badge tone="primary" className="mr-1">Assigned</Badge>{[...(u.doctors ?? []).map((d) => d.full_name), ...(u.departments ?? []).map((d) => d.name)].join(", ") || "Own patients only"}</div>}</div></div></TD>
-                <TD className="w-44"><Select size="sm" value={u.role} disabled={u.id === me?.id} onValueChange={(v) => patch(u, { role: v }, "Role updated")} options={[{ value: "admin", label: "Administrator" }, { value: "clinician", label: "Clinician" }, { value: "viewer", label: "Viewer" }, { value: "front_desk", label: "Front desk" }]} /></TD>
+                <TD className="w-52"><Select size="sm" ariaLabel={`Role of ${u.full_name}`} value={u.role_id ? `c:${u.role_id}` : u.role} disabled={u.id === me?.id} onValueChange={(v) => patch(u, v.startsWith("c:") ? { role_id: v.slice(2) } : { role: v }, "Role updated")} options={roleOptions} /></TD>
                 <TD><div className="flex flex-wrap gap-1"><Badge tone={u.is_active ? "success" : "neutral"}>{u.is_active ? "Active" : "Deactivated"}</Badge>{u.locked_until && new Date(u.locked_until) > new Date() && <Badge tone="danger">Locked</Badge>}{u.mfa_enabled ? <Badge tone="primary">2-step</Badge> : u.mfa_required ? <Badge tone="warning">No 2-step</Badge> : null}{u.must_change_password && <Badge tone="warning">New password pending</Badge>}</div></TD>
                 <TD className="text-xs text-muted-foreground">{u.last_login_at ? fmtRelative(u.last_login_at) : "Never"}</TD>
                 <TD className="text-right">
@@ -169,6 +189,7 @@ export function UsersSection() {
         </Table>
       )}
       <UserDialog open={open} onOpenChange={setOpen} />
+      <StaffImportDialog open={importing} onOpenChange={setImporting} />
       <WorksForDialog user={worksFor} users={data ?? []} onClose={() => setWorksFor(null)} />
       <Dialog open={!!branchFor} onOpenChange={(o) => !o && setBranchFor(null)}>
         <DialogContent size="sm" title={`Branch access · ${branchFor?.full_name}`} description="Branches this person can work in. Administrators always see every branch." footer={<><Button variant="secondary" onClick={() => setBranchFor(null)}>Cancel</Button><Button disabled={chosen.length === 0} onClick={async () => { await patch(branchFor!, { branch_ids: chosen }, "Branch access updated"); setBranchFor(null); }}>Save</Button></>}>

@@ -1,5 +1,13 @@
 # Changelog
 
+## M2.4–M2.5 — Roles screen and staff import (2026-12-09)
+
+- **Settings → Roles:** see what each built-in role can do, copy it, or start a role from a template (nurse,
+  radiologist, receptionist…), tick its permissions and see who is in it.
+- **Settings → Users:** the role picker includes the hospital's own roles.
+- **Import staff** from a spreadsheet: every row is checked first, then people are added with temporary passwords
+  shown once (copy or download them). Roles, departments and the doctors someone works for can be in the file.
+
 ## M2.3 — Finer clinical permissions (2026-12-09)
 
 - Roles can now be given part of clinical writing: **notes**, **vitals**, **prescriptions**, **orders** and
