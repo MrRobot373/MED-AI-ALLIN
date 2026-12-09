@@ -168,6 +168,49 @@ class BrandingConfig(BaseModel):
     default_theme: Literal["light", "dark", "system"] = "light"
     disclaimer: str = "Clinical decision support — AI output must be reviewed by the treating clinician."
     login_message: str = "Private, on-premise clinical intelligence."
+    # M2.10: browser-tab / home-screen icon (blank → the logo) and a picture beside the sign-in form.
+    favicon_data_url: str | None = Field(None, max_length=300_000)
+    login_image_data_url: str | None = Field(None, max_length=1_500_000)
+    # Hospital defaults for each person's appearance, and which of them people may not change.
+    # Text size, high contrast and reduced motion are accessibility settings: never locked.
+    default_density: Literal["comfortable", "compact"] = "comfortable"
+    default_radius: Literal["sharp", "default", "round"] = "default"
+    default_font_scale: Literal["sm", "md", "lg"] = "md"
+    default_font_family: Literal["inter", "system"] = "inter"
+    locked_appearance: list[Literal["theme", "accent", "density", "radius", "font_family"]] = Field(
+        default_factory=list
+    )
+
+
+class MenusConfig(BaseModel):
+    """Words the hospital uses for menu items, and the items it does not use (keyed by the item's path)."""
+
+    labels: dict[str, str] = Field(default_factory=dict)
+    hidden: list[str] = Field(default_factory=list)
+
+
+class CustomField(BaseModel):
+    key: str = Field(pattern=r"^[a-z][a-z0-9_]{0,39}$")
+    label: str = Field(min_length=1, max_length=60)
+    type: Literal["text", "number", "date", "select", "yes_no"] = "text"
+    options: list[str] = Field(default_factory=list, max_length=40)  # for "select"
+    required: bool = False  # asked for on the registration / visit form
+    print: bool = False  # shown on the printed prescription
+    active: bool = True  # switched off: no longer asked, answers already given are kept
+
+
+class FieldsConfig(BaseModel):
+    """The hospital's own fields (e.g. ABHA ID, insurance number) on registration and on the visit."""
+
+    patient: list[CustomField] = Field(default_factory=list, max_length=20)
+    visit: list[CustomField] = Field(default_factory=list, max_length=20)
+
+
+class NumberingConfig(BaseModel):
+    mrn_prefix: str = Field("", max_length=12, pattern=r"^[A-Za-z0-9/]*$")  # blank → initials of the organisation
+    mrn_separator: Literal["-", "/", ""] = "-"
+    mrn_digits: int = Field(5, ge=3, le=10)
+    letter_prefix: str = Field("", max_length=12, pattern=r"^[A-Za-z0-9/-]*$")  # put before every letter number
 
 
 class SecurityConfig(BaseModel):
@@ -229,6 +272,9 @@ class RuntimeConfig(BaseModel):
     security: SecurityConfig = Field(default_factory=SecurityConfig)
     print: PrintConfig = Field(default_factory=PrintConfig)
     backup: BackupConfig = Field(default_factory=BackupConfig)
+    menus: MenusConfig = Field(default_factory=MenusConfig)
+    fields: FieldsConfig = Field(default_factory=FieldsConfig)
+    numbering: NumberingConfig = Field(default_factory=NumberingConfig)
     # Fingerprint of the embedding setup the vector index was built with. When the
     # current embedding config no longer matches, the UI asks for a re-index.
     index_signature: str | None = None
@@ -248,6 +294,9 @@ SECTIONS = (
     "security",
     "print",
     "backup",
+    "menus",
+    "fields",
+    "numbering",
 )
 # (section, field) pairs holding secrets.
 SECRET_FIELDS: tuple[tuple[str, str], ...] = (

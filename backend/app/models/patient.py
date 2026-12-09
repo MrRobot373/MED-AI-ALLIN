@@ -26,6 +26,8 @@ class Patient(HospitalScoped, TimestampMixin, Base):
     blood_group: Mapped[str | None] = mapped_column(String(8))
     notes: Mapped[str | None] = mapped_column(Text)
     tags: Mapped[list] = mapped_column(JSON, default=list)
+    # Answers to the hospital's own registration fields (Settings → Fields), by field key.
+    extra: Mapped[dict] = mapped_column(JSON, default=dict)
     status: Mapped[str] = mapped_column(String(16), default="active", index=True)
     synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
@@ -63,6 +65,8 @@ class Encounter(HospitalScoped, TimestampMixin, Base):
     assessment: Mapped[str | None] = mapped_column(Text)
     diagnoses: Mapped[list] = mapped_column(JSON, default=list)  # [{"name": str, "code": str | None}]
     plan: Mapped[str | None] = mapped_column(Text)
+    # Answers to the hospital's own visit fields, by field key.
+    extra: Mapped[dict] = mapped_column(JSON, default=dict)
     clinician_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     branch_id: Mapped[str | None] = mapped_column(ForeignKey("branches.id", ondelete="SET NULL"))
 

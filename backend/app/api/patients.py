@@ -168,9 +168,10 @@ def list_patients(
 @router.post("", response_model=PatientOut, status_code=201)
 def create_patient(body: PatientIn, db: DB, user: StaffUser):
     from app.services import branches as branch_svc
-    from app.services import dedupe
+    from app.services import dedupe, site
 
     data = body.model_dump(exclude={"allow_duplicate"})
+    data["extra"] = site.clean_extra(db, "patient", data["extra"]) if data["extra"] is not None else {}
     mrn = (data.pop("mrn") or "").strip()
     # MRNs and duplicate checks are about the whole hospital, whatever part of it the person works in (M2.2).
     with scope.off(db):
@@ -236,6 +237,10 @@ def read_patient(patient_id: str, db: DB, user: CurrentUser):
 def update_patient(patient_id: str, body: PatientUpdate, db: DB, user: StaffUser):
     p = get_patient(db, patient_id)
     changes = body.model_dump(exclude_unset=True)
+    if "extra" in changes:
+        from app.services import site
+
+        changes["extra"] = site.clean_extra(db, "patient", changes["extra"], p.extra)
     if (
         "mrn" in changes
         and changes["mrn"].lower() != p.mrn.lower()
@@ -388,8 +393,11 @@ def _crud(name: str, model, schema_in, schema_out, label_attr: str):
         get_patient(db, patient_id)
         data = body.model_dump()
         if model is Encounter:
+            from app.services import site
+
             data["started_at"] = data.get("started_at") or datetime.now(UTC)
             data["clinician_id"] = user.id
+            data["extra"] = site.clean_extra(db, "visit", data.get("extra"), require=False)
         item = model(patient_id=patient_id, **data)
         db.add(item)
         db.commit()
@@ -409,6 +417,10 @@ def _crud(name: str, model, schema_in, schema_out, label_attr: str):
         item = db.get(model, item_id)
         if item is None or item.patient_id != patient_id:
             raise HTTPException(404, "Not found")
+        if model is Encounter and "extra" in body:
+            from app.services import site
+
+            body = {**body, "extra": site.clean_extra(db, "visit", body["extra"], item.extra, require=False)}
         merged = schema_out.model_validate(item).model_dump()
         merged.update({k: v for k, v in body.items() if k in schema_in.model_fields})
         validated = schema_in.model_validate({k: merged.get(k) for k in schema_in.model_fields if k in merged})

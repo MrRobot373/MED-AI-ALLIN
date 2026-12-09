@@ -61,7 +61,8 @@ def next_number(db: Session, kind: str, year: int) -> str:
         db.add(row)
     row.value += 1
     db.flush()
-    return f"{key}-{row.value:04d}"
+    own = runtime_config.load(db).numbering.letter_prefix.strip()
+    return f"{own}{key}-{row.value:04d}"
 
 
 def _latest_encounter(db: Session, patient_id: str, encounter_id: str | None) -> Encounter | None:

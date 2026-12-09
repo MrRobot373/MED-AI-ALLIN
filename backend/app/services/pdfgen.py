@@ -88,6 +88,7 @@ class Sheet:
     doctor_lines: list[str]
     signature_png: bytes | None
     cfg: PrintConfig
+    powered_by: str | None = None  # "Powered by MED-AI" on packages without white-label (M2.10)
 
 
 def _data_url_bytes(url: str | None) -> bytes | None:
@@ -290,6 +291,8 @@ def _build(flow: list, sheet: Sheet, *, title: str, running_label: str) -> bytes
         for i, ln in enumerate(lines[:2]):
             canvas.drawString(margin, y - i * (base - 0.5), ln[:160])
         canvas.drawRightString(page[0] - margin, y, f"Page {d.page}")
+        if sheet.powered_by:
+            canvas.drawRightString(page[0] - margin, y - (base - 0.5), f"Powered by {sheet.powered_by}")
         canvas.restoreState()
 
     doc.addPageTemplates([PageTemplate(id="p", frames=[frame], onPage=decorate)])
@@ -390,6 +393,9 @@ def prescription_pdf(rx: dict, sheet: Sheet) -> bytes:
     if rx.get("diagnosis"):
         flow.append(Spacer(1, 1 * mm))
         flow.append(Paragraph(f"<b>Diagnosis:</b> {escape(rx['diagnosis'])}", st["body"]))
+    if rx.get("fields"):  # the hospital's own fields it wants on paper (Settings → Fields)
+        flow.append(Spacer(1, 1 * mm))
+        flow.append(Paragraph("  ·  ".join(f"<b>{escape(k)}:</b> {escape(v)}" for k, v in rx["fields"]), st["small"]))
 
     flow.append(Paragraph("Rx", st["rx"]))
     head = [Paragraph(h, st["th"]) for h in ("#", "MEDICINE", "DOSE", "WHEN", "DAYS", "INSTRUCTIONS")]

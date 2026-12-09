@@ -267,6 +267,7 @@ class ConsultUpdate(BaseModel):
     notes: str | None = None
     vitals: dict | None = None
     diagnoses: list[Diagnosis] | None = None
+    extra: dict | None = None  # the hospital's own visit fields
 
 
 class ConsultComplete(BaseModel):
@@ -296,6 +297,7 @@ def encounter_out(enc: Encounter) -> dict:
         "notes": enc.notes,
         "vitals": enc.vitals or {},
         "diagnoses": enc.diagnoses or [],
+        "extra": enc.extra or {},
         "clinician_id": enc.clinician_id,
     }
 
@@ -338,6 +340,11 @@ def update_consultation(encounter_id: str, body: ConsultUpdate, db: DB, user: No
     data = body.model_dump(exclude_unset=True)
     if "diagnoses" in data:
         data["diagnoses"] = [d for d in data["diagnoses"] if d["name"].strip()]
+    if "extra" in data:
+        from app.services import site
+
+        # Saved as typed; required visit fields are asked for when the visit is completed.
+        data["extra"] = site.clean_extra(db, "visit", data["extra"], enc.extra, require=False)
     for k, v in data.items():
         setattr(enc, k, v)
     db.commit()
@@ -355,6 +362,9 @@ def complete_consultation(encounter_id: str, body: ConsultComplete, db: DB, user
     rx = _draft_for(db, enc)
     if rx and rx.status == "draft" and rx.items:
         raise HTTPException(409, "Finalise or discard the prescription before completing the consultation.")
+    from app.services import site
+
+    site.check_required(db, "visit", enc.extra)
     enc.status, enc.ended_at = "completed", utcnow()
     existing = {c.name.lower() for c in db.scalars(select(Condition).where(Condition.patient_id == enc.patient_id))}
     added = []

@@ -30,14 +30,27 @@ def _reindex_state_for(hospital_id: str) -> dict:
 
 @router.get("")
 def get_settings_view(db: DB, _: AdminUser):
+    from app.services import dedupe, site
+
     data = runtime_config.public_view(runtime_config.load(db))
     data["profiles"] = runtime_config.RETRIEVAL_PROFILES
+    data["customization"] = {
+        "allowed": sorted(site.allowed(db)),
+        "menu_items": list(site.MENU_ITEMS),
+        "hideable": list(site.HIDEABLE),
+        "next_mrn": dedupe.peek_mrn(db),
+    }
     return data
 
 
 @router.put("/{section}")
 def update_section(section: str, body: dict, db: DB, admin: AdminUser):
+    from app.services import site
+
     cfg = runtime_config.load(db)
+    site.check_update(db, section, body)
+    if section == "menus":
+        body = site.clean_menus(body)
     try:
         updated = runtime_config.apply_section_update(cfg, section, body)
     except ValidationError as exc:  # must precede ValueError (it is a subclass)
@@ -59,7 +72,12 @@ def update_section(section: str, body: dict, db: DB, admin: AdminUser):
         entity_id=section,
         details={"fields": changed},
     )
-    return runtime_config.public_view(updated)
+    out = runtime_config.public_view(updated)
+    if section == "numbering":
+        from app.services import dedupe
+
+        out["next_mrn"] = dedupe.peek_mrn(db)
+    return out
 
 
 class TestIn(BaseModel):

@@ -249,22 +249,36 @@ def _dedupe_lists(db: Session, keep: Patient) -> int:
 
 
 def mrn_prefix(db: Session) -> str:
+    own = runtime_config.load(db).numbering.mrn_prefix.strip()
+    if own:
+        return own.upper()
     org = runtime_config.load(db).branding.organization or ""
     words = [w for w in re.split(r"\W+", org) if w]
     initials = "".join(w[0] for w in words).upper()
     return (initials if 2 <= len(initials) <= 5 else (words[0][:3].upper() if words else "PT")) or "PT"
 
 
+def _format_mrn(db: Session, n: int) -> str:
+    num = runtime_config.load(db).numbering
+    return f"{mrn_prefix(db)}{num.mrn_separator}{n:0{num.mrn_digits}d}"
+
+
+def peek_mrn(db: Session) -> str:
+    """What the next automatic MRN will look like (nothing is used up)."""
+    row = db.get(Counter, (require_hospital(db), "MRN"))
+    n = row.value if row is not None else (db.scalar(select(func.count()).select_from(Patient)) or 0)
+    return _format_mrn(db, n + 1)
+
+
 def next_mrn(db: Session) -> str:
-    """The next unused MRN, e.g. LCM-00016, never colliding with one a person typed by hand."""
-    prefix = mrn_prefix(db)
+    """The next unused MRN, e.g. LCM-00016 (Settings → Numbers), never colliding with one typed by hand."""
     row = db.get(Counter, (require_hospital(db), "MRN"))
     if row is None:
         row = Counter(key="MRN", value=db.scalar(select(func.count()).select_from(Patient)) or 0)
         db.add(row)
     while True:
         row.value += 1
-        mrn = f"{prefix}-{row.value:05d}"
+        mrn = _format_mrn(db, row.value)
         if not db.scalars(select(Patient).where(func.lower(Patient.mrn) == mrn.lower())).first():
             db.flush()
             return mrn

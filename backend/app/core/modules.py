@@ -48,6 +48,22 @@ def validate(modules: list[str]) -> list[str]:
 # Limits a package may set. 0 = none allowed; missing / None = no limit.
 LIMIT_KEYS = ("clinicians", "staff", "branches", "patients", "ai_runs_month", "storage_gb")
 
+# What a package lets the hospital customize (M2.10). A hospital without a package may customize everything.
+CUSTOMIZATION: tuple[tuple[str, str], ...] = (
+    ("white_label", "Own product name and tagline; no “Powered by MED-AI”"),
+    ("menus", "Rename and hide menu items"),
+    ("custom_fields", "Own fields on patient registration and visits"),
+)
+CUSTOMIZATION_KEYS = tuple(k for k, _ in CUSTOMIZATION)
+
+
+def validate_customization(keys: list[str]) -> list[str]:
+    unknown = sorted(set(keys) - set(CUSTOMIZATION_KEYS))
+    if unknown:
+        raise ValueError(f"Unknown customization(s): {', '.join(unknown)}")
+    return [k for k in CUSTOMIZATION_KEYS if k in keys]
+
+
 # Starting packages (the provider edits them in the console). Limits are a sensible start, not a price list.
 DEFAULT_PACKAGES: tuple[dict, ...] = (
     {
@@ -56,6 +72,7 @@ DEFAULT_PACKAGES: tuple[dict, ...] = (
         "description": "One doctor's clinic: patients, prescriptions, letters. No AI.",
         "modules": ["core", "front_desk", "consult", "letters"],
         "limits": {"clinicians": 2, "staff": 3, "branches": 1},
+        "customization": [],
     },
     {
         "code": "clinic_ai",
@@ -75,6 +92,7 @@ DEFAULT_PACKAGES: tuple[dict, ...] = (
             "knowledge",
         ],
         "limits": {"clinicians": 5, "staff": 10, "branches": 2, "ai_runs_month": 3000},
+        "customization": ["menus", "custom_fields"],
     },
     {
         "code": "imaging_centre",
@@ -82,6 +100,7 @@ DEFAULT_PACKAGES: tuple[dict, ...] = (
         "description": "Radiology / dermatology centre: image reading only.",
         "modules": ["core", "front_desk", "imaging", "report_reading"],
         "limits": {"clinicians": 5, "staff": 10, "branches": 1, "ai_runs_month": 5000},
+        "customization": ["menus", "custom_fields"],
     },
     {
         "code": "lab",
@@ -89,6 +108,7 @@ DEFAULT_PACKAGES: tuple[dict, ...] = (
         "description": "Pathology lab: reads reports and images.",
         "modules": ["core", "front_desk", "report_reading", "imaging"],
         "limits": {"clinicians": 3, "staff": 10, "branches": 2, "ai_runs_month": 5000},
+        "customization": ["menus", "custom_fields"],
     },
     {
         "code": "hospital",
@@ -110,6 +130,7 @@ DEFAULT_PACKAGES: tuple[dict, ...] = (
             "integrations",
         ],
         "limits": {},
+        "customization": list(CUSTOMIZATION_KEYS),
     },
     {
         "code": "hospital_cardiac",
@@ -117,5 +138,6 @@ DEFAULT_PACKAGES: tuple[dict, ...] = (
         "description": "Everything, including ECG and live ECG monitoring.",
         "modules": list(KEYS),
         "limits": {},
+        "customization": list(CUSTOMIZATION_KEYS),
     },
 )

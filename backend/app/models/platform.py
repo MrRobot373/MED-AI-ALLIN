@@ -59,6 +59,8 @@ class Package(TimestampMixin, Base):
     description: Mapped[str | None] = mapped_column(Text)
     modules: Mapped[list] = mapped_column(JSON, default=list)
     limits: Mapped[dict] = mapped_column(JSON, default=dict)
+    # What the hospital may customize (modules.CUSTOMIZATION_KEYS).
+    customization: Mapped[list] = mapped_column(JSON, default=list)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 

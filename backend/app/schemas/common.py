@@ -137,6 +137,8 @@ class PatientIn(BaseModel):
     blood_group: str | None = None
     notes: str | None = None
     tags: list[str] = Field(default_factory=list)
+    # The hospital's own registration fields (Settings → Fields). Left out: not checked (imports, partners).
+    extra: dict[str, Any] | None = None
 
 
 class PatientUpdate(BaseModel):
@@ -152,6 +154,7 @@ class PatientUpdate(BaseModel):
     notes: str | None = None
     tags: list[str] | None = None
     status: Literal["active", "archived"] | None = None
+    extra: dict[str, Any] | None = None
 
 
 class PatientOut(ORM):
@@ -169,6 +172,7 @@ class PatientOut(ORM):
     blood_group: str | None
     notes: str | None
     tags: list[str]
+    extra: dict = Field(default_factory=dict)
     status: str
     synthetic: bool
     merged_into_id: str | None = None
@@ -245,6 +249,7 @@ class EncounterIn(BaseModel):
     reason: str | None = None
     notes: str | None = None
     vitals: dict[str, Any] = Field(default_factory=dict)
+    extra: dict[str, Any] = Field(default_factory=dict)
 
 
 class EncounterOut(ORM):
@@ -257,6 +262,7 @@ class EncounterOut(ORM):
     reason: str | None
     notes: str | None
     vitals: dict
+    extra: dict = Field(default_factory=dict)
     clinician_id: str | None
     created_at: datetime
     history: str | None = None

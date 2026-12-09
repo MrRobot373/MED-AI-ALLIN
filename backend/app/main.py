@@ -31,6 +31,7 @@ from app.api import (
     roles,
     rxlib,
     settings,
+    site,
     staff_import,
     system,
     verify,
@@ -313,6 +314,7 @@ def create_app(*, skip_migrations: bool = False) -> FastAPI:
         roles,
         staff_import,
         admin_home,
+        site,
         plan,
         platform_api,
     ):

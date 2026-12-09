@@ -330,6 +330,7 @@ class PackageIn(BaseModel):
     description: str | None = None
     modules: list[str] = []
     limits: dict = {}
+    customization: list[str] = []
 
 
 class PackageUpdate(BaseModel):
@@ -337,6 +338,7 @@ class PackageUpdate(BaseModel):
     description: str | None = None
     modules: list[str] | None = None
     limits: dict | None = None
+    customization: list[str] | None = None
     is_active: bool | None = None
 
 
@@ -348,6 +350,7 @@ def _package_out(db: Session, p: Package) -> dict:
         "description": p.description,
         "modules": p.modules,
         "limits": p.limits,
+        "customization": p.customization or [],
         "is_active": p.is_active,
         "hospitals": db.scalar(select(func.count()).select_from(Hospital).where(Hospital.package_id == p.id)) or 0,
     }
@@ -359,6 +362,7 @@ def module_catalog(_: PUser):
         "modules": [m.__dict__ for m in modules.CATALOG],
         "limits": list(modules.LIMIT_KEYS),
         "always_on": sorted(modules.ALWAYS_ON),
+        "customization": [{"key": k, "label": label} for k, label in modules.CUSTOMIZATION],
     }
 
 
@@ -374,6 +378,7 @@ def create_package(body: PackageIn, request: Request, u: PUser, db: PDB):
         raise HTTPException(409, "A package with this code already exists.")
     try:
         mods = modules.validate(body.modules)
+        custom = modules.validate_customization(body.customization)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     p = Package(
@@ -382,6 +387,7 @@ def create_package(body: PackageIn, request: Request, u: PUser, db: PDB):
         description=body.description,
         modules=mods,
         limits=platform.clean_limits(body.limits),
+        customization=custom,
     )
     db.add(p)
     db.commit()
@@ -396,7 +402,7 @@ def update_package(package_id: str, body: PackageUpdate, request: Request, u: PU
     p = db.get(Package, package_id)
     if p is None:
         raise HTTPException(404, "No such package")
-    before = {"modules": p.modules, "limits": p.limits}
+    before = {"modules": p.modules, "limits": p.limits, "customization": p.customization}
     if body.name is not None:
         p.name = body.name
     if body.description is not None:
@@ -408,6 +414,11 @@ def update_package(package_id: str, body: PackageUpdate, request: Request, u: PU
             raise HTTPException(422, str(exc)) from exc
     if body.limits is not None:
         p.limits = platform.clean_limits(body.limits)
+    if body.customization is not None:
+        try:
+            p.customization = modules.validate_customization(body.customization)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
     if body.is_active is not None:
         p.is_active = body.is_active
     db.commit()
@@ -416,7 +427,10 @@ def update_package(package_id: str, body: PackageUpdate, request: Request, u: PU
         u,
         "package.updated",
         f"Updated package {p.name}",
-        details={"before": before, "after": {"modules": p.modules, "limits": p.limits}},
+        details={
+            "before": before,
+            "after": {"modules": p.modules, "limits": p.limits, "customization": p.customization},
+        },
         ip=client_ip(request),
     )
     return _package_out(db, p)

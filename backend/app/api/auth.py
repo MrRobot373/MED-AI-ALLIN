@@ -396,8 +396,10 @@ def update_me(body: ProfileIn, user: CurrentUser, db: DB, request: Request):
 @router.put("/auth/me/preferences", response_model=UserOut)
 def update_preferences(body: dict, user: CurrentUser, db: DB, request: Request):
     prefs = dict(user.preferences or {})
+    # What the hospital set for everyone (Settings → Branding → Appearance) is not a personal choice.
+    locked = set(runtime_config.load(db).branding.locked_appearance)
     for k, v in body.items():
-        if k in PREFERENCE_KEYS:
+        if k in PREFERENCE_KEYS and k not in locked:
             prefs[k] = v
     user.preferences = prefs
     db.commit()
@@ -729,9 +731,11 @@ def branding(request: Request, db: DB, hospital: str | None = None):
             h = hospitals_service.only_active(db)
     if h is None or h.status != "active":
         out = runtime_config.BrandingConfig().model_dump()
-        out.update(hospital_code=None, multi_hospital=many)
+        out.update(hospital_code=None, multi_hospital=many, powered_by=None)
         return out
     bind(db, h.id)
-    out = runtime_config.load(db).branding.model_dump()
+    from app.services import site
+
+    out = site.branding(db, h.id)
     out.update(hospital_code=h.code, multi_hospital=many)
     return out

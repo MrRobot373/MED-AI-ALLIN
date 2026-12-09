@@ -56,14 +56,19 @@ def doctor_dict(u: User | None) -> dict:
 
 
 def sheet_for(db: Session, branch: Branch | None, doctor: User | None, cfg: PrintConfig | None = None) -> pdfgen.Sheet:
+    from app.services import site
+
     rc = runtime_config.load(db)
-    return pdfgen.make_sheet(
+    b = site.branding(db)
+    sheet = pdfgen.make_sheet(
         cfg or rc.print,
-        organization=rc.branding.organization or rc.branding.product_name,
+        organization=b["organization"] or b["product_name"],
         logo_data_url=rc.branding.logo_data_url,
         branch=branch_dict(branch),
         doctor=doctor_dict(doctor),
     )
+    sheet.powered_by = b["powered_by"]
+    return sheet
 
 
 def verify_sig(doc_id: str, kind: str = "rx") -> str:
@@ -108,7 +113,14 @@ def prescription_view(db: Session, rx: Prescription, cfg: PrintConfig | None = N
             for i in rx.items
         ],
         "verify_code": verify_code(rx.id, cfg) if rx.status == "final" else None,
+        "fields": _printable_fields(db, p, enc),
     }
+
+
+def _printable_fields(db: Session, p: Patient, enc: Encounter | None) -> list[tuple[str, str]]:
+    from app.services import site
+
+    return site.printable(db, "patient", p.extra) + (site.printable(db, "visit", enc.extra) if enc else [])
 
 
 def sample_view(cfg: PrintConfig) -> dict:
