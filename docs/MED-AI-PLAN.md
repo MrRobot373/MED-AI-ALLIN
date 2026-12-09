@@ -22,6 +22,14 @@ Status marks: ☐ not started · ◐ in progress · ☑ done. Sizes: **S** (a da
 7. **Git:** work on a branch, small commits, push at the end of each task; a pull request per milestone when the owner asks for review.
 8. **No secrets in code.** Defaults are blank or `change-me`; real values only in `.env` or the settings screen.
 9. **AI output is always a draft** that a named person verifies; accept/reject is logged.
+10. **One UI: the med-ai design, everywhere.** Every screen — superadmin console, admin, reception, tokens,
+    imaging, ECG — uses the med-ai design system ([apps/med-ai/docs/DESIGN.md](../apps/med-ai/docs/DESIGN.md)):
+    its app shell and navigation (`components/layout`), component kit (`components/ui`, `components/clinical`),
+    colour tokens, light/dark/high-contrast themes, accent, density, typography, motion and print styles.
+    Screens from MedicalAi and Cardiotic are **rebuilt** in this design (their logic and behaviour are ported, their
+    look is not): no second component library, no framer-motion/Tailwind 4 styles from MedicalAi, no separate
+    Cardiotic styling. New components needed by imaging/ECG (image viewer, waveform view, worklist table) are added
+    to the med-ai kit following DESIGN.md, and DESIGN.md is updated with them.
 
 ---
 
@@ -184,7 +192,7 @@ is signed by a radiologist, appears in the doctor's inbox and is cited by the as
 | ☐ | Task | Detail |
 |---|---|---|
 | ☐ | M6.1 Radiology worklist | Built on the M4 worklist: studies waiting for upload, AI draft, verification. |
-| ☐ | M6.2 Viewer | TypeScript port of MedicalAi's viewer: zoom, pan, brightness, contrast, invert, rotate, CLAHE, DICOM series scrolling, full screen. |
+| ☐ | M6.2 Viewer | Rebuilt in the med-ai design (rule 10), behaviour from MedicalAi's viewer: zoom, pan, brightness, contrast, invert, rotate, CLAHE, DICOM series scrolling, full screen. |
 | ☐ | M6.3 Upload | Study upload dialog (drag/drop, DICOM folders), linked to order/patient. |
 | ☐ | M6.4 Report editor | Structured findings, red flags, measurements, impression; AI draft vs. edited view; sign dialog. |
 | ☐ | M6.5 Scan chat panel | Beside the viewer. |
@@ -223,7 +231,7 @@ exported as PDF/HL7/FHIR, and appears in the doctor's inbox and the assistant's 
 | ☐ | Task | Detail |
 |---|---|---|
 | ☐ | M8.1 ECG worklist | On the M4 worklist. |
-| ☐ | M8.2 12-lead review | Port Cardiotic's review screen (same React/TypeScript stack): waveform, measurements, statements, edit, sign. |
+| ☐ | M8.2 12-lead review | Cardiotic's review screen logic re-skinned to the med-ai design (rule 10): waveform, measurements, statements, edit, sign. |
 | ☐ | M8.3 Holter screens | Overview, events, beat relabel dialog, report. |
 | ☐ | M8.4 Live Assist board | Beds, flags, acknowledge (when module on). |
 | ☐ | M8.5 Site thresholds and integration settings | Admin screens. |
@@ -283,6 +291,7 @@ Hindi/Marathi/Tamil interface, ABHA/ABDM, SMS/WhatsApp notifications.
 | 2026-12-09 | Deployment: connected (central) and isolated (on-site); four patterns, built after the product (D1–D5) |
 | 2026-12-09 | AI endpoints configurable per hospital |
 | 2026-12-09 | Medicine AI suggestions: optional, default off, switchable |
+| 2026-12-09 | The med-ai UI/design system is the only UI; all imported screens are rebuilt in it |
 
 ## Open questions (needed before the milestone shown)
 
