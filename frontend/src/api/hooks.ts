@@ -27,7 +27,10 @@ export const qk = {
   consultation: (id: string) => ["consultation", id] as const,
 };
 
-export const useMe = () => useQuery({ queryKey: qk.me, queryFn: () => api<User>("/api/auth/me"), retry: false, staleTime: 60_000 });
+/** The provider's console (/platform) has its own sign-in; there is no hospital account to ask for. */
+const inConsole = () => window.location.pathname.startsWith("/platform");
+export const useMe = () =>
+  useQuery({ queryKey: qk.me, queryFn: () => api<User>("/api/auth/me"), retry: false, staleTime: 60_000, enabled: !inConsole() });
 /** The hospital a sign-in link names (?h=CODE), else the one this browser last signed in to. */
 export const HOSPITAL_KEY = "medai.hospital";
 export function preferredHospital(): string {

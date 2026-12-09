@@ -89,16 +89,16 @@ controls which modules each hospital has. On a single-hospital install it simply
 | ☑ | Settings per hospital | Runtime config stored per hospital (`hospital_settings`), cached per hospital; defaults from the server environment. |
 | ☑ | Isolation tests | `tests/test_isolation.py` (14 tests): patients, documents, files, vectors, FTS, settings, branding, counters, audit chain, users, roles, partner keys, suspension, same-email sign-in, and a sweep of every id-bearing API route (no reads leak, no changes). Plus a guard that raw SQL appears only where reviewed. |
 
-### M1.2 Superadmin (platform)
-| ☐ | Task | Detail |
+### M1.2 Superadmin (platform) — done 2026-12-09
+| ☑ | Task | Detail |
 |---|---|---|
-| ☐ | Platform users | Separate `platform_users` table and login (`/platform`), MFA mandatory; never listed inside a hospital. |
-| ☐ | Hospital management | Create / edit / suspend / reactivate / delete (with typed confirmation and export first) a hospital; create its first admin; reset that admin's access. |
-| ☐ | Packages | Package definitions (Clinic Basic, Clinic AI, Imaging Centre, Lab, Hospital, Hospital + Cardiac) = a set of modules + limits (doctors, staff, branches, AI usage). |
-| ☐ | Platform dashboard | Hospitals, users, patients, studies, AI calls per hospital; hospitals near limits; recent platform actions. |
-| ☐ | Support access | Superadmin may enter a hospital only through a time-limited, reason-recorded "support session" that the hospital's audit log shows. |
-| ☐ | Platform audit | Every superadmin action logged in a platform audit log. |
-| ☐ | Console UI | Platform screens in the same frontend under `/platform`. |
+| ☑ | Platform users | `platform_users` / `platform_sessions`, own cookie `medai_platform` (strict, 30 min idle, 12 h max), lockout, two-step sign-in mandatory in production, password change forced on first sign-in. First account from `PLATFORM_ADMIN_*` or `cli create-platform-admin`. Never visible inside a hospital. |
+| ☑ | Hospital management | Create (with first administrator and a one-time temporary password), edit, suspend / reactivate (signs everyone out), reset or add an administrator, export everything (zip of records + files), delete — only when suspended, exported in the last 7 days, the code typed, and never the last hospital. |
+| ☑ | Packages | Six defaults (Clinic Basic, Clinic AI, Imaging Centre, Lab, Hospital, Hospital + Cardiac) = modules + limits (doctors, staff, branches, patients, AI uses / month, storage). Editable; can be retired. Module catalogue in `app/core/modules.py`. Limits are shown, enforcement arrives with M1.3. |
+| ☑ | Platform dashboard | Totals, hospitals near / over limits, per-hospital usage, recent console actions. |
+| ☑ | Support access | `POST /api/platform/hospitals/{id}/support` with a reason (≥ 10 characters) and 5–240 minutes: a hidden support account, hard end time (`user_sessions.not_after`), `support.start` in the hospital's own audit log, banner in the hospital app. Support accounts never count as seats and are never listed. |
+| ☑ | Platform audit | `platform_audit`, hash-chained like the hospital logs; verify from the console. |
+| ☑ | Console UI | `/platform`: Overview, Hospitals, hospital detail, Packages, Activity, Team — same design as the hospital app. Licence and backup screens hide from hospital administrators once there are several hospitals. Docs: `docs/PLATFORM-CONSOLE.md`. |
 
 ### M1.3 Modules and switches
 | ☐ | Task | Detail |

@@ -1,12 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
 import { Link } from "react-router";
+import { useBranding } from "@/api/hooks";
 import { api } from "@/lib/api";
 
 /** Shown to administrators only, when the licence or the backups need attention. Never blocks anything. */
 export function AdminBanner() {
-  const { data: lic } = useQuery({ queryKey: ["licence"], queryFn: () => api<{ mode: string; message: string; enforced: boolean }>("/api/system/licence"), staleTime: 300000 });
-  const { data: bk } = useQuery({ queryKey: ["backup"], queryFn: () => api<{ last_ok_at?: string; supported: boolean }>("/api/system/backup"), staleTime: 300000 });
+  // With several hospitals, licence and backups belong to the MED-AI console, not to a hospital's administrator.
+  const { data: branding } = useBranding();
+  const enabled = branding !== undefined && !branding.multi_hospital;
+  const { data: lic } = useQuery({ queryKey: ["licence"], queryFn: () => api<{ mode: string; message: string; enforced: boolean }>("/api/system/licence"), staleTime: 300000, enabled });
+  const { data: bk } = useQuery({ queryKey: ["backup"], queryFn: () => api<{ last_ok_at?: string; supported: boolean }>("/api/system/backup"), staleTime: 300000, enabled });
   const stale = bk?.supported && (!bk.last_ok_at || Date.now() - new Date(bk.last_ok_at).getTime() > 36 * 3600 * 1000);
   const licenceProblem = lic && lic.enforced && ["grace", "expired", "invalid"].includes(lic.mode);
   const items = [

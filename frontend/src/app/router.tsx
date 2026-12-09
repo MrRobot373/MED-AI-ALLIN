@@ -30,6 +30,15 @@ const OrdersTab = lazy(() => import("@/features/workspace/OrdersTab"));
 const LettersTab = lazy(() => import("@/features/workspace/LettersTab"));
 const PrescriptionsTab = lazy(() => import("@/features/workspace/PrescriptionsTab"));
 const FrontDeskHome = lazy(() => import("@/features/frontdesk/FrontDeskHome"));
+// The MED-AI provider's console: its own sign-in, never mixed with a hospital's.
+const PlatformLogin = lazy(() => import("@/features/platform/PlatformLogin"));
+const PlatformShell = lazy(() => import("@/features/platform/PlatformShell"));
+const PlatformDashboard = lazy(() => import("@/features/platform/PlatformDashboard"));
+const PlatformHospitals = lazy(() => import("@/features/platform/HospitalsPage"));
+const PlatformHospital = lazy(() => import("@/features/platform/HospitalDetailPage"));
+const PlatformPackages = lazy(() => import("@/features/platform/PackagesPage"));
+const PlatformAudit = lazy(() => import("@/features/platform/PlatformAuditPage"));
+const PlatformTeam = lazy(() => import("@/features/platform/TeamPage"));
 
 const page = (el: ReactNode) => (
   <Suspense fallback={<div className="flex justify-center py-24"><Spinner className="size-5" /></div>}>{el}</Suspense>
@@ -50,6 +59,21 @@ const clinical = (el: ReactNode) => page(<Clinical>{el}</Clinical>);
 
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage />, errorElement: <RouteError /> },
+  { path: "/platform/login", element: page(<PlatformLogin />), errorElement: <RouteError /> },
+  {
+    path: "/platform",
+    element: page(<PlatformShell />),
+    errorElement: <RouteError />,
+    children: [
+      { index: true, element: page(<PlatformDashboard />) },
+      { path: "hospitals", element: page(<PlatformHospitals />) },
+      { path: "hospitals/:id", element: page(<PlatformHospital />) },
+      { path: "packages", element: page(<PlatformPackages />) },
+      { path: "audit", element: page(<PlatformAudit />) },
+      { path: "team", element: page(<PlatformTeam />) },
+      { path: "*", element: <Navigate to="/platform" replace /> },
+    ],
+  },
   {
     path: "/",
     element: <AppShell />,

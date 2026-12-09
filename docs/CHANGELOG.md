@@ -1,5 +1,21 @@
 # Changelog
 
+## M1.2 — MED-AI provider console (2026-12-09)
+
+- **Console at `/platform`** for the MED-AI provider, with its own accounts and sign-in (two-step sign-in required in
+  production). Screens: Overview, Hospitals, Packages, Activity, Team. Setup: `docs/PLATFORM-CONSOLE.md`.
+- **Hospitals:** create one with its first administrator (temporary password shown once), edit, suspend and
+  reactivate, reset an administrator's access, export all of a hospital's data, delete a hospital (only after it is
+  suspended and exported).
+- **Packages:** six ready-made packages of modules and limits, editable. Each hospital shows its usage against its
+  package. (Switching modules off in the app follows in M1.3.)
+- **Support sessions:** the provider can open a hospital's app for a limited time with a written reason; the
+  hospital's audit log records it and a banner is shown throughout.
+- **Activity log** of everything done in the console, tamper-evident and verifiable.
+- Hospital administrators no longer see the Licence and Backups screens once an installation serves several
+  hospitals; the provider runs those.
+- Fix: the theme script before first paint was blocked by the Content-Security-Policy; it is now a file.
+
 ## M1.1 — Hospitals and data isolation (2026-12-09)
 
 - **Several hospitals on one installation.** New `hospitals` table; every hospital's people, patients, documents,

@@ -34,7 +34,8 @@ export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () =
 }
 
 /** Enrolment: scan the code → type the 6 digits → keep the recovery codes. */
-export function MfaEnrol({ onFinished }: { onFinished: () => void }) {
+/** `base` lets the MED-AI console reuse the same enrolment against its own sign-in. */
+export function MfaEnrol({ onFinished, base = "/api/auth" }: { onFinished: () => void; base?: string }) {
   const qc = useQueryClient();
   const [setup, setSetup] = useState<{ secret: string; otpauth_uri: string } | null>(null);
   const [qr, setQr] = useState<string>("");
@@ -43,17 +44,17 @@ export function MfaEnrol({ onFinished }: { onFinished: () => void }) {
   const [codes, setCodes] = useState<string[] | null>(null);
 
   useEffect(() => {
-    api<{ secret: string; otpauth_uri: string }>("/api/auth/mfa/setup", { method: "POST" })
+    api<{ secret: string; otpauth_uri: string }>(`${base}/mfa/setup`, { method: "POST" })
       .then(async (s) => { setSetup(s); setQr(await QRCode.toDataURL(s.otpauth_uri, { margin: 1, width: 192 })); })
       .catch((e) => toast.error(e instanceof ApiError ? e.message : "Could not start setup"));
-  }, []);
+  }, [base]);
 
   const enable = async () => {
     setBusy(true);
     try {
-      const r = await api<{ recovery_codes: string[] }>("/api/auth/mfa/enable", { method: "POST", body: { code } });
+      const r = await api<{ recovery_codes: string[] }>(`${base}/mfa/enable`, { method: "POST", body: { code } });
       setCodes(r.recovery_codes);
-      qc.setQueryData<User>(qk.me, (u) => (u ? { ...u, mfa_enabled: true } : u));
+      if (base === "/api/auth") qc.setQueryData<User>(qk.me, (u) => (u ? { ...u, mfa_enabled: true } : u));
     } catch (e) { toast.error(e instanceof ApiError ? e.message : "Failed"); }
     finally { setBusy(false); }
   };

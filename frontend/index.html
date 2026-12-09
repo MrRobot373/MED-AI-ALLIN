@@ -6,16 +6,8 @@
     <link rel="icon" type="image/svg+xml" href="/brand-mark.svg" />
     <meta name="theme-color" content="#246BFD" />
     <title>MED-AI</title>
-    <script>
-      // Apply the last-used theme before first paint (no flash of the wrong theme).
-      (function () {
-        try {
-          var p = JSON.parse(localStorage.getItem("gms.appearance") || "{}");
-          var dark = p.theme === "dark" || (p.theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-          if (dark) document.documentElement.classList.add("dark");
-        } catch (e) {}
-      })();
-    </script>
+    <!-- Applies the last-used theme before first paint. A file, not inline: the CSP allows only same-origin scripts. -->
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>
