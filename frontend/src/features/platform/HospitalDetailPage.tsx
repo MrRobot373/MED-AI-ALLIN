@@ -131,6 +131,7 @@ export default function HospitalDetailPage() {
               <KeyValue label="Email" value={h.contact_email || "—"} />
               <KeyValue label="Phone" value={h.contact_phone || "—"} />
               <KeyValue label="City" value={[h.city, h.country].filter(Boolean).join(", ") || "—"} />
+              <KeyValue label="Subscription" value={h.subscription_start || h.subscription_end ? `${h.subscription_start ? fmtDate(h.subscription_start) : "…"} – ${h.subscription_end ? fmtDate(h.subscription_end) : "open-ended"}` : "—"} />
               {h.notes && <p className="whitespace-pre-wrap pt-1 text-[0.8rem] text-muted-foreground">{h.notes}</p>}
             </CardBody>
           </Card>
@@ -179,11 +180,15 @@ function Simple({ open, onClose, title, icon, description, children, action }: {
 }
 
 function EditDialog({ h, open, onClose, onSaved }: DlgProps & { onSaved: (h: Hospital) => void }) {
-  const pick = () => ({ name: h.name, kind: h.kind, contact_name: h.contact_name ?? "", contact_email: h.contact_email ?? "", contact_phone: h.contact_phone ?? "", city: h.city ?? "", country: h.country ?? "", notes: h.notes ?? "" });
+  const pick = () => ({ name: h.name, kind: h.kind, contact_name: h.contact_name ?? "", contact_email: h.contact_email ?? "", contact_phone: h.contact_phone ?? "", city: h.city ?? "", country: h.country ?? "", notes: h.notes ?? "", subscription_start: h.subscription_start ?? "", subscription_end: h.subscription_end ?? "" });
   const [f, setF] = useState(pick);
   useEffect(() => { if (open) setF(pick()); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = useMutation({
-    mutationFn: () => api<Hospital>(`/api/platform/hospitals/${h.id}`, { method: "PATCH", body: f }),
+    mutationFn: () => {
+      const { subscription_start, subscription_end, ...rest } = f;
+      const period = subscription_start || subscription_end ? { subscription_start: subscription_start || null, subscription_end: subscription_end || null } : { clear_subscription: true };
+      return api<Hospital>(`/api/platform/hospitals/${h.id}`, { method: "PATCH", body: { ...rest, ...period } });
+    },
     onSuccess: (fresh) => { onSaved(fresh); toast.success("Saved"); onClose(); },
     onError: err("Could not save"),
   });
@@ -198,6 +203,8 @@ function EditDialog({ h, open, onClose, onSaved }: DlgProps & { onSaved: (h: Hos
         <Field label="Contact phone"><Input {...bind("contact_phone")} /></Field>
         <Field label="City"><Input {...bind("city")} /></Field>
         <Field label="Country"><Input {...bind("country")} /></Field>
+        <Field label="Subscription from"><Input type="date" {...bind("subscription_start")} /></Field>
+        <Field label="Subscription until" hint="Shown to the hospital. Nothing changes when it ends."><Input type="date" {...bind("subscription_end")} /></Field>
         <Field label="Notes" className="sm:col-span-2" hint="Only the console sees these."><Textarea rows={3} {...bind("notes")} /></Field>
       </div>
     </Simple>

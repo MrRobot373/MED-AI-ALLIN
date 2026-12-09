@@ -18,7 +18,7 @@ import { WorksForDialog } from "./WorksForDialog";
 import { BASE_ROLES, rolesKey, type RoleRow } from "./RolesSection";
 import { NumberField, SaveBar, SettingsCard } from "../parts";
 
-async function resizeLogo(file: File): Promise<string> {
+export async function resizeLogo(file: File): Promise<string> {
   const img = await createImageBitmap(file);
   const size = 128;
   const scale = Math.min(size / img.width, size / img.height, 1);

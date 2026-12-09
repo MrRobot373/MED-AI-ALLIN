@@ -52,7 +52,9 @@ def plan(db: DB, _: AdminUser):
             }
         )
     return {
-        "hospital": {"code": h.code, "name": h.name},
+        "hospital": {"code": h.code, "name": h.name, "since": h.created_at},
+        # For information only: nothing changes when the period ends (decided with the product owner).
+        "subscription": {"start": h.subscription_start, "end": h.subscription_end},
         "source": "package" if pkg else "licence",
         "package": {"name": pkg.name, "description": pkg.description} if pkg else None,
         "modules": [

@@ -26,6 +26,7 @@ const AssistantPage = lazy(() => import("@/features/assistant/AssistantPage"));
 const ToolsPage = lazy(() => import("@/features/tools/ToolsPage"));
 const LibraryPage = lazy(() => import("@/features/library/LibraryPage"));
 const AuditPage = lazy(() => import("@/features/audit/AuditPage"));
+const AdminHomePage = lazy(() => import("@/features/admin/AdminHomePage"));
 const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
 const ConsultationTab = lazy(() => import("@/features/consult/ConsultationTab"));
 const OrdersTab = lazy(() => import("@/features/workspace/OrdersTab"));
@@ -123,6 +124,7 @@ export const router = createBrowserRouter([
       { path: "tools", element: mod(TOOL_MODULES, <ToolsPage />, true) },
       { path: "library", element: mod("knowledge", <LibraryPage />, true) },
       { path: "audit", element: page(<AuditPage />) },
+      { path: "admin", element: page(<AdminHomePage />) },
       { path: "settings", element: <Navigate to="/settings/profile" replace /> },
       { path: "settings/:section", element: page(<SettingsPage />) },
       { path: "*", element: <Navigate to="/" replace /> },

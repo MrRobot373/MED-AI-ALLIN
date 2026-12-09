@@ -6,11 +6,13 @@ import { Badge, Checkbox, EmptyState, Skeleton, SwitchRow, Table, TBody, TD, TH,
 import { LimitMeter } from "@/features/platform/parts";
 import type { LimitStatus } from "@/features/platform/api";
 import { api, ApiError } from "@/lib/api";
+import { fmtDate } from "@/lib/utils";
 import { SaveBar, SettingsCard } from "../parts";
 
 interface PlanModule { key: string; label: string; description: string; planned: boolean; allowed: boolean; on: boolean; locked: boolean; personal: boolean }
 interface Plan {
-  hospital: { code: string; name: string };
+  hospital: { code: string; name: string; since?: string };
+  subscription?: { start: string | null; end: string | null };
   source: "package" | "licence";
   package: { name: string; description: string | null } | null;
   modules: PlanModule[];
@@ -64,6 +66,11 @@ export function PlanSection() {
         description={plan.source === "package" ? "Chosen with your MED-AI provider. To change it, contact them." : "Set by this installation's licence."}
         badge={<Badge tone="primary">{plan.package?.name ?? "Licence"}</Badge>}>
         {plan.package?.description && <p className="text-sm text-muted-foreground">{plan.package.description}</p>}
+        <div className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-3" data-testid="subscription">
+          <div><span className="text-muted-foreground">Hospital:</span> {plan.hospital.name} <span className="text-xs text-muted-foreground">({plan.hospital.code})</span></div>
+          {plan.hospital.since && <div><span className="text-muted-foreground">On MED-AI since:</span> {fmtDate(plan.hospital.since)}</div>}
+          {(plan.subscription?.start || plan.subscription?.end) && <div><span className="text-muted-foreground">Subscription:</span> {plan.subscription.start ? fmtDate(plan.subscription.start) : "…"} – {plan.subscription.end ? fmtDate(plan.subscription.end) : "open-ended"}</div>}
+        </div>
         {plan.limits.length ? (
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{plan.limits.map((l) => <LimitMeter key={l.key} l={l} />)}</div>

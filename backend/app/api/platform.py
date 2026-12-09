@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -440,6 +440,9 @@ class HospitalIn(BaseModel):
 
 class HospitalUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
+    subscription_start: date | None = None
+    subscription_end: date | None = None
+    clear_subscription: bool = False
     kind: Literal["clinic", "hospital", "laboratory", "imaging_centre", "other"] | None = None
     package_id: str | None = None
     clear_package: bool = False
@@ -484,6 +487,8 @@ def _hospital_out(db: Session, h: Hospital, *, with_usage: bool = True) -> dict:
         "package": {"id": pkg.id, "name": pkg.name, "modules": pkg.modules, "limits": pkg.limits} if pkg else None,
         "created_at": h.created_at,
         "exported_at": h.exported_at,
+        "subscription_start": h.subscription_start,
+        "subscription_end": h.subscription_end,
         **{k: getattr(h, k) for k in _CONTACT},
     }
     if with_usage:
@@ -567,6 +572,18 @@ def update_hospital(hospital_id: str, body: HospitalUpdate, request: Request, u:
         if v is not None and v != getattr(h, k):
             changed[k] = v
             setattr(h, k, v)
+    if body.clear_subscription:
+        if h.subscription_start or h.subscription_end:
+            changed["subscription"] = None
+        h.subscription_start = h.subscription_end = None
+    else:
+        for k in ("subscription_start", "subscription_end"):
+            v = getattr(body, k)
+            if v is not None and v != getattr(h, k):
+                changed[k] = v.isoformat()
+                setattr(h, k, v)
+        if h.subscription_start and h.subscription_end and h.subscription_end < h.subscription_start:
+            raise HTTPException(422, "The subscription cannot end before it starts.")
     if body.clear_package and h.package_id is not None:
         changed["package_id"] = None
         h.package_id = None

@@ -26,6 +26,8 @@ export interface Hospital {
   status_reason: string | null; package: { id: string; name: string; modules: string[]; limits: Record<string, number> } | null;
   created_at: string; exported_at: string | null; contact_name: string | null; contact_email: string | null;
   contact_phone: string | null; city: string | null; country: string | null; notes: string | null;
+  /** Subscription period, for information only: nothing changes when it ends. */
+  subscription_start?: string | null; subscription_end?: string | null;
   usage: Usage; limits: LimitStatus[]; recent_actions?: PlatformAuditRow[];
   /** Modules the hospital's administrator switched off inside its package (detail view only). */
   modules_off?: string[];

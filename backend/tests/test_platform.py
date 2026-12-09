@@ -262,3 +262,20 @@ def test_console_accounts(console):
         console.patch(f"/api/platform/users/{made.json()['id']}", json={"is_active": False}).json()["is_active"]
         is False
     )
+
+
+def test_subscription_dates_are_shown_and_change_nothing(console):
+    h = _new_hospital(console)
+    r = console.patch(
+        f"/api/platform/hospitals/{h['id']}",
+        json={"subscription_start": "2025-01-01", "subscription_end": "2025-12-31"},
+    )
+    assert r.status_code == 200 and r.json()["subscription_end"] == "2025-12-31"
+    bad = console.patch(f"/api/platform/hospitals/{h['id']}", json={"subscription_end": "2024-01-01"})
+    assert bad.status_code == 422
+    tmp = h["admin"]["temporary_password"]
+    _hospital_login(console, "admin@city.test", tmp)
+    console.post("/api/auth/me/password", json={"current_password": tmp, "new_password": "Silver-Comet-Lake-82"})
+    plan = console.get("/api/plan").json()
+    assert plan["subscription"] == {"start": "2025-01-01", "end": "2025-12-31"}  # long past: still works
+    assert console.get("/api/patients").status_code == 200

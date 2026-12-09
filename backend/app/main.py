@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 
 from app.api import (
+    admin_home,
     ai,
     audit,
     auth,
@@ -311,6 +312,7 @@ def create_app(*, skip_migrations: bool = False) -> FastAPI:
         departments,
         roles,
         staff_import,
+        admin_home,
         plan,
         platform_api,
     ):

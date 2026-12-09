@@ -9,6 +9,7 @@ import { useAppearance } from "@/app/appearance";
 import { Button, Select, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Kbd, SheetContent, Spinner, Tooltip } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { AdminBanner } from "./AdminBanner";
+import { AutoOnboarding } from "@/features/admin/OnboardingWizard";
 import { SupportBanner } from "./SupportBanner";
 import { BrandMark } from "./BrandMark";
 import { CommandPaletteProvider, usePalette } from "./CommandPalette";
@@ -18,12 +19,12 @@ import { canSeeClinical } from "@/lib/roles";
 import { StatusIndicator } from "./StatusIndicator";
 import { UserMenu } from "./UserMenu";
 
-/** Keyboard "go to" shortcuts: G then H/I/P/A/L/S. */
+/** Keyboard "go to" shortcuts: G then H/I/P/A/L/S/M. */
 function useGoShortcuts() {
   const navigate = useNavigate();
   const pending = useRef(false);
   useEffect(() => {
-    const map: Record<string, string> = { h: "/", i: "/inbox", p: "/patients", a: "/assistant", l: "/library", s: "/settings" };
+    const map: Record<string, string> = { h: "/", i: "/inbox", p: "/patients", a: "/assistant", l: "/library", s: "/settings", m: "/admin" };
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -207,6 +208,7 @@ export function AppShell() {
           <main className={cn("min-w-0 flex-1", !fullBleed && "pb-2")}>
             {me.is_support && <SupportBanner until={me.support_until ?? null} />}
             {me.role === "admin" && !fullBleed && !me.is_support && <AdminBanner />}
+            {me.role === "admin" && !me.is_support && <AutoOnboarding />}
             <Outlet />
             {!fullBleed && <footer className="no-print mt-8 text-[0.7rem] text-muted-foreground">{branding?.disclaimer}</footer>}
           </main>

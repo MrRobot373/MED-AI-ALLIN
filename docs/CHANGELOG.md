@@ -1,5 +1,14 @@
 # Changelog
 
+## M2.7–M2.9 — Administration home, setup guide, subscription (2026-12-09)
+
+- **Administration** (left rail): people, roles, departments, branches and modules at a glance; what needs
+  attention; recent changes; the plan; the setup checklist.
+- **Setup guide:** a new hospital's administrator is walked through name and logo, address and registration for
+  prescriptions, departments, and adding doctors and staff. Every step can be skipped and reopened later.
+- **Subscription:** the MED-AI console records a hospital's subscription period; the hospital sees it with its
+  plan. It is for information only: nothing changes when it ends.
+
 ## M2.6 — Log management (2026-12-09)
 
 - **Audit log:** filter by department and dates, save filters as views, export exactly what is shown (exports are

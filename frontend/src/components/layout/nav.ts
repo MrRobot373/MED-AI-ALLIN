@@ -1,4 +1,4 @@
-import { BookOpenText, Home, Inbox, MessagesSquare, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
+import { BookOpenText, Building2, Home, Inbox, MessagesSquare, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
 import type { Role, User } from "@/api/types";
 import { hasModule, TOOL_MODULES, type ModuleKey } from "@/lib/modules";
 
@@ -27,6 +27,7 @@ export const PRIMARY_NAV: NavItem[] = [
 export const RAIL_NAV: NavItem[] = [
   { to: "/tools", label: "Clinical tools", icon: Stethoscope, roles: CLINICAL, module: TOOL_MODULES },
   { to: "/library", label: "Knowledge library", icon: BookOpenText, shortcut: "G L", roles: CLINICAL, module: "knowledge" },
+  { to: "/admin", label: "Administration", icon: Building2, roles: ["admin"], shortcut: "G M" },
   { to: "/audit", label: "Audit log", icon: ScrollText, roles: ["admin"] },
   { to: "/settings", label: "Settings", icon: Settings, shortcut: "G S" },
 ];

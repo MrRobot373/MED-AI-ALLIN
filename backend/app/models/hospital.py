@@ -5,9 +5,9 @@ hospital's (see app.tenancy). An on-site installation usually has exactly one.""
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import JSON, ForeignKey, String, Text
+from sqlalchemy import JSON, Date, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin, UTCDateTime, utcnow
@@ -41,6 +41,9 @@ class Hospital(TimestampMixin, Base):
     package_id: Mapped[str | None] = mapped_column(ForeignKey("packages.id", ondelete="SET NULL"), index=True)
     # Last full export of the hospital's data (required shortly before the hospital may be deleted).
     exported_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    # Subscription period, for information only (M2.9): nothing is limited or blocked when it ends.
+    subscription_start: Mapped[date | None] = mapped_column(Date)
+    subscription_end: Mapped[date | None] = mapped_column(Date)
 
 
 class HospitalSetting(HospitalScoped, Base):
