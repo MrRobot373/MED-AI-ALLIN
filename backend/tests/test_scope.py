@@ -195,3 +195,45 @@ def test_booking_options_follow_the_scope(client):
     login(client, "radio@test.local", PW)
     desk = client.get("/api/departments/bookable").json()
     assert desk["doctors"] == [] and desk["default"] == {"department_id": w["rad"]}
+
+
+def test_big_hospital_demo_works_as_the_spec_says(client):
+    """M2 done-when: OPD, cardiology and radiology, a receptionist per doctor and a radiology desk (spec §5)."""
+    from app.seed import BIG_HOSPITAL_PASSWORD, seed_big_hospital
+
+    db = hdb()
+    try:
+        ids = seed_big_hospital(db)
+        assert seed_big_hospital(db) == ids  # running it again changes nothing
+        for u in db.scalars(select(User).where(User.email.like("%@hospital.example"))):
+            u.must_change_password = False
+        db.commit()
+    finally:
+        db.close()
+    login(client)
+    users = {u["email"].split("@")[0]: u for u in client.get("/api/users").json()}
+    assert users["pooja.desk"]["scope"] == "assigned"
+    assert [d["id"] for d in users["pooja.desk"]["doctors"]] == [ids["kavita.shah"]]
+    assert [d["id"] for d in users["sunita.radiology"]["departments"]] == [ids["dept:Radiology"]]
+
+    opd = create_patient(client, mrn="B-1", first="Ravi", last="Joshi")["id"]
+    heart = create_patient(client, mrn="B-2", first="Neha", last="Joshi")["id"]
+    for pid, doc in ((opd, "kavita.shah"), (heart, "arjun.nair")):
+        assert client.post("/api/appointments", json={"patient_id": pid, "clinician_id": ids[doc]}).status_code == 201
+
+    def as_(who):
+        login(client, f"{who}@hospital.example", BIG_HOSPITAL_PASSWORD)
+
+    as_("arjun.nair")  # the cardiologist sends the patient for an X-ray
+    r = client.post(f"/api/patients/{heart}/orders", json={"test_name": "Chest X-ray", "category": "radiology"})
+    assert r.status_code == 201 and r.json()["department"]["id"] == ids["dept:Radiology"]
+
+    as_("pooja.desk")
+    assert set(_ids(client)) == {"B-1"}
+    as_("imran.desk")
+    assert set(_ids(client)) == {"B-2"}
+    assert client.get(f"/api/patients/{opd}").status_code == 404
+    as_("sunita.radiology")
+    assert set(_ids(client)) == {"B-2"}
+    as_("kavita.shah")  # doctors see the whole hospital
+    assert {"B-1", "B-2"} <= set(_ids(client))

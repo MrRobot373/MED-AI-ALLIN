@@ -2,6 +2,9 @@
 
 ## M2.10 — Site customization per hospital (2026-12-09)
 
+- **Demo of a larger hospital:** `python -m app.seed big-hospital` sets up OPD, Cardiology and Radiology with
+  their doctors and desks. M2 is complete.
+
 - **Settings → Customization:** your own names for menu items (e.g. “Registrations”), hide items you don't use,
   your own fields on registration and the visit (ABHA ID, insurance number…), and how patient and letter numbers look.
 - **Branding:** browser-tab icon, sign-in picture, appearance defaults for everyone, and which appearance settings

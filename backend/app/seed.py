@@ -1,6 +1,7 @@
 """Loads the clinic's starting data.
 
     python -m app.seed demo          # staff accounts, the 15 patient files, knowledge packs
+    python -m app.seed big-hospital  # departments with their doctors and desks (spec §5), no patients
     python -m app.seed knowledge     # (re)load knowledge packs only
     python -m app.seed today         # put today's expected patients on the day list again
     python -m app.seed reprocess     # retry documents that failed (e.g. AI was offline)
@@ -155,6 +156,66 @@ def seed_users(db) -> User:
         db.scalars(select(User).where(User.email == CLINICIAN_EMAIL)).first()
         or db.scalars(select(User).where(User.role == "admin")).first()
     )
+
+
+# A larger hospital (M2): OPD, cardiology and radiology, a receptionist for each doctor and a radiology desk.
+# Everyone is fictional; every account gets the same password and must change it at first sign-in.
+BIG_HOSPITAL_PASSWORD = "Demo-Hospital@2026"
+BIG_DEPARTMENTS = (("OPD", "opd"), ("Cardiology", "cardiology"), ("Radiology", "radiology"))
+BIG_STAFF = (
+    # email, name, title, specialty, role, department, works for (doctor's email)
+    ("kavita.shah@hospital.example", "Dr. Kavita Shah", "Dr.", "General Medicine", "clinician", "OPD", None),
+    ("arjun.nair@hospital.example", "Dr. Arjun Nair", "Dr.", "Cardiology", "clinician", "Cardiology", None),
+    ("farah.khan@hospital.example", "Dr. Farah Khan", "Dr.", "Radiology", "clinician", "Radiology", None),
+    ("pooja.desk@hospital.example", "Pooja Kulkarni", None, "Reception", "front_desk", None, "kavita.shah"),
+    ("imran.desk@hospital.example", "Imran Sheikh", None, "Reception", "front_desk", None, "arjun.nair"),
+    ("sunita.radiology@hospital.example", "Sunita Patil", None, "Radiology desk", "front_desk", "Radiology", None),
+)
+
+
+def seed_big_hospital(db) -> dict[str, str]:
+    """Departments, doctors and desks of a larger hospital. Safe to run again: what exists is left alone."""
+    from app.models import Department, UserDepartment, UserDoctor
+    from app.services import branches
+
+    depts = {}
+    for name, kind in BIG_DEPARTMENTS:
+        d = db.scalars(select(Department).where(Department.name == name)).first()
+        if d is None:
+            d = Department(name=name, kind=kind)
+            db.add(d)
+            db.flush()
+        depts[name] = d.id
+    people: dict[str, str] = {}
+    for email, name, title, spec, role, dept, _ in BIG_STAFF:
+        u = db.scalars(select(User).where(User.email == email)).first()
+        if u is None:
+            u = User(
+                email=email,
+                full_name=name,
+                title=title,
+                specialty=spec,
+                role=role,
+                password_hash=hash_password(BIG_HOSPITAL_PASSWORD),
+                must_change_password=True,
+            )
+            db.add(u)
+            db.flush()
+        people[email.split("@")[0]] = u.id
+        if dept and not db.get(UserDepartment, (u.id, depts[dept])):
+            db.add(UserDepartment(user_id=u.id, department_id=depts[dept]))
+    for email, *_, boss in BIG_STAFF:
+        me = people[email.split("@")[0]]
+        u = db.get(User, me)
+        if u.role == "front_desk":
+            u.scope = "assigned"  # a desk sees only its doctor's or department's patients (M2.2)
+        if boss and not db.get(UserDoctor, (me, people[boss])):
+            db.add(UserDoctor(user_id=me, doctor_id=people[boss]))
+    db.commit()
+    for uid in people.values():
+        branches.ensure_membership(db, db.get(User, uid))
+    db.commit()
+    return {**people, **{f"dept:{k}": v for k, v in depts.items()}}
 
 
 def _d(s: str | None) -> date | None:
@@ -445,6 +506,11 @@ def main(argv: list[str]) -> int:
             ids += seed_knowledge(db, admin)
             ids += seed_patients(db, clinician)
             seed_today(db, clinician)
+        elif cmd == "big-hospital":
+            made = seed_big_hospital(db)
+            print(f"{sum(1 for k in made if not k.startswith('dept:'))} accounts in OPD, Cardiology and Radiology.")
+            print(f"Password for each: {BIG_HOSPITAL_PASSWORD} (changed at first sign-in).")
+            return 0
         elif cmd == "today":
             print(f"Added {seed_today(db, seed_users(db))} patients to today's list")
             return 0

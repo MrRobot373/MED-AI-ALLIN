@@ -114,7 +114,7 @@ switching a module off at any level removes it from both API and UI; all existin
 
 ---
 
-## M2 — Organisation and administration (M–L)
+## M2 — Organisation and administration (M–L) — ☑ done 2026-12-09
 
 **Goal:** a big hospital can model departments and per-person access; small clinics stay simple.
 
@@ -194,6 +194,11 @@ never the component designs; every accent colour is passed through the existing 
 
 **Done when:** a "big hospital" demo setup with OPD, radiology and cardiology departments, a receptionist per doctor
 and a radiology receptionist works as described in spec §5; scope tests prove nobody sees outside their scope.
+
+☑ Checked: `python -m app.seed big-hospital` creates OPD, Cardiology and Radiology with a doctor each, a receptionist for
+the OPD doctor and for the cardiologist, and a radiology desk (all fictional, password changed at first sign-in);
+`tests/test_scope.py::test_big_hospital_demo_works_as_the_spec_says` and the other scope tests prove each desk sees
+only its own patients.
 
 ---
 
