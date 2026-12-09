@@ -1,0 +1,297 @@
+# MED-AI — Development plan
+
+The plan we follow to turn the three source projects into one product. Read with:
+[MED-AI-PRODUCT-SPEC.md](MED-AI-PRODUCT-SPEC.md) (what the product is), [MED-AI-DESIGN.md](MED-AI-DESIGN.md)
+(design decisions), [ANALYSIS.md](ANALYSIS.md) (what each source project contains).
+
+Status marks: ☐ not started · ◐ in progress · ☑ done. Sizes: **S** (a day or two), **M** (about a week),
+**L** (two to three weeks) of focused work for one developer with AI assistance; they are rough and will be revised after M1.
+
+---
+
+## 0. Working rules (apply to every milestone)
+
+1. **One codebase, one product.** The med-ai core is the base. Imaging and ECG are ported *into* it as modules.
+   No per-customer forks: customer differences are configuration, switches or add-on modules.
+2. **Hospital ID on every record** from M1 onwards, even when only one hospital exists.
+3. **AI endpoints are settings, never hard-coded** (per hospital). Every AI feature has an "AI unavailable" path.
+4. **Code runs on SQLite and PostgreSQL.** Schema changes only through Alembic migrations.
+5. **Access through permissions,** never role names (`user.can("imaging.verify")`), enforced on the server; the UI only hides.
+6. **Every milestone ends green:** all backend tests, frontend type check, lint and unit tests pass; new code has tests;
+   a short "what changed / how to try it" note is added to `docs/CHANGELOG.md`.
+7. **Git:** work on a branch, small commits, push at the end of each task; a pull request per milestone when the owner asks for review.
+8. **No secrets in code.** Defaults are blank or `change-me`; real values only in `.env` or the settings screen.
+9. **AI output is always a draft** that a named person verifies; accept/reject is logged.
+
+---
+
+## 1. Milestone overview
+
+| # | Milestone | Size | Depends on | Outcome |
+|---|---|---|---|---|
+| M0 | Repository setup and housekeeping | S | — | One product folder, MED-AI branding, CI, clean starting point |
+| M1 | Foundation: hospitals, superadmin, module switches | L | M0 | Many hospitals in one system, fully isolated; you control modules per hospital |
+| M2 | Organisation and administration | M–L | M1 | Departments, scoped permissions, roles screen, log management, onboarding |
+| M3 | OPD flow: tokens, consent, medicine AI | M | M1 (M2 for scopes) | Reception → token → doctor flow complete; medicine suggestions with switches |
+| M4 | Orders and department worklists | M | M2 | Doctor's order reaches the right department's queue and comes back |
+| M5 | Imaging module — backend | L | M4 | Scan → AI draft report → radiologist sign → result to doctor + assistant |
+| M6 | Imaging module — screens | L | M5 | Radiology worklist, viewer, report editor, scan chat in the app |
+| M7 | ECG module — backend | L | M4 | ECG file → analysis → review → sign → PDF/HL7/FHIR, linked to patient and order |
+| M8 | ECG module — screens | M–L | M7 | ECG worklist, 12-lead review, Holter, Live Assist board |
+| M9 | Unified patient timeline and dashboards | M | M5, M7 | One view of visits, labs, scans, ECGs; cross-module inbox |
+| M10 | Release candidate | M–L | M1–M9 | Real-model evaluation, security pass, demo data, documentation |
+| D1–D5 | Deployment patterns (later) | — | M10 | Hosted, hybrid, on-site, Windows install (spec §9) |
+
+Order of work: M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9 → M10. M3 can run alongside M2;
+M7/M8 can start before M6 is finished if two people work on the project.
+
+---
+
+## M0 — Repository setup and housekeeping (S)
+
+**Goal:** a clean single product folder to build in; the other two apps kept only as a reference until ported.
+
+| ☐ | Task | Detail |
+|---|---|---|
+| ☐ | M0.1 Product folder | Move `apps/med-ai` to the repository root (`backend/`, `frontend/`, `deploy/`, `scripts/`, `knowledge-packs/`, `patient-files/`, `tools/`). Move `apps/medicalai` and `apps/cardiotic-ai` to `reference/` (read-only, deleted after M6 and M8). |
+| ☐ | M0.2 Branding | Rename GMS Clinical AI → **MED-AI** in UI defaults, docs, package names, PDF footers; keep white-label settings working. |
+| ☐ | M0.3 Dev setup | One `scripts/setup.sh` and `scripts/dev.sh` for the merged product; `.env.example` complete; mock AI server works. |
+| ☐ | M0.4 CI | GitHub Actions: backend tests, frontend type check + lint + unit tests, Docker build. Runs on every push. |
+| ☐ | M0.5 Seat loophole | Custom roles with base role *admin* currently use no licence seat even if they treat patients; count `clinical.treating` roles as clinician seats. |
+| ☐ | M0.6 Changelog | `docs/CHANGELOG.md` started. |
+| ☐ | M0.7 MedicalAi tests | Its backend tests are not in its GitHub repo. Ask the owner for them; if unavailable, the imaging port writes new tests (planned in M5). |
+
+**Done when:** `scripts/dev.sh` runs the product; CI is green on the branch; README describes the new layout.
+
+---
+
+## M1 — Foundation: hospitals, superadmin, module switches (L)
+
+**Goal:** one MED-AI system serves many hospitals with no data crossing between them; the superadmin (you)
+controls which modules each hospital has. On a single-hospital install it simply has one hospital.
+
+### M1.1 Hospitals (tenants) and data isolation
+| ☐ | Task | Detail |
+|---|---|---|
+| ☐ | Hospital table | `hospitals`: name, code, type (clinic / imaging centre / lab / hospital), contact, status (active/suspended), package, created_at. |
+| ☐ | `hospital_id` everywhere | Add a non-null, indexed `hospital_id` to every hospital-owned table (users, roles, patients, encounters, documents, chunks, prescriptions, orders, appointments, letters, settings, audit, branches, API tokens, webhooks…). Migration puts existing data into a "default" hospital. |
+| ☐ | Scoped data access | A request-scoped hospital context; a SQLAlchemy session-level filter so every query on a hospital-owned table is automatically restricted; inserts get the hospital automatically. A query that bypasses it must be explicit and audited. |
+| ☐ | Files and search | Per-hospital folders for uploads and backups; per-hospital vector collections (Qdrant) and FTS rows filtered by hospital. |
+| ☐ | Unique keys per hospital | MRN, user email, role names, counters (prescription and letter numbers) unique **within** a hospital, not globally. |
+| ☐ | Settings per hospital | Runtime config (AI endpoints, branding, security, formulary) stored per hospital; platform defaults as fallback. |
+| ☐ | Isolation tests | Automated suite: create two hospitals with data, call every API route as each hospital's users, assert nothing from the other is visible or changeable (including search, AI context, files, exports). |
+
+### M1.2 Superadmin (platform)
+| ☐ | Task | Detail |
+|---|---|---|
+| ☐ | Platform users | Separate `platform_users` table and login (`/platform`), MFA mandatory; never listed inside a hospital. |
+| ☐ | Hospital management | Create / edit / suspend / reactivate / delete (with typed confirmation and export first) a hospital; create its first admin; reset that admin's access. |
+| ☐ | Packages | Package definitions (Clinic Basic, Clinic AI, Imaging Centre, Lab, Hospital, Hospital + Cardiac) = a set of modules + limits (doctors, staff, branches, AI usage). |
+| ☐ | Platform dashboard | Hospitals, users, patients, studies, AI calls per hospital; hospitals near limits; recent platform actions. |
+| ☐ | Support access | Superadmin may enter a hospital only through a time-limited, reason-recorded "support session" that the hospital's audit log shows. |
+| ☐ | Platform audit | Every superadmin action logged in a platform audit log. |
+| ☐ | Console UI | Platform screens in the same frontend under `/platform`. |
+
+### M1.3 Modules and switches
+| ☐ | Task | Detail |
+|---|---|---|
+| ☐ | Module catalogue | `core`, `front_desk`, `tokens`, `ai_assistant`, `ai_consult`, `medicine_ai`, `report_reading`, `imaging`, `ecg`, `ecg_live`, `letters`, `integrations`, … |
+| ☐ | Layered switches | Effective = **package allows** ∧ **hospital admin switched on** ∧ **department switched on** ∧ **user preference** (for user-level switches such as "hide medicine suggestions for me"). |
+| ☐ | Enforcement | Each router declares its module; requests to a disabled module return 403 with a clear message; menus, dashboard tiles and search hide disabled modules. |
+| ☐ | Licence | Extend the existing signed offline licence (Ed25519) with modules and limits, so an isolated install is controlled the same way. |
+
+**Done when:** two hospitals with different packages can run side by side; the isolation suite passes;
+switching a module off at any level removes it from both API and UI; all existing tests still pass.
+
+---
+
+## M2 — Organisation and administration (M–L)
+
+**Goal:** a big hospital can model departments and per-person access; small clinics stay simple.
+
+| ☐ | Task | Detail |
+|---|---|---|
+| ☐ | M2.1 Departments | `departments` (name, type: OPD / radiology / lab / cardiology / ward / other, rooms, hours) under a hospital and optionally a branch. Port the useful parts of MedicalAi's department/room model. |
+| ☐ | M2.2 Permission scopes | A role assignment = role + **scope**: whole hospital, department(s), branch(es), or specific doctors. E.g. a receptionist scoped to Dr A and Dr B sees only their queues and patients' paperwork; radiology reception sees only the radiology worklist. |
+| ☐ | M2.3 Finer permissions | Split `clinical.write` into `notes.write`, `vitals.write`, `prescriptions.write`, `orders.create`, `results.review`; built-in roles keep identical behaviour. |
+| ☐ | M2.4 Roles screen | List roles, create from templates, permission checkboxes grouped by module (only modules the hospital has), scope picker, who-is-in-this-role. |
+| ☐ | M2.5 Users screen update | Assign role + scope, department, branch; bulk import of staff. |
+| ☐ | M2.6 Log management | Audit viewer with filters (user, patient, department, action, date), saved views, "who viewed this patient", CSV export per filter, retention setting, alerts (after-hours access, bulk export, repeated failed sign-ins) to admins. Port Cardiotic's read-access logging and keyed hash chain. |
+| ☐ | M2.7 Hospital admin home | One screen: users, roles, departments, modules (within package), settings, logs, subscription info. Small clinics: a doctor with the "Doctor + admin" template does the same from the same screen. |
+| ☐ | M2.8 Onboarding wizard | First sign-in of a new hospital admin: hospital details + logo → departments (optional) → add doctors and staff → print settings → done. |
+| ☐ | M2.9 Subscription view | Package, limits, usage, renewal date (read-only for the hospital; editing stays with superadmin). Payments come later. |
+
+**Done when:** a "big hospital" demo setup with OPD, radiology and cardiology departments, a receptionist per doctor
+and a radiology receptionist works as described in spec §5; scope tests prove nobody sees outside their scope.
+
+---
+
+## M3 — OPD flow: tokens, consent, medicine AI (M)
+
+| ☐ | Task | Detail |
+|---|---|---|
+| ☐ | M3.1 Tokens | Token number per doctor (or department) per day, issued at arrival; statuses waiting → called → in consultation → done / no-show / skipped; "call next"; re-order with reason. Builds on med-ai appointments and MedicalAi queue states and opening hours. |
+| ☐ | M3.2 Waiting-room display | A full-screen page per department/doctor showing now-calling and next tokens (no patient names by default). |
+| ☐ | M3.3 Doctor's queue | Doctor's dashboard shows their token list; opening a patient starts the consultation. |
+| ☐ | M3.4 Consent | Record patient consent for record use and AI (who, when, how: signature/OTP/paper scan); AI features refuse patients without consent where the hospital requires it. |
+| ☐ | M3.5 Old reports at the desk | Existing upload flow, tuned for the desk: multi-file drop, phone-camera capture, progress, wrong-patient quarantine. |
+| ☐ | M3.6 Medicine AI suggestions | "Suggest for this visit": uses last prescriptions, diagnosis, labs and the formulary; every suggested line passes the deterministic safety engine before display; shown as a suggestion with reasons; doctor clicks to add; accept/reject logged. Switches: package → hospital → doctor (default **off**). |
+| ☐ | M3.7 Patient self-upload (if owner confirms) | Time-limited link/QR sent to the patient to upload reports before the visit. |
+
+**Done when:** a full OPD day can be run in the demo: register → token → call → consult with AI brief and
+medicine suggestions (when on) → print → done; switching medicine AI off removes it everywhere.
+
+---
+
+## M4 — Orders and department worklists (M)
+
+| ☐ | Task | Detail |
+|---|---|---|
+| ☐ | M4.1 Order routing | Extend `orders` (category already lab/radiology/cardiology/other) with `department_id`, modality, body part, priority, status flow: ordered → scheduled → in progress → result ready → verified → reviewed by doctor. |
+| ☐ | M4.2 Order catalogue | Per-hospital list of orderable tests (name, category, department, modality, preparation instructions). |
+| ☐ | M4.3 Department worklist | Generic worklist screen per department: today's orders, filters, assign to technician/reporter, status changes. Reused by imaging (M6) and ECG (M8). |
+| ☐ | M4.4 Order slip | Printable slip / token for the patient to take to the department. |
+| ☐ | M4.5 Result back | Generalise med-ai's "result back — review" so a verified imaging/ECG report closes the loop to the ordering doctor's inbox and is read against the order's question. |
+
+**Done when:** a doctor's "X-ray chest" order appears in the radiology worklist, can be progressed, and a
+result appears in the doctor's inbox (with a document upload for now; imaging AI arrives in M5).
+
+---
+
+## M5 — Imaging module: backend (L)
+
+**Source:** `reference/medicalai/backend/app/services/radiology/*`, `services/ai_guardrails.py`,
+`services/prompt_service.py`, `api/v1/endpoints/radiology.py`, `prompt_templates.py`, models `radiology*`.
+
+| ☐ | Task | Detail |
+|---|---|---|
+| ☐ | M5.1 Data model | `imaging_studies` (patient, order, modality, body part, status, uploaded_by), `imaging_images` (file, frame, DICOM metadata), `imaging_reports` (structured findings JSON, impression, red flags, measurements, version, verified_by/at), `imaging_alerts`. All with `hospital_id`. Reuse med-ai's document storage (encrypted) for files. |
+| ☐ | M5.2 Intake | Upload JPG/PNG/PDF/DICOM; magic-byte and size checks; DICOM metadata, windowing, keyframes; CLAHE enhancement; PDF/OCR text; modality detection; link to order. |
+| ☐ | M5.3 AI analysis | Split the 2.5k-line `ai_analyzer.py` into: prompt building (per modality, per hospital/department overrides), model call through med-ai's AI provider layer (vision model setting), response parsing/repair, guardrails (hallucination checks, modality guardrails, discrepancy against history), context builder using the med-ai patient record. |
+| ☐ | M5.4 Prompt templates | Port templates for Radiology, Histopathology, Ophthalmology, Dermatology, General; overrides per hospital and department; dry-run preview. |
+| ☐ | M5.5 Verify and sign | Radiologist edits the draft; sign requires `imaging.verify` + password/2FA re-confirmation (pattern from Cardiotic); versions kept; amend after sign with reason. |
+| ☐ | M5.6 Result and assistant | On sign: PDF report on letterhead, order → result ready, doctor's inbox, and the report written as a patient document so the assistant can retrieve and cite it (MedicalAi `rag_bridge` idea). |
+| ☐ | M5.7 Scan chat | Questions about an open study, grounded in the study and patient record, streamed. |
+| ☐ | M5.8 Tests | Port/write tests: intake, modality detection, report classification, guardrails, isolation (patient and hospital), permissions, sign rules; mock vision model. |
+
+**Done when:** with the mock model, an uploaded chest X-ray for an ordered patient yields a structured draft,
+is signed by a radiologist, appears in the doctor's inbox and is cited by the assistant; tests pass.
+
+---
+
+## M6 — Imaging module: screens (L)
+
+| ☐ | Task | Detail |
+|---|---|---|
+| ☐ | M6.1 Radiology worklist | Built on the M4 worklist: studies waiting for upload, AI draft, verification. |
+| ☐ | M6.2 Viewer | TypeScript port of MedicalAi's viewer: zoom, pan, brightness, contrast, invert, rotate, CLAHE, DICOM series scrolling, full screen. |
+| ☐ | M6.3 Upload | Study upload dialog (drag/drop, DICOM folders), linked to order/patient. |
+| ☐ | M6.4 Report editor | Structured findings, red flags, measurements, impression; AI draft vs. edited view; sign dialog. |
+| ☐ | M6.5 Scan chat panel | Beside the viewer. |
+| ☐ | M6.6 Prompt template manager | Admin screen for templates and overrides. |
+| ☐ | M6.7 Patient chart tab | Imaging tab in the patient workspace. |
+| ☐ | M6.8 Browser tests | End-to-end: order → upload → draft → sign → doctor sees result. |
+| ☐ | M6.9 Retire MedicalAi | Delete `reference/medicalai` once nothing useful is left. |
+
+---
+
+## M7 — ECG module: backend (L)
+
+**Source:** `reference/cardiotic-ai/engine/cardiotic_engine` (library, readers, ONNX models),
+`server/cardiotic_server` (`store.py`, `export.py`, `holter_report.py`, `notify.py`, `triage.py`, `live.py`, `feeds.py`, `hl7in.py`, `siteconfigs.py`).
+
+| ☐ | Task | Detail |
+|---|---|---|
+| ☐ | M7.1 Engine as a package | Vendor the engine into `backend/ecg_engine/` with its models and manifest; keep SHA-256 model verification; called in-process (CPU). Keep its own tests. |
+| ☐ | M7.2 Data model | `ecg_recordings` (patient, order, source, file hash, summary, detail and signal blobs), `ecg_reviews` + versions, `ecg_beat_labels`, `ecg_notifications`, site thresholds. With `hospital_id`. |
+| ☐ | M7.3 Intake | Upload any supported ECG format (DICOM, HL7 aECG, MUSE, Philips, SCP, EDF, CSV, PDF/image printout); duplicate detection; link to patient (MRN) and order. |
+| ☐ | M7.4 Review and sign | Triage, findings edit with versions, sign with password/2FA re-confirmation, amend rules (port from `store.py`). |
+| ☐ | M7.5 Outputs | Report PDF; HL7 ORU and FHIR export; result to ordering doctor; report written as a patient document for the assistant. |
+| ☐ | M7.6 Holter | 24 h analysis in chunks, beat relabelling, Holter report. |
+| ☐ | M7.7 Notifications | Critical-result notifications (in-app; email optional, no patient data). |
+| ☐ | M7.8 Feeds (big hospitals) | Watched folder and DICOM receiver for ECG carts; HL7 ADT/orders in. Can be split into a later sub-milestone. |
+| ☐ | M7.9 Live Assist | Bed streams, advisory flags, acknowledgement; module `ecg_live`, off by default. Can be split into a later sub-milestone. |
+| ☐ | M7.10 Tests | Port Cardiotic server tests that apply; add isolation and permission tests. |
+
+**Done when:** an uploaded 12-lead ECG for an ordered patient is analysed, reviewed and signed by a cardiologist,
+exported as PDF/HL7/FHIR, and appears in the doctor's inbox and the assistant's sources.
+
+---
+
+## M8 — ECG module: screens (M–L)
+
+| ☐ | Task | Detail |
+|---|---|---|
+| ☐ | M8.1 ECG worklist | On the M4 worklist. |
+| ☐ | M8.2 12-lead review | Port Cardiotic's review screen (same React/TypeScript stack): waveform, measurements, statements, edit, sign. |
+| ☐ | M8.3 Holter screens | Overview, events, beat relabel dialog, report. |
+| ☐ | M8.4 Live Assist board | Beds, flags, acknowledge (when module on). |
+| ☐ | M8.5 Site thresholds and integration settings | Admin screens. |
+| ☐ | M8.6 Browser tests | Order → upload → review → sign → doctor sees result. |
+| ☐ | M8.7 Retire Cardiotic copy | Delete `reference/cardiotic-ai` except the research `ml/` folder (kept separately for model training). |
+
+---
+
+## M9 — Unified patient timeline and dashboards (M)
+
+| ☐ | Task | Detail |
+|---|---|---|
+| ☐ | M9.1 Timeline | One chronological view per patient: visits, prescriptions, labs, documents, scans, ECGs, letters; filters. |
+| ☐ | M9.2 Pre-visit brief v2 | Includes new imaging and ECG results since the last visit. |
+| ☐ | M9.3 Cross-module inbox | Results from all departments, critical notifications, drafts awaiting review. |
+| ☐ | M9.4 Hospital dashboard | Patients seen, tokens waiting, department workloads, turnaround times, AI usage. |
+
+---
+
+## M10 — Release candidate (M–L)
+
+| ☐ | Task | Detail |
+|---|---|---|
+| ☐ | M10.1 Real-model evaluation | On a GPU: med-ai evaluation suite (extraction, retrieval, abstention, grounding) + an imaging test set + ECG engine results; written report with pass thresholds per feature. |
+| ☐ | M10.2 Security pass | Dependency audit, secrets scan, permission and isolation test review, threat model update; external pen-test booked. |
+| ☐ | M10.3 Performance | Load test with several hospitals and realistic data; PostgreSQL run. |
+| ☐ | M10.4 Demo data | Demo hospital(s) with patients, scans and ECGs from openly licensed datasets. |
+| ☐ | M10.5 Documentation | Admin guide, doctor guide, reception guide, radiology guide, superadmin guide, API docs. |
+| ☐ | M10.6 Legal/compliance pack | Third-party notices for the merged product, model and dataset licence check, intended-use statement draft, DPDP notes. |
+
+---
+
+## D — Deployment patterns (after M10; spec §9)
+
+| # | Item |
+|---|---|
+| D1 | Hosted (pattern 1): PostgreSQL, object storage, India region, backups, monitoring |
+| D2 | AI Gateway, de-identification, usage metering (patterns 1, 2, 4) |
+| D3 | Site install pointed at the Gateway (pattern 2) |
+| D4 | On-site with GPU: offline model pack (pattern 3) |
+| D5 | Windows installer, LAN access, auto-backup, auto-update (pattern 4) |
+
+## Later product modules (not in this plan)
+
+Inpatient/beds, nursing (vitals charting, medication administration), lab (LIS), pharmacy, billing, OT,
+patient portal and online appointments, teleconsultation, emergency triage, analytics, staff rostering,
+Hindi/Marathi/Tamil interface, ABHA/ABDM, SMS/WhatsApp notifications.
+
+---
+
+## Decisions log
+
+| Date | Decision |
+|---|---|
+| 2026-12-09 | Product name **MED-AI**; grow from the med-ai core; imaging and ECG ported in as modules |
+| 2026-12-09 | Superadmin (platform owner) + hospital admin/manager + custom roles with permission checkboxes |
+| 2026-12-09 | Deployment: connected (central) and isolated (on-site); four patterns, built after the product (D1–D5) |
+| 2026-12-09 | AI endpoints configurable per hospital |
+| 2026-12-09 | Medicine AI suggestions: optional, default off, switchable |
+
+## Open questions (needed before the milestone shown)
+
+| Question | Needed by |
+|---|---|
+| Is one patient shared across MED-AI hospitals (with consent) or separate per hospital? | M1 |
+| Can each doctor switch off medicine suggestions, or only the hospital? | M1.3 |
+| Patient self-upload of old reports from their phone: yes or no? | M3.7 |
+| Pathology lab package: only reading reports/microscope images, or running the lab? | M4 |
+| Do you have MedicalAi's backend tests locally? | M5 |
+| Does MED-AI bill customers itself (online payment), or invoice outside? | M2.9 / later |
+| Hosting cloud and region for hosted customers | D1 |
