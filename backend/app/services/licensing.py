@@ -134,7 +134,7 @@ def _seat_counts(_db: Session | None = None, excluding: str | None = None) -> di
     counts = {"clinicians": 0, "staff": 0, "admins": 0}
     sdb = system_session()
     try:
-        for u in sdb.scalars(select(User).where(User.is_active.is_(True))):
+        for u in sdb.scalars(select(User).where(User.is_active.is_(True), User.is_support.is_(False))):
             if excluding and u.id == excluding:
                 continue
             counts[seat_class(u.role, permissions_for(u)) or "admins"] += 1
@@ -153,7 +153,12 @@ def usage(_db: Session | None = None) -> dict:
 
 def _usage(db: Session) -> dict:
     users = {
-        r: n for r, n in db.execute(select(User.role, func.count()).where(User.is_active.is_(True)).group_by(User.role))
+        r: n
+        for r, n in db.execute(
+            select(User.role, func.count())
+            .where(User.is_active.is_(True), User.is_support.is_(False))
+            .group_by(User.role)
+        )
     }
     seats = _seat_counts()
     uploads = get_settings().uploads_dir

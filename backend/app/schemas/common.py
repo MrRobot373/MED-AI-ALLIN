@@ -29,9 +29,14 @@ class UserOut(ORM):
     role_name: str | None = None
     permissions: list[str] = []
     is_active: bool
+    is_support: bool = False
     preferences: dict
     last_login_at: datetime | None
     created_at: datetime
+    # The hospital this account belongs to (shown in the header when an installation serves several).
+    hospital: dict | None = None
+    # A support session's hard end (MED-AI support only).
+    support_until: datetime | None = None
     phone: str | None = None
     qualifications: str | None = None
     registration_no: str | None = None

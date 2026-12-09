@@ -185,7 +185,7 @@ def security_posture(db: DB, _: AdminUser):
 
     s = get_settings()
     cfg = runtime_config.load(db).security
-    users = db.scalars(select(User).where(User.is_active.is_(True))).all()
+    users = db.scalars(select(User).where(User.is_active.is_(True), User.is_support.is_(False))).all()
     must = [u for u in users if u.role in cfg.mfa_required_roles]
     chain = audit.verify_chain(db)
     items = [
@@ -272,7 +272,7 @@ def info(db: DB, _: CurrentUser):
         "counts": {
             "patients": db.scalar(select(func.count()).select_from(Patient)),
             "documents": db.scalar(select(func.count()).select_from(Document)),
-            "users": db.scalar(select(func.count()).select_from(User)),
+            "users": db.scalar(select(func.count()).select_from(User).where(User.is_support.is_(False))),
         },
     }
 

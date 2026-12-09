@@ -31,6 +31,7 @@ from app.api import (
     system,
     verify,
 )
+from app.api import platform as platform_api
 from app.core import passwords
 from app.core.config import PROJECT_ROOT, get_settings
 from app.core.errors import AppError
@@ -40,6 +41,7 @@ from app.db import hospital_session, system_session
 from app.middleware import SecurityMiddleware
 from app.models import Hospital, User
 from app.services import branches, hospitals, runtime_config
+from app.services import platform as platform_service
 
 logger = get_logger(__name__)
 
@@ -54,11 +56,36 @@ def run_migrations() -> None:
     command.upgrade(cfg, "head")
 
 
+def _ensure_platform_admin(db, s) -> None:
+    """The provider's first console account, from PLATFORM_ADMIN_EMAIL / PLATFORM_ADMIN_PASSWORD (if set)."""
+    from app.models import PlatformUser
+
+    if not (s.platform_admin_email and s.platform_admin_password):
+        return
+    if db.scalar(select(func.count()).select_from(PlatformUser)):
+        return
+    problems = passwords.validate(s.platform_admin_password, email=s.platform_admin_email, min_length=14)
+    if problems and s.is_production:
+        raise RuntimeError("PLATFORM_ADMIN_PASSWORD is not acceptable: " + " ".join(problems))
+    db.add(
+        PlatformUser(
+            email=s.platform_admin_email.strip().lower(),
+            full_name=s.platform_admin_name,
+            password_hash=hash_password(s.platform_admin_password),
+            must_change_password=s.is_production,
+        )
+    )
+    db.commit()
+    logger.warning("Created console (superadmin) account %s.", s.platform_admin_email)
+
+
 def bootstrap() -> None:
     s = get_settings()
     db = system_session()
     try:
         primary = hospitals.ensure_primary(db)
+        platform_service.ensure_default_packages(db)
+        _ensure_platform_admin(db, s)
         first_install = not db.scalar(select(func.count()).select_from(User))
         hospital_ids = [h.id for h in db.scalars(select(Hospital))]
     finally:
@@ -242,6 +269,7 @@ def create_app(*, skip_migrations: bool = False) -> FastAPI:
         rxlib,
         clinical_content,
         roles,
+        platform_api,
     ):
         app.include_router(r.router)
     for sub in (integrations.admin, integrations.partner, integrations.exports):

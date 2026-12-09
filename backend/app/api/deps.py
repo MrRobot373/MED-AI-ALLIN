@@ -43,7 +43,12 @@ def current_user(request: Request, db: DB) -> User:
         user = session.user if session is not None else None
         hospital = db.get(Hospital, session.hospital_id) if session is not None else None
     now = datetime.now(UTC)
-    if session is None or user is None or _aware(session.expires_at) < now:
+    if (
+        session is None
+        or user is None
+        or _aware(session.expires_at) < now
+        or (session.not_after is not None and _aware(session.not_after) < now)
+    ):
         raise HTTPException(401, "Session expired — please sign in again")
     bind(db, session.hospital_id)
     request.state.hospital_id = session.hospital_id
@@ -64,6 +69,8 @@ def current_user(request: Request, db: DB) -> User:
     if (now - _aware(session.last_seen_at)).total_seconds() > 60:
         session.last_seen_at = now
         session.expires_at = now + timedelta(minutes=cfg.session_timeout_minutes)
+        if session.not_after is not None:  # a support session never outlives its agreed end
+            session.expires_at = min(session.expires_at, _aware(session.not_after))
         db.commit()
     request.state.user = user
     request.state.session_id = session.id

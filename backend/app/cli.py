@@ -6,6 +6,7 @@
     python -m app.cli unlock EMAIL                 clear a lockout
     python -m app.cli reset-mfa EMAIL              remove a person's two-step verification
     python -m app.cli create-admin EMAIL NAME      create an administrator (password asked for)
+    python -m app.cli create-platform-admin EMAIL NAME   create a MED-AI console (superadmin) account
 
 On an installation with more than one hospital, commands about people take --hospital CODE.
 
@@ -215,6 +216,34 @@ def cmd_create_admin(args) -> int:
     return 0
 
 
+def cmd_create_platform_admin(args) -> int:
+    """The MED-AI provider's console account (superadmin)."""
+    from app.models import PlatformUser
+
+    pw = args.password or getpass.getpass("Password: ")
+    problems = passwords.validate(pw, email=args.email, name=args.name, min_length=14)
+    if problems:
+        print("\n".join(problems), file=sys.stderr)
+        return 1
+    db = system_session()
+    try:
+        email = args.email.strip().lower()
+        if db.scalars(select(PlatformUser).where(func.lower(PlatformUser.email) == email)).first():
+            print("A console account with that email already exists.", file=sys.stderr)
+            return 1
+        db.add(
+            PlatformUser(email=email, full_name=args.name, password_hash=hash_password(pw), must_change_password=True)
+        )
+        db.commit()
+        from app.services import platform
+
+        platform.record(db, None, "platform.user_created", f"Created console account {email} from the command line")
+    finally:
+        db.close()
+    print("Created. Sign in at /platform; you will be asked to choose a new password and set up two-step verification.")
+    return 0
+
+
 COMMANDS: dict[str, tuple] = {}
 
 
@@ -242,6 +271,13 @@ command(
     (("--password",), {"default": None}),
     _HOSPITAL,
 )(cmd_create_admin)
+command(
+    "create-platform-admin",
+    "create a MED-AI console (superadmin) account",
+    (("email",), {}),
+    (("name",), {}),
+    (("--password",), {"default": None}),
+)(cmd_create_platform_admin)
 
 
 def _drop_root() -> None:

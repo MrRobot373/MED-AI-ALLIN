@@ -63,7 +63,9 @@ def list_roles(admin: AdminUser, db: DB):
             "permissions": sorted(perms),
             "is_active": True,
             "user_count": db.scalar(
-                select(func.count()).select_from(User).where(User.role == key, User.role_id.is_(None))
+                select(func.count())
+                .select_from(User)
+                .where(User.role == key, User.role_id.is_(None), User.is_support.is_(False))
             )
             or 0,
             "builtin": True,

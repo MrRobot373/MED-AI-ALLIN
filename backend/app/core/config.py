@@ -51,6 +51,12 @@ class Settings(BaseSettings):
     bootstrap_admin_email: str = Field(default="admin@lifecaremedico.in", alias="BOOTSTRAP_ADMIN_EMAIL")
     bootstrap_admin_password: str = Field(default="Admin@2026", alias="BOOTSTRAP_ADMIN_PASSWORD")
     bootstrap_admin_name: str = Field(default="Vikram Shah", alias="BOOTSTRAP_ADMIN_NAME")
+    # The MED-AI provider's console (/platform). Its first superadmin is created at start-up when both are set,
+    # or later with `python -m app.cli create-platform-admin`.
+    platform_cookie_name: str = Field(default="medai_platform", alias="PLATFORM_COOKIE_NAME")
+    platform_admin_email: str = Field(default="", alias="PLATFORM_ADMIN_EMAIL")
+    platform_admin_password: str = Field(default="", alias="PLATFORM_ADMIN_PASSWORD")
+    platform_admin_name: str = Field(default="MED-AI administrator", alias="PLATFORM_ADMIN_NAME")
 
     # Seed values for the runtime configuration (first start only; edit later in Settings).
     default_llm_provider: str = Field(default="ollama", alias="DEFAULT_LLM_PROVIDER")

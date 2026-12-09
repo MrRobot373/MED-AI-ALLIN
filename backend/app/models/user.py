@@ -44,6 +44,9 @@ class User(HospitalScoped, TimestampMixin, Base):
     registration_no: Mapped[str | None] = mapped_column(String(80))
     registration_council: Mapped[str | None] = mapped_column(String(120))
     signature_data_url: Mapped[str | None] = mapped_column(Text)  # small PNG, optional
+    # The MED-AI provider's support account for this hospital: hidden from staff lists, never signs in with a
+    # password, only through a time-limited support session the provider opens (recorded in the audit log).
+    is_support: Mapped[bool] = mapped_column(Boolean, default=False)
 
     sessions: Mapped[list[UserSession]] = relationship(back_populates="user", cascade="all, delete-orphan")
     role_ref: Mapped[Role | None] = relationship("Role", lazy="joined")
@@ -58,6 +61,8 @@ class UserSession(HospitalScoped, Base):
     __tablename__ = "user_sessions"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    # A hard end that activity does not extend (support sessions).
+    not_after: Mapped[datetime | None] = mapped_column(UTCDateTime())
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)

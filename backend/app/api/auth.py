@@ -75,6 +75,9 @@ def user_out(user: User, db) -> UserOut:
     options = branches_service.accessible(db, user)
     out.branches = [{"id": b.id, "name": b.name, "code": b.code} for b in options]
     out.branch_id = branches_service.active(db, user).id
+    h = db.get(Hospital, user.hospital_id)
+    if h is not None:
+        out.hospital = {"id": h.id, "code": h.code, "name": h.name, "kind": h.kind}
     return out
 
 
@@ -170,7 +173,7 @@ def _candidates(db, email: str, code: str) -> list[User]:
         q = (
             select(User)
             .join(Hospital, Hospital.id == User.hospital_id)
-            .where(func.lower(User.email) == email, Hospital.status != "archived")
+            .where(func.lower(User.email) == email, Hospital.status != "archived", User.is_support.is_(False))
         )
         if code:
             q = q.where(func.upper(Hospital.code) == code)
@@ -276,7 +279,7 @@ def login(body: LoginIn, request: Request, response: Response, db: DB):
 def mfa_verify(body: MfaVerifyIn, request: Request, response: Response, db: DB):
     payload = _unsign(body.mfa_token)
     with unscoped(db):
-        user = db.get(User, payload["uid"]) if payload else None
+        user = db.get(User, payload["uid"]) if payload and "uid" in payload else None
     if user is None or not user.mfa_enabled or not user.is_active:
         raise HTTPException(401, "This sign-in has expired. Start again.")
     _enter_hospital(db, user)
@@ -330,8 +333,12 @@ def logout(request: Request, response: Response, db: DB):
 
 
 @router.get("/auth/me", response_model=UserOut)
-def me(user: CurrentUser, db: DB):
-    return user_out(user, db)
+def me(user: CurrentUser, db: DB, request: Request):
+    out = user_out(user, db)
+    if user.is_support:
+        sess = db.get(UserSession, request.state.session_id)
+        out.support_until = sess.not_after if sess else None
+    return out
 
 
 @router.patch("/auth/me", response_model=UserOut)
@@ -503,7 +510,9 @@ def _custom_role(db, role_id: str) -> Role:
 
 @router.get("/users", response_model=list[UserOut])
 def list_users(_: AdminUser, db: DB):
-    return [user_out(u, db) for u in db.scalars(select(User).order_by(User.full_name))]
+    return [
+        user_out(u, db) for u in db.scalars(select(User).where(User.is_support.is_(False)).order_by(User.full_name))
+    ]
 
 
 @router.post("/users", response_model=UserOut, status_code=201)

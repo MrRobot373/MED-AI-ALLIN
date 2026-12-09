@@ -37,6 +37,10 @@ class Hospital(TimestampMixin, Base):
     city: Mapped[str | None] = mapped_column(String(120))
     country: Mapped[str | None] = mapped_column(String(80))
     notes: Mapped[str | None] = mapped_column(Text)
+    # What the hospital may use. None: everything (an on-site installation governed by its licence).
+    package_id: Mapped[str | None] = mapped_column(ForeignKey("packages.id", ondelete="SET NULL"), index=True)
+    # Last full export of the hospital's data (required shortly before the hospital may be deleted).
+    exported_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
 
 class HospitalSetting(HospitalScoped, Base):

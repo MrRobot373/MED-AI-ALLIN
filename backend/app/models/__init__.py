@@ -14,11 +14,16 @@ from app.models.library import (
 )
 from app.models.org import Branch, UserBranch
 from app.models.patient import Allergy, Condition, Encounter, Medication, Observation, Patient
+from app.models.platform import Package, PlatformAudit, PlatformSession, PlatformUser
 from app.models.rbac import Role
 from app.models.system import AppSetting, AuditLog
 from app.models.user import User, UserSession
 
 __all__ = [
+    "Package",
+    "PlatformAudit",
+    "PlatformSession",
+    "PlatformUser",
     "Hospital",
     "HospitalSetting",
     "Role",
