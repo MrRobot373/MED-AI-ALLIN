@@ -24,6 +24,7 @@ MENU_ITEMS = (
     "/",
     "/patients",
     "/worklist",
+    "/imaging",
     "/assistant",
     "/inbox",
     "/tools",
@@ -32,7 +33,7 @@ MENU_ITEMS = (
     "/audit",
     "/settings",
 )
-HIDEABLE = ("/patients", "/worklist", "/assistant", "/inbox", "/tools", "/library")
+HIDEABLE = ("/patients", "/worklist", "/imaging", "/assistant", "/inbox", "/tools", "/library")
 MAX_LABEL = 30
 
 # Which settings section (and which fields of it) each customization covers.

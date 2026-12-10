@@ -1,7 +1,7 @@
-import { ArrowRightLeft, ChevronLeft, FileText, Pencil, ShieldAlert } from "lucide-react";
+import { ArrowRightLeft, ChevronLeft, FileText, ImageUp, Pencil, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { usePatientDocuments, useSite } from "@/api/hooks";
+import { useMe, usePatientDocuments, useSite } from "@/api/hooks";
 import { CustomFieldValues } from "@/components/clinical/CustomFields";
 import type { DocumentItem, Patient } from "@/api/types";
 import { MoveDocumentDialog } from "@/components/clinical/MoveDocumentDialog";
@@ -10,6 +10,9 @@ import { Avatar, Button, Card, CardHeader, EmptyState, KeyValue, Skeleton } from
 import { ConsentCard, ConsentDialog, useConsentParam } from "@/features/consent/ConsentDialog";
 import { PatientFormDialog } from "@/features/patients/PatientFormDialog";
 import { fmtDate, sexLabel } from "@/lib/utils";
+import { UploadStudyDialog } from "@/features/imaging/UploadStudyDialog";
+import { hasModule } from "@/lib/modules";
+import { can } from "@/lib/roles";
 import { ReportUpload } from "./ReportUpload";
 
 /** The front desk sees registration details and paperwork only — never clinical content. */
@@ -19,6 +22,9 @@ export function FrontDeskPatient({ patient }: { patient: Patient }) {
   const [edit, setEdit] = useState(false);
   const [consentOpen, setConsentOpen] = useConsentParam();
   const [moving, setMoving] = useState<DocumentItem | null>(null);
+  const { data: me } = useMe();
+  const [scan, setScan] = useState(false);
+  const scans = hasModule(me, "imaging") && can(me, "imaging.upload");
   return (
     <div className="space-y-[var(--gap)]">
       <div className="flex flex-wrap items-center gap-3">
@@ -30,6 +36,7 @@ export function FrontDeskPatient({ patient }: { patient: Patient }) {
         </div>
         <Button variant="secondary" className="ml-auto rounded-full" onClick={() => setEdit(true)}><Pencil /> Edit details</Button>
       </div>
+      {scan && <UploadStudyDialog open onOpenChange={setScan} openAfter={false} patient={{ id: patient.id, full_name: patient.full_name, mrn: patient.mrn }} />}
       <div className="grid gap-[var(--gap)] lg:grid-cols-[1fr_1.2fr]">
         <Card>
           <CardHeader title="Registration" />
@@ -45,7 +52,8 @@ export function FrontDeskPatient({ patient }: { patient: Patient }) {
         <div className="min-w-0 space-y-[var(--gap)]">
           <ConsentCard patientId={patient.id} onRecord={() => setConsentOpen(true)} />
           <Card>
-            <CardHeader title="Upload a report" description="Goes to the doctor for review" />
+            <CardHeader title="Upload a report" description="Goes to the doctor for review"
+              actions={scans && <Button size="sm" variant="secondary" className="rounded-full" onClick={() => setScan(true)} data-testid="desk-upload-scan"><ImageUp /> Scan images</Button>} />
             <div className="card-pad"><ReportUpload patientId={patient.id} /></div>
           </Card>
           <Card>

@@ -1,4 +1,4 @@
-import { BookOpenText, Building2, ClipboardList, Home, Inbox, MessagesSquare, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
+import { BookOpenText, Building2, ClipboardList, Home, Inbox, MessagesSquare, ScanLine, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
 import type { Role, Site, User } from "@/api/types";
 import { hasModule, TOOL_MODULES, type ModuleKey } from "@/lib/modules";
 
@@ -21,6 +21,9 @@ type NavPerson = Pick<User, "role" | "modules" | "permissions" | "departments">;
 const worksInDepartment = (me: NavPerson) =>
   !!me.permissions?.includes("worklist.work") && (me.role === "admin" || !!me.departments?.some((d) => d.kind !== "opd"));
 
+/** Imaging is a reading list for whoever reads, signs or uploads scans; others open studies from the chart. */
+const readsImaging = (me: NavPerson) => ["imaging.report", "imaging.verify", "imaging.upload"].some((p) => me.permissions?.includes(p));
+
 const CLINICAL: Role[] = ["admin", "clinician", "viewer"];
 
 /** Centre pill navigation — the clinical workspace. */
@@ -28,6 +31,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { to: "/", label: "Dashboard", icon: Home, shortcut: "G H" },
   { to: "/patients", label: "Patients", icon: Users, shortcut: "G P" },
   { to: "/worklist", label: "Worklist", icon: ClipboardList, module: "orders", when: worksInDepartment },
+  { to: "/imaging", label: "Imaging", icon: ScanLine, module: "imaging", when: readsImaging },
   { to: "/assistant", label: "Assistant", icon: MessagesSquare, shortcut: "G A", roles: CLINICAL, module: "ai_assistant" },
   { to: "/inbox", label: "Inbox", icon: Inbox, badge: "inbox", shortcut: "G I", roles: CLINICAL },
 ];

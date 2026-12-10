@@ -148,6 +148,12 @@ export function OrderRow({ order, canWrite, canAI: canAIProp }: { order: Order; 
           {order.result_document && (
             <Link to={`/patients/${order.patient_id}/documents?doc=${order.result_document.id}`} className="mt-1.5 inline-flex items-center gap-1 text-[0.78rem] font-medium text-primary hover:underline"><FileSearch className="size-3.5" /> {order.result_document.title}</Link>
           )}
+          {order.imaging?.study_id && hasModule(me, "imaging") && (
+            <Link to={`/imaging/${order.imaging.study_id}`} className="ml-3 mt-1.5 inline-flex items-center gap-1 text-[0.78rem] font-medium text-primary hover:underline" data-testid="order-open-scan">
+              <ScanLine className="size-3.5" /> {order.imaging.status === "signed" ? "View the images" : "Images uploaded — report being read"}
+              {order.imaging.has_red_flag && <Badge tone="danger" className="ml-1">Urgent</Badge>}
+            </Link>
+          )}
           {order.review_note && <p className="mt-1 text-[0.76rem]"><b>Doctor's note:</b> {order.review_note}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-1">

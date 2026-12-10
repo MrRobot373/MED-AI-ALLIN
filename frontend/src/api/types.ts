@@ -304,6 +304,7 @@ export interface Order {
   result_at: string | null; verified_at: string | null; verified_by: PersonRef | null; reviewed_at: string | null; assigned_to: PersonRef | null;
   result_document: { id: string; title: string; status: string; kind: string } | null;
   department: { id: string; name: string; kind: string } | null;
+  imaging?: { study_id: string | null; status: ImagingStatus | null; has_red_flag: boolean } | null;
   reason?: string | null; review_note?: string | null; ai_review?: CopilotRun<ResultReviewOutput> | null;
 }
 
@@ -332,3 +333,41 @@ export interface Consultation {
 
 export interface FormularyOption { label: string; drug: string; frequency: string; generic: string; generic_label: string; strength: number | null; form: string; brand: string | null; class: string; unit: string }
 export interface MedicineImage { url: string; title: string | null; author: string | null; license: string | null; source_url: string | null }
+
+/* ---- Imaging (M5/M6) ---------------------------------------------------- */
+export type ImagingStatus = "uploaded" | "processing" | "draft_ready" | "signed" | "failed";
+export interface ImagingFinding { area: string; status: "normal" | "abnormal" | "indeterminate"; text: string }
+export interface ImagingMeasurement { name: string; value: string; unit: string; normal: string | null; abnormal: boolean }
+export interface ImagingRedFlag { flag: string; severity: "critical" | "urgent"; action: string; auto?: boolean }
+export interface ImagingCheck { kind: string; severity: "info" | "warning" | "critical"; title: string; detail?: string }
+export interface ImagingReport {
+  id: string; version: number; source: "ai" | "person"; status: "draft" | "signed" | "superseded";
+  technique: string | null; image_quality: "diagnostic" | "limited" | "non_diagnostic" | null;
+  findings: ImagingFinding[]; findings_text: string | null; impression: string | null; recommendation: string | null;
+  comparison: string | null; red_flags: ImagingRedFlag[]; measurements: ImagingMeasurement[]; differentials: string[];
+  checks: ImagingCheck[]; answers_question: string | null; ai_run_id: string | null; author: string | null;
+  signed_by: string | null; signed_at: string | null; amend_reason: string | null; created_at: string;
+}
+export interface ImagingAlert {
+  id: string; kind: string; severity: "info" | "warning" | "critical"; title: string; detail: string | null;
+  acknowledged_by: string | null; acknowledged_at: string | null; created_at: string;
+}
+export interface ImagingStudyRow {
+  id: string; number: string | null;
+  patient: { id: string; name: string; mrn: string; age: number | null; sex: string };
+  title: string; discipline: string; modality: string; modality_label: string; body_part: string | null; study_date: string | null;
+  status: ImagingStatus; error: string | null; has_red_flag: boolean; has_discrepancy: boolean; order_id: string | null;
+  department_id: string | null; images: number; impression: string | null; uploaded_by: string | null; signed_by: string | null;
+  signed_at: string | null; result_document_id: string | null; created_at: string;
+}
+export interface ImagingFile { id: string; kind: "image" | "dicom" | "report"; filename: string; mime_type: string; size_bytes: number; frames: number; key_frames: number[]; preview: boolean }
+export interface ImagingStudy extends ImagingStudyRow {
+  clinical_question: string | null; detection: Record<string, any>; dicom: Record<string, any>; report_text: string | null;
+  department: string | null; order: { id: string; number: string | null; test_name: string; status: OrderStatus; reason: string | null } | null;
+  files: ImagingFile[]; reports: ImagingReport[]; alerts: ImagingAlert[];
+  can_report: boolean; can_sign: boolean; ai_allowed: boolean; mfa_needed: boolean;
+}
+export interface ImagingPrompt {
+  id: string; discipline: string; modality: string | null; department_id: string | null; mode: "extend" | "replace";
+  instructions: string; is_active: boolean; version: number; updated_at: string | null;
+}

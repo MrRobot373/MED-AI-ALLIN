@@ -3,7 +3,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
 
-const CITE = /\[((?:[PKW]\d{1,3}|R)(?:\s*,\s*(?:[PKW]\d{1,3}|R))*)\]/g;
+const CITE = /\[((?:[PKW]\d{1,3}|[RSI])(?:\s*,\s*(?:[PKW]\d{1,3}|[RSI]))*)\]/g;
 
 function CitationChip({ label, onClick, active }: { label: string; onClick?: (l: string) => void; active?: boolean }) {
   const tone = label.startsWith("P") ? "bg-info-soft text-info-foreground" : label.startsWith("K") ? "bg-primary-soft text-primary-soft-foreground" : label.startsWith("W") ? "bg-warning-soft text-warning-foreground" : "bg-success-soft text-success-foreground";

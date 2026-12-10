@@ -889,6 +889,7 @@ def order_out(db, o: Order, clinical: bool = True) -> dict:
         "assigned_to": _person(db, o.assigned_to),
         "result_document": {"id": doc.id, "title": doc.title, "status": doc.status, "kind": doc.kind} if doc else None,
         "department": _department(db, o.department_id),
+        "imaging": _imaging_of(db, o),
     }
     if clinical:
         data.update(
@@ -897,6 +898,19 @@ def order_out(db, o: Order, clinical: bool = True) -> dict:
             ai_review=consult.run_out(consult.latest_run(db, "result_review", key=("order_id", o.id))),
         )
     return data
+
+
+def _imaging_of(db, o: Order) -> dict | None:
+    """The imaging study that answers this order (M5), or whether one can be uploaded for it."""
+    from app.models import ImagingStudy
+    from app.services.imaging import intake
+
+    if not intake.is_imaging_order(o):
+        return None
+    s = db.scalars(select(ImagingStudy).where(ImagingStudy.order_id == o.id)).first()
+    if s is None:
+        return {"study_id": None, "status": None, "has_red_flag": False}
+    return {"study_id": s.id, "status": s.status, "has_red_flag": s.has_red_flag}
 
 
 def _order(db, order_id: str) -> Order:

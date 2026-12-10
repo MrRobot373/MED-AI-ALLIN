@@ -30,10 +30,13 @@ const AuditPage = lazy(() => import("@/features/audit/AuditPage"));
 const AdminHomePage = lazy(() => import("@/features/admin/AdminHomePage"));
 const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
 const ConsultationTab = lazy(() => import("@/features/consult/ConsultationTab"));
+const ScansTab = lazy(() => import("@/features/workspace/ScansTab"));
 const OrdersTab = lazy(() => import("@/features/workspace/OrdersTab"));
 const LettersTab = lazy(() => import("@/features/workspace/LettersTab"));
 const PrescriptionsTab = lazy(() => import("@/features/workspace/PrescriptionsTab"));
 const FrontDeskHome = lazy(() => import("@/features/frontdesk/FrontDeskHome"));
+const ReadingListPage = lazy(() => import("@/features/imaging/ReadingListPage"));
+const StudyPage = lazy(() => import("@/features/imaging/StudyPage"));
 const WorklistPage = lazy(() => import("@/features/worklist/WorklistPage"));
 // The MED-AI provider's console: its own sign-in, never mixed with a hospital's.
 const PlatformLogin = lazy(() => import("@/features/platform/PlatformLogin"));
@@ -105,6 +108,8 @@ export const router = createBrowserRouter([
       { path: "patients", element: page(<PatientsPage />) },
       { path: "worklist", element: mod("orders", <WorklistPage />) },
       { path: "worklist/:departmentId", element: mod("orders", <WorklistPage />) },
+      { path: "imaging", element: mod("imaging", <ReadingListPage />) },
+      { path: "imaging/:studyId", element: mod("imaging", <StudyPage />) },
       {
         path: "patients/:patientId",
         element: page(<PatientWorkspace />),
@@ -112,6 +117,7 @@ export const router = createBrowserRouter([
           { index: true, element: page(<OverviewTab />) },
           { path: "consult", element: mod("consult", <ConsultationTab />) },
           { path: "orders", element: mod("orders", <OrdersTab />) },
+          { path: "imaging", element: mod("imaging", <ScansTab />) },
           { path: "prescriptions", element: mod("consult", <PrescriptionsTab />) },
           { path: "letters", element: mod("letters", <LettersTab />) },
           { path: "timeline", element: page(<TimelineTab />) },

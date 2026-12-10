@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  CalendarClock, Check, ClipboardList, FileUp, MoreHorizontal, Play, Printer, RotateCcw, Search, ShieldCheck, UserRound, X,
+  CalendarClock, Check, ClipboardList, FileUp, ImageUp, MoreHorizontal, Play, Printer, RotateCcw, ScanLine, Search, ShieldCheck, UserRound, X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Navigate, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { useMe } from "@/api/hooks";
 import type { OrderStatus, Worklist, WorklistRow, WorklistSummary } from "@/api/types";
@@ -12,7 +12,10 @@ import {
   DropdownMenuTrigger, EmptyState, Field, Input, PageHeader, Segmented, Select, Skeleton, Textarea,
 } from "@/components/ui";
 import { api, ApiError, uploadWithProgress } from "@/lib/api";
+import { hasModule } from "@/lib/modules";
 import { can } from "@/lib/roles";
+import { STUDY_STATUS } from "@/features/imaging/imagingMeta";
+import { UploadStudyDialog } from "@/features/imaging/UploadStudyDialog";
 import { cn, fmtDateTime, fmtRelative, sexLabel } from "@/lib/utils";
 import { MODALITY_LABEL, ORDER_STATUS, printOrderSlip, URGENCY } from "./orderMeta";
 
@@ -126,6 +129,7 @@ function WorklistItem({ row, people }: { row: WorklistRow; people: Worklist["peo
   const [busy, setBusy] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
+  const [scanUpload, setScanUpload] = useState(false);
   const st = ORDER_STATUS[row.status];
   const urg = URGENCY[row.urgency];
   const refresh = () => {
@@ -160,6 +164,8 @@ function WorklistItem({ row, people }: { row: WorklistRow; people: Worklist["peo
     if (fileRef.current) fileRef.current.value = "";
   };
   const active = row.status !== "verified" && row.status !== "reviewed" && row.status !== "cancelled";
+  // Scans go through the imaging module when it is on: upload the study, read and sign it there.
+  const scan = row.imaging && hasModule(me, "imaging") ? row.imaging : null;
   const what = [row.modality ? MODALITY_LABEL[row.modality] ?? row.modality : null, row.body_part].filter(Boolean).join(" · ");
 
   return (
@@ -194,6 +200,14 @@ function WorklistItem({ row, people }: { row: WorklistRow; people: Worklist["peo
           {progress !== null && <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${Math.round(progress * 100)}%` }} /></div>}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+          {scan?.study_id && can(me, "imaging.view") && (
+            <Button size="sm" variant={scan.status === "draft_ready" ? "strong" : "secondary"} asChild>
+              <Link to={`/imaging/${scan.study_id}`} data-testid="open-scan"><ScanLine /> {scan.status === "signed" ? "Open scan" : "Read scan"}{scan.status && scan.status !== "signed" ? ` · ${STUDY_STATUS[scan.status].label}` : ""}</Link>
+            </Button>
+          )}
+          {scan && !scan.study_id && active && can(me, "imaging.upload") && (
+            <Button size="sm" variant={row.status === "in_progress" ? "strong" : "secondary"} onClick={() => setScanUpload(true)} data-testid="upload-scan"><ImageUp /> Upload scan</Button>
+          )}
           {row.can_work && row.moves.includes("scheduled") && row.status === "ordered" && (
             <Button size="sm" variant="secondary" onClick={() => setAsk({ kind: "schedule" })}><CalendarClock /> Schedule</Button>
           )}
@@ -206,7 +220,7 @@ function WorklistItem({ row, people }: { row: WorklistRow; people: Worklist["peo
               <Button size="sm" variant={row.status === "in_progress" ? "strong" : "secondary"} loading={busy === "result"} onClick={() => fileRef.current?.click()}><FileUp /> Add result</Button>
             </>
           )}
-          {row.can_verify && <Button size="sm" variant="strong" onClick={() => setAsk({ kind: "verify" })}><ShieldCheck /> Verify</Button>}
+          {row.can_verify && !scan?.study_id && <Button size="sm" variant="strong" onClick={() => setAsk({ kind: "verify" })}><ShieldCheck /> Verify</Button>}
           {row.can_work && row.status === "result_ready" && (
             <Button size="sm" variant="ghost" onClick={() => setAsk({ kind: "send_back" })}><RotateCcw /> Send back</Button>
           )}
@@ -241,6 +255,10 @@ function WorklistItem({ row, people }: { row: WorklistRow; people: Worklist["peo
           </DropdownMenu>
         </div>
       </div>
+      {scanUpload && (
+        <UploadStudyDialog open onOpenChange={setScanUpload} orderId={row.id}
+          patient={{ id: row.patient.id, full_name: row.patient.name, mrn: row.patient.mrn }} />
+      )}
       {ask && (
         <AskDialog row={row} kind={ask.kind} onClose={() => setAsk(null)}
           onSubmit={async (text, when) => {
