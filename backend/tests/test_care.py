@@ -189,7 +189,7 @@ def test_order_auto_matches_uploaded_report_and_surfaces_in_inbox(clinician, ai)
     r = upload(clinician, pid, data, filename="usg.pdf", title="USG whole abdomen")
     assert r.status_code == 201
     orders = {x["id"]: x for x in clinician.get(f"/api/patients/{pid}/orders").json()}
-    assert orders[o["id"]]["status"] == "result_received"
+    assert orders[o["id"]]["status"] == "verified"
     assert orders[other["id"]]["status"] == "ordered"
     assert any(i["type"] == "result" and i["ref_id"] == o["id"] for i in clinician.get("/api/inbox").json())
     ai["json"] = {
@@ -215,10 +215,7 @@ def test_order_auto_matches_uploaded_report_and_surfaces_in_inbox(clinician, ai)
         order_id=other["id"],
     )
     assert r2.status_code == 201
-    assert (
-        clinician.get(f"/api/patients/{pid}/orders", params={"status": "result_received"}).json()[0]["id"]
-        == other["id"]
-    )
+    assert clinician.get(f"/api/patients/{pid}/orders", params={"status": "verified"}).json()[0]["id"] == other["id"]
 
 
 def test_previsit_facts_and_brief(clinician, ai):

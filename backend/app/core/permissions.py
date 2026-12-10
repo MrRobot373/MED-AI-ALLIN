@@ -58,6 +58,17 @@ CATALOG: tuple[Permission, ...] = (
     Permission("results.review", "Clinical", "Mark results and AI output as reviewed"),
     Permission("clinical.treating", "Clinical", "Appears as the treating clinician on encounters"),
     Permission("ai.use", "AI", "Use the AI assistant and AI tools"),
+    # Departments (M4): the worklist of the departments a person works in
+    Permission(
+        "worklist.work",
+        "Departments",
+        "Work their department's worklist: schedule, start, assign orders and add results",
+    ),
+    Permission(
+        "results.verify",
+        "Departments",
+        "Verify their department's results before they go to the ordering doctor",
+    ),
     # Modules being merged in (not enforced yet)
     Permission("imaging.view", "Imaging", "View scans and imaging reports", planned=True),
     Permission("imaging.upload", "Imaging", "Upload scans", planned=True),
@@ -84,9 +95,19 @@ ENFORCED = frozenset(p.key for p in CATALOG if not p.planned)
 # What the four built-in roles can do. This is the behaviour the product always had.
 BUILTIN: dict[str, frozenset[str]] = {
     "admin": frozenset(ENFORCED - {"clinical.treating"}),
-    "clinician": frozenset({"clinical.read", "clinical.write", "clinical.treating", "patients.register", "ai.use"}),
+    "clinician": frozenset(
+        {
+            "clinical.read",
+            "clinical.write",
+            "clinical.treating",
+            "patients.register",
+            "ai.use",
+            "worklist.work",
+            "results.verify",
+        }
+    ),
     "viewer": frozenset({"clinical.read", "ai.use"}),  # AI additionally needs the security setting "allow_viewer_ai"
-    "front_desk": frozenset({"patients.register"}),
+    "front_desk": frozenset({"patients.register", "worklist.work"}),
 }
 BUILTIN_LABEL = {
     "admin": "Administrator",
@@ -126,6 +147,8 @@ TEMPLATES: tuple[dict, ...] = (
             "imaging.upload",
             "imaging.report",
             "imaging.verify",
+            "worklist.work",
+            "results.verify",
         ],
     },
     {
@@ -142,6 +165,8 @@ TEMPLATES: tuple[dict, ...] = (
             "ecg.view",
             "ecg.review",
             "ecg.sign",
+            "worklist.work",
+            "results.verify",
         ],
     },
     {
@@ -149,14 +174,14 @@ TEMPLATES: tuple[dict, ...] = (
         "name": "Imaging / ECG technician",
         "base_role": "viewer",
         "description": "Uploads scans and ECG recordings; cannot read clinical notes.",
-        "permissions": ["patients.register", "imaging.upload", "ecg.upload"],
+        "permissions": ["patients.register", "imaging.upload", "ecg.upload", "worklist.work"],
     },
     {
         "key": "receptionist",
         "name": "Receptionist",
         "base_role": "front_desk",
         "description": "Registration, day list and the live queue.",
-        "permissions": ["patients.register", "reception.queue"],
+        "permissions": ["patients.register", "reception.queue", "worklist.work"],
     },
     {
         "key": "manager",

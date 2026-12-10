@@ -34,6 +34,7 @@ from app.models import (
     Encounter,
     Medication,
     Order,
+    OrderCatalogue,
     Patient,
     Prescription,
     PrescriptionItem,
@@ -826,19 +827,22 @@ def formulary_image(generic_id: str, _: ClinicalUser):
 
 
 class OrderIn(BaseModel):
-    test_name: str = Field(min_length=2, max_length=200)
+    test_name: str | None = Field(None, min_length=2, max_length=200)  # or pick it from the catalogue
+    catalogue_id: str | None = None
     category: Literal["lab", "radiology", "cardiology", "other"] | None = None
     reason: str | None = Field(None, max_length=500)
-    urgency: Literal["routine", "urgent"] = "routine"
+    urgency: Literal["routine", "urgent", "stat"] = "routine"
     encounter_id: str | None = None
-    department_id: str | None = None  # where it is carried out; default: routed by category
+    department_id: str | None = None  # where it is carried out; default: the catalogue's, else routed by category
+    modality: str | None = Field(None, max_length=20)
+    body_part: str | None = Field(None, max_length=80)
 
 
 class OrderUpdate(BaseModel):
     test_name: str | None = Field(None, min_length=2, max_length=200)
     reason: str | None = Field(None, max_length=500)
-    urgency: Literal["routine", "urgent"] | None = None
-    status: Literal["ordered", "cancelled"] | None = None
+    urgency: Literal["routine", "urgent", "stat"] | None = None
+    status: Literal["cancelled"] | None = None
 
 
 class OrderAttach(BaseModel):
@@ -849,19 +853,40 @@ class OrderReviewed(BaseModel):
     note: str | None = None
 
 
+def _iso(dt) -> str | None:
+    return dt.isoformat() if dt else None
+
+
+def _person(db, user_id: str | None) -> dict | None:
+    u = db.get(User, user_id) if user_id else None
+    return {"id": u.id, "full_name": u.full_name} if u else None
+
+
 def order_out(db, o: Order, clinical: bool = True) -> dict:
     doc = db.get(Document, o.result_document_id) if o.result_document_id else None
     data = {
         "id": o.id,
+        "number": o.number,
         "patient_id": o.patient_id,
         "encounter_id": o.encounter_id,
         "category": o.category,
         "test_name": o.test_name,
+        "modality": o.modality,
+        "body_part": o.body_part,
+        "preparation": o.preparation,
         "urgency": o.urgency,
         "status": o.status,
+        "status_label": orders.STATUS_LABEL.get(o.status, o.status),
+        "status_note": o.status_note,
         "ordered_at": o.ordered_at.isoformat(),
-        "result_at": o.result_at.isoformat() if o.result_at else None,
-        "reviewed_at": o.reviewed_at.isoformat() if o.reviewed_at else None,
+        "ordered_by": _person(db, o.clinician_id),
+        "scheduled_for": _iso(o.scheduled_for),
+        "started_at": _iso(o.started_at),
+        "result_at": _iso(o.result_at),
+        "verified_at": _iso(o.verified_at),
+        "verified_by": _person(db, o.verified_by),
+        "reviewed_at": _iso(o.reviewed_at),
+        "assigned_to": _person(db, o.assigned_to),
         "result_document": {"id": doc.id, "title": doc.title, "status": doc.status, "kind": doc.kind} if doc else None,
         "department": _department(db, o.department_id),
     }
@@ -893,18 +918,36 @@ def list_orders(patient_id: str, db: DB, user: CurrentUser, status: str | None =
 @router.post("/patients/{patient_id}/orders", status_code=201, dependencies=[needs("orders")])
 def create_order(patient_id: str, body: OrderIn, db: DB, user: OrdersUser):
     p = consult.patient_or_404(db, patient_id)
-    category = body.category or orders.guess_category(body.test_name)
+    item = db.get(OrderCatalogue, body.catalogue_id) if body.catalogue_id else None
+    if body.catalogue_id and item is None:
+        raise HTTPException(422, "That test is not in the hospital's list.")
+    name = (body.test_name or (item.name if item else "")).strip()
+    if len(name) < 2:
+        raise HTTPException(422, "Name the test.")
+    category = body.category or (item.category if item else orders.guess_category(name))
     if body.department_id and db.get(Department, body.department_id) is None:
         raise HTTPException(422, "That department does not exist.")
+    department_id = (
+        body.department_id
+        or (item.department_id if item else None)
+        or departments_svc.route_order(db, category, branch_svc.active(db, user).id)
+    )
+    if body.modality and body.modality not in orders.MODALITIES:
+        raise HTTPException(422, "Unknown kind of test (modality).")
     o = Order(
         patient_id=p.id,
         encounter_id=body.encounter_id,
         clinician_id=user.id,
-        test_name=body.test_name.strip(),
+        test_name=name,
+        catalogue_id=item.id if item else None,
         category=category,
         reason=body.reason,
         urgency=body.urgency,
-        department_id=body.department_id or departments_svc.route_order(db, category, branch_svc.active(db, user).id),
+        department_id=department_id,
+        modality=body.modality or (item.modality if item else None) or orders.guess_modality(name),
+        body_part=body.body_part or (item.body_part if item else None) or orders.guess_body_part(name),
+        preparation=item.preparation if item else None,
+        number=orders.next_number(db),
     )
     db.add(o)
     db.commit()
@@ -923,9 +966,22 @@ def create_order(patient_id: str, body: OrderIn, db: DB, user: OrdersUser):
 @router.patch("/orders/{order_id}", dependencies=[needs("orders")])
 def update_order(order_id: str, body: OrderUpdate, db: DB, user: OrdersUser):
     o = _order(db, order_id)
-    for k, v in body.model_dump(exclude_unset=True).items():
+    changes = body.model_dump(exclude_unset=True)
+    if changes.get("status") == "cancelled" and o.status not in orders.ACTIVE:
+        raise HTTPException(409, "An order with its result back cannot be cancelled.")
+    for k, v in changes.items():
         setattr(o, k, v)
     db.commit()
+    if changes.get("status") == "cancelled":
+        audit.record(
+            db,
+            user,
+            "order.cancel",
+            f"Cancelled {o.test_name}",
+            entity_type="order",
+            entity_id=o.id,
+            patient_id=o.patient_id,
+        )
     return order_out(db, o)
 
 
@@ -959,6 +1015,8 @@ def mark_reviewed(order_id: str, body: OrderReviewed, db: DB, user: ReviewUser):
     o = _order(db, order_id)
     if not o.result_document_id:
         raise HTTPException(400, "No result attached yet")
+    if o.status == "result_ready":
+        raise HTTPException(409, "The department has not verified this result yet.")
     o.status, o.reviewed_at, o.review_note = "reviewed", utcnow(), body.note
     db.commit()
     audit.record(
@@ -1012,13 +1070,13 @@ def today_list(db: DB, user: CurrentUser, branch_id: str | None = None):
                 ][:4],
                 "abnormal": sum(1 for o in latest if o.flag in ("high", "low", "abnormal") and not o.acknowledged),
                 "results_back": db.scalar(
-                    select(func.count())
-                    .select_from(Order)
-                    .where(Order.patient_id == p.id, Order.status == "result_received")
+                    select(func.count()).select_from(Order).where(Order.patient_id == p.id, Order.status == "verified")
                 )
                 or 0,
                 "pending_orders": db.scalar(
-                    select(func.count()).select_from(Order).where(Order.patient_id == p.id, Order.status == "ordered")
+                    select(func.count())
+                    .select_from(Order)
+                    .where(Order.patient_id == p.id, Order.status.in_(orders.ACTIVE))
                 )
                 or 0,
                 "last_visit": last.started_at.date().isoformat() if last else None,

@@ -659,6 +659,105 @@ def consent_pdf(doc: dict, sheet: Sheet) -> bytes:
     return _build(flow, sheet, title=f"Consent — {pt['name']}", running_label="Consent")
 
 
+def order_slip_pdf(slip: dict, sheet: Sheet) -> bytes:
+    """The slip the patient takes to the department (M4.4): order number, test, where to go, how to prepare.
+
+    `slip`: number, test, urgency, body_part, reason, preparation, ordered_by, date, scheduled,
+    department {name, rooms, hours, phone} | None, patient {name, mrn, age, sex}."""
+    cfg = sheet.cfg
+    st = _styles(cfg)
+    page = PAPER[cfg.paper]
+    width = page[0] - 2 * (10 if cfg.paper == "A5" else 14) * mm
+    flow: list = _letterhead(sheet, st, width)
+    urgency = {"stat": "STAT — at once", "urgent": "URGENT"}.get(slip.get("urgency") or "", "")
+    head_left = [
+        Paragraph("<b>INVESTIGATION ORDER</b>", st["h"]),
+        Paragraph(f"No. <b>{escape(slip['number'])}</b>", st["title"]),
+    ]
+    if urgency:
+        head_left.append(Paragraph(f'<font color="#B42318"><b>{escape(urgency)}</b></font>', st["bold"]))
+    head = Table([[head_left, _qr(slip["number"], 18 * mm)]], colWidths=[width - 22 * mm, 22 * mm])
+    head.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("ALIGN", (1, 0), (1, 0), "RIGHT"),
+            ]
+        )
+    )
+    flow += [head, Spacer(1, 2 * mm)]
+    pt = slip["patient"]
+    who = (
+        f"<b>{escape(pt['name'])}</b>  ·  {escape(str(pt['age']) + ' y' if pt.get('age') is not None else '—')}"
+        f"  ·  {escape(pt.get('sex') or '')}  ·  {escape(pt['mrn'])}"
+    )
+    box = Table([[Paragraph(who, st["body"])]], colWidths=[width])
+    box.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F3F6FB")),
+                ("BOX", (0, 0), (-1, -1), 0.5, HAIRLINE),
+                ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ]
+        )
+    )
+    flow += [box, Spacer(1, 3 * mm)]
+    d = slip.get("department") or {}
+    where = d.get("name") or "Ask at the reception"
+    extra = "  ·  ".join(
+        x for x in (d.get("rooms"), d.get("hours"), f"Tel {d['phone']}" if d.get("phone") else "") if x
+    )
+    rows = [
+        ("Test", f"<b>{escape(slip['test'])}</b>"),
+        ("Go to", f"<b>{escape(where)}</b>" + (f"<br/>{escape(extra)}" if extra else "")),
+    ]
+    if slip.get("scheduled"):
+        rows.append(("Appointment", f"<b>{escape(slip['scheduled'])}</b>"))
+    rows.append(("Ordered", escape(" · ".join(x for x in (slip.get("date"), slip.get("ordered_by")) if x))))
+    if slip.get("reason"):
+        rows.append(("Clinical question", escape(slip["reason"])))
+    t = Table(
+        [[Paragraph(k, st["th"]), Paragraph(v, st["body"])] for k, v in rows],
+        colWidths=[32 * mm, width - 32 * mm],
+    )
+    t.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LINEBELOW", (0, 0), (-1, -2), 0.4, HAIRLINE),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ]
+        )
+    )
+    flow += [t, Spacer(1, 4 * mm)]
+    prep = (slip.get("preparation") or "").strip()
+    flow.append(Paragraph("Before you come", st["h"]))
+    prep_box = Table(
+        [[_p(prep or "No special preparation. Bring this slip and your earlier reports.", st["body"])]],
+        colWidths=[width],
+    )
+    prep_box.setStyle(
+        TableStyle(
+            [
+                ("BOX", (0, 0), (-1, -1), 0.8, st["_accent"]),
+                ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+            ]
+        )
+    )
+    flow += [prep_box, Spacer(1, 3 * mm)]
+    flow.append(_p("Show this slip at the department. Your report goes to your doctor.", st["small"]))
+    return _build(flow, sheet, title=f"Order {slip['number']}", running_label="Investigation order")
+
+
 def token_slip_pdf(t: dict) -> bytes:
     """A queue token for a receipt printer (80 mm wide) or any printer: big number, queue, room."""
     from reportlab.pdfgen import canvas as rl_canvas

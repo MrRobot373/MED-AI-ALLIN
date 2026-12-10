@@ -23,6 +23,7 @@ from app.formulary import catalog, engine
 from app.formulary import facts as facts_mod
 from app.models import AIRun, Appointment, Document, Encounter, Observation, Order, Patient, Prescription, User
 from app.services import audit, branches, consent, documents, runtime_config
+from app.services import orders as orders_svc
 
 RULES = (
     "You support a licensed doctor in India during an outpatient consultation. The doctor is responsible for every "
@@ -134,7 +135,7 @@ def previsit_facts(db: Session, patient: Patient) -> dict:
     ).all()
     orders_open = db.scalars(
         select(Order)
-        .where(Order.patient_id == patient.id, Order.status.in_(["ordered", "result_received"]))
+        .where(Order.patient_id == patient.id, Order.status.in_([*orders_svc.ACTIVE, "verified"]))
         .order_by(Order.ordered_at.desc())
     ).all()
     last_rx = db.scalar(

@@ -449,8 +449,10 @@ async def move(db: Session, user: User, doc: Document, target: Patient, reason: 
     db.execute(delete(Observation).where(Observation.document_id == doc.id))
     for o in db.scalars(select(Order).where(Order.result_document_id == doc.id)):
         o.result_document_id = None
-        if o.status == "result_received":
-            o.status, o.result_at = "ordered", None
+        if o.status in ("result_ready", "verified", "reviewed"):
+            # Back to where it was before the result: the department's own work stays recorded.
+            o.status = "in_progress" if o.started_at else "ordered"
+            o.result_at = o.verified_at = o.verified_by = o.reviewed_at = None
     extraction = {k: v for k, v in (doc.extraction or {}).items() if k in ("kind_auto", "not_read")}
     extraction["moved_from"] = source_id
     doc.patient_id = target.id

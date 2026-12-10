@@ -211,6 +211,7 @@ class NumberingConfig(BaseModel):
     mrn_separator: Literal["-", "/", ""] = "-"
     mrn_digits: int = Field(5, ge=3, le=10)
     letter_prefix: str = Field("", max_length=12, pattern=r"^[A-Za-z0-9/-]*$")  # put before every letter number
+    order_prefix: str = Field("", max_length=12, pattern=r"^[A-Za-z0-9/-]*$")  # put before every order number
 
 
 DEFAULT_RECORDS_WORDING = (
@@ -221,6 +222,14 @@ DEFAULT_AI_WORDING = (
     "I agree that computer assistance (AI) may read my records to help my doctor, for example to summarise my "
     "history or check my medicines. My doctor makes every decision and checks everything the AI suggests."
 )
+
+
+class OrdersConfig(BaseModel):
+    """Department work (M4)."""
+
+    # A result a department adds waits for someone with "verify results" in that department before the ordering
+    # doctor sees it. Off: it goes to the doctor at once (small clinics where the doctor reads everything anyway).
+    verify_results: bool = True
 
 
 class ConsentConfig(BaseModel):
@@ -297,6 +306,7 @@ class RuntimeConfig(BaseModel):
     fields: FieldsConfig = Field(default_factory=FieldsConfig)
     numbering: NumberingConfig = Field(default_factory=NumberingConfig)
     consent: ConsentConfig = Field(default_factory=ConsentConfig)
+    orders: OrdersConfig = Field(default_factory=OrdersConfig)
     # Fingerprint of the embedding setup the vector index was built with. When the
     # current embedding config no longer matches, the UI asks for a re-index.
     index_signature: str | None = None
@@ -320,6 +330,7 @@ SECTIONS = (
     "fields",
     "numbering",
     "consent",
+    "orders",
 )
 # (section, field) pairs holding secrets.
 SECRET_FIELDS: tuple[tuple[str, str], ...] = (

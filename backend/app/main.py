@@ -37,6 +37,7 @@ from app.api import (
     staff_import,
     system,
     verify,
+    worklist,
 )
 from app.api import platform as platform_api
 from app.core import passwords
@@ -320,6 +321,7 @@ def create_app(*, skip_migrations: bool = False) -> FastAPI:
         site,
         plan,
         queue,
+        worklist,
         platform_api,
     ):
         app.include_router(r.router)

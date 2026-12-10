@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Boolean, Date, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, Date, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, TimestampMixin, UTCDateTime, utcnow
@@ -119,9 +119,9 @@ class Order(HospitalScoped, TimestampMixin, Base):
     test_name: Mapped[str] = mapped_column(String(200))
     reason: Mapped[str | None] = mapped_column(String(500))
     urgency: Mapped[str] = mapped_column(String(10), default="routine")
-    status: Mapped[str] = mapped_column(
-        String(20), default="ordered", index=True
-    )  # ordered | result_received | reviewed | cancelled
+    # ordered → scheduled → in_progress → result_ready → verified → reviewed (or cancelled). A report the doctor or
+    # the desk attaches from outside goes straight to verified: it reaches the doctor without a department step.
+    status: Mapped[str] = mapped_column(String(20), default="ordered", index=True)
     ordered_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
     result_document_id: Mapped[str | None] = mapped_column(ForeignKey("documents.id", ondelete="SET NULL"))
     result_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
@@ -129,3 +129,32 @@ class Order(HospitalScoped, TimestampMixin, Base):
     review_note: Mapped[str | None] = mapped_column(Text)
     # The department that carries the order out (radiology, lab, cardiology), routed from the category.
     department_id: Mapped[str | None] = mapped_column(ForeignKey("departments.id", ondelete="SET NULL"), index=True)
+    # M4: what exactly is done, by whom and when.
+    number: Mapped[str | None] = mapped_column(String(40), index=True)  # printed on the order slip
+    catalogue_id: Mapped[str | None] = mapped_column(ForeignKey("order_catalogue.id", ondelete="SET NULL"))
+    modality: Mapped[str | None] = mapped_column(String(20))  # xray | ct | mri | ultrasound | ecg | echo …
+    body_part: Mapped[str | None] = mapped_column(String(80))
+    preparation: Mapped[str | None] = mapped_column(Text)  # copied from the catalogue when ordered
+    assigned_to: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    scheduled_for: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    verified_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    status_note: Mapped[str | None] = mapped_column(String(500))  # why it was cancelled or sent back
+
+
+class OrderCatalogue(HospitalScoped, TimestampMixin, Base):
+    """A test the hospital offers (M4.2): what the doctor picks when ordering, and where it is carried out."""
+
+    __tablename__ = "order_catalogue"
+    __table_args__ = (UniqueConstraint("hospital_id", "name", name="uq_order_catalogue_hospital_name"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    name: Mapped[str] = mapped_column(String(200))
+    category: Mapped[str] = mapped_column(String(20), default="lab")  # lab | radiology | cardiology | other
+    department_id: Mapped[str | None] = mapped_column(ForeignKey("departments.id", ondelete="SET NULL"))
+    modality: Mapped[str | None] = mapped_column(String(20))
+    body_part: Mapped[str | None] = mapped_column(String(80))
+    preparation: Mapped[str | None] = mapped_column(Text)  # printed on the slip: "Fasting 10–12 hours" …
+    aliases: Mapped[str | None] = mapped_column(String(300))  # other names, comma separated, for search
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)

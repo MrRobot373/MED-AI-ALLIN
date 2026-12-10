@@ -18,9 +18,12 @@ from app.services.runtime_config import PrintConfig
 SEX = {"male": "Male", "female": "Female", "other": "Other", "unknown": ""}
 
 
+def local_tz() -> ZoneInfo:
+    return ZoneInfo(get_settings().timezone)
+
+
 def local_date(dt: datetime | None = None) -> date:
-    tz = ZoneInfo(get_settings().timezone)
-    return (dt or datetime.now(UTC)).astimezone(tz).date()
+    return (dt or datetime.now(UTC)).astimezone(local_tz()).date()
 
 
 def local_time(dt: datetime | None) -> str:

@@ -129,6 +129,8 @@ VitalsUser = Annotated[User, Depends(require_permission("vitals.write"))]
 RxUser = Annotated[User, Depends(require_permission("prescriptions.write"))]
 OrdersUser = Annotated[User, Depends(require_permission("orders.create"))]
 ReviewUser = Annotated[User, Depends(require_permission("results.review"))]
+WorklistUser = Annotated[User, Depends(require_permission("worklist.work"))]
+VerifyUser = Annotated[User, Depends(require_permission("results.verify"))]
 # Reading clinical content — everyone except the front desk
 ClinicalUser = Annotated[User, Depends(require_permission("clinical.read"))]
 # Registration, report uploads and the day list — clinical staff and the front desk

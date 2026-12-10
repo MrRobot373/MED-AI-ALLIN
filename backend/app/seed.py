@@ -44,6 +44,7 @@ from app.models import (
     User,
 )
 from app.services import documents, hospitals
+from app.services import orders as orders_svc
 from app.tenancy import require_hospital
 
 logger = get_logger("seed")
@@ -214,6 +215,7 @@ def seed_big_hospital(db) -> dict[str, str]:
     db.commit()
     for uid in people.values():
         branches.ensure_membership(db, db.get(User, uid))
+    orders_svc.load_starter(db)  # the tests doctors can order (M4.2)
     db.commit()
     return {**people, **{f"dept:{k}": v for k, v in depts.items()}}
 
@@ -381,6 +383,9 @@ def seed_patients(db, clinician: User, root: Path = PATIENT_FILES) -> list[str]:
                     category=o["category"],
                     reason=o.get("reason"),
                     ordered_at=_at(_d(o["date"]), 11, 0),
+                    number=orders_svc.next_number(db),
+                    modality=orders_svc.guess_modality(o["test"]),
+                    body_part=orders_svc.guess_body_part(o["test"]),
                 )
             )
         db.commit()
@@ -503,6 +508,7 @@ def main(argv: list[str]) -> int:
             cfg = runtime_config.apply_section_update(runtime_config.load(db), "branding", CLINIC)
             runtime_config.save(db, runtime_config.apply_section_update(cfg, "print", LETTERHEAD))
             clinician = seed_users(db)
+            orders_svc.load_starter(db)
             ids += seed_knowledge(db, admin)
             ids += seed_patients(db, clinician)
             seed_today(db, clinician)

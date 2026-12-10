@@ -12,7 +12,18 @@ from app.ai.llm import list_models
 from app.api.deps import DB, AdminUser, ClinicalUser, CurrentUser, InstallationAdmin
 from app.core.config import get_settings
 from app.core.errors import AppError, ServiceUnavailable
-from app.models import AIRun, AuditLog, Conversation, Document, Encounter, Message, Observation, Patient, User
+from app.models import (
+    AIRun,
+    AuditLog,
+    Conversation,
+    Department,
+    Document,
+    Encounter,
+    Message,
+    Observation,
+    Patient,
+    User,
+)
 from app.services import audit, runtime_config
 
 router = APIRouter(prefix="/api", tags=["system"])
@@ -384,7 +395,7 @@ def dashboard(db: DB, user: ClinicalUser):
 
 
 @router.get("/inbox")
-def inbox(db: DB, _: ClinicalUser):
+def inbox(db: DB, user: ClinicalUser):
     """Clinical work queue: everything that needs a human decision."""
     items = []
 
@@ -495,15 +506,28 @@ def inbox(db: DB, _: ClinicalUser):
         )
     from app.models import Order, Prescription
 
-    for o in db.scalars(select(Order).where(Order.status == "result_received").order_by(Order.result_at.desc())):
+    # Results back (M4.5): a treating doctor sees the results of their own orders; others see the hospital's.
+    results = select(Order).where(Order.status == "verified")
+    if user.can("clinical.treating"):
+        results = results.where(Order.clinician_id == user.id)
+    for o in db.scalars(results.order_by(Order.verified_at.desc(), Order.result_at.desc())):
         n, m = pname(o.patient_id)
+        dept = db.get(Department, o.department_id) if o.department_id and o.verified_by else None
         items.append(
             {
                 "id": f"result-{o.id}",
                 "type": "result",
-                "priority": "high" if o.urgency == "urgent" else "medium",
+                "priority": "high" if o.urgency in ("urgent", "stat") else "medium",
                 "title": f"Result back: {o.test_name}",
-                "detail": f"Ordered for: {o.reason}" if o.reason else None,
+                "detail": " · ".join(
+                    x
+                    for x in (
+                        f"Asked: {o.reason}" if o.reason else None,
+                        f"Verified by {dept.name}" if dept else None,
+                    )
+                    if x
+                )
+                or None,
                 "patient_id": o.patient_id,
                 "patient_name": n,
                 "mrn": m,

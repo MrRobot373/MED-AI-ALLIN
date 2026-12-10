@@ -12,6 +12,7 @@ from app.models import Appointment, Department, Order, User, UserDepartment
 from app.models.org import DEPARTMENT_KINDS
 from app.services import audit, scope
 from app.services import departments as svc
+from app.services import orders as orders_svc
 
 router = APIRouter(prefix="/api/departments", tags=["departments"])
 
@@ -66,7 +67,7 @@ def department_out(db, d: Department, full: bool = False) -> dict:
             db.scalar(
                 select(func.count())
                 .select_from(Order)
-                .where(Order.department_id == d.id, Order.status.in_(["ordered", "result_received"]))
+                .where(Order.department_id == d.id, Order.status.in_(orders_svc.ACTIVE))
             )
             or 0
         )
