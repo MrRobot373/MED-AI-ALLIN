@@ -26,7 +26,7 @@ CATALOG: tuple[Module, ...] = (
     Module("ai_consult", "AI consultation support", "Pre-visit brief, differential second look, dose review."),
     Module("report_reading", "Report reading", "Reads uploaded lab reports and scans into structured results."),
     Module("orders", "Orders", "Tests and investigations ordered from a visit, tracked to the result."),
-    Module("imaging", "Imaging (MED VISION)", "Radiology worklist, image viewer and AI image reading.", planned=True),
+    Module("imaging", "Imaging (MED VISION)", "Scans and slides with an AI draft report, radiologist sign-off and scan chat."),
     Module("ecg", "ECG", "ECG upload, AI interpretation and cardiologist sign-off.", planned=True),
     Module("ecg_live", "Live ECG monitoring", "Bedside ECG streams and alarms (larger hospitals).", planned=True),
     Module("letters", "Certificates and letters", "Medical certificates, fitness certificates, referrals."),

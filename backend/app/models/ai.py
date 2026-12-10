@@ -16,8 +16,10 @@ class Conversation(HospitalScoped, TimestampMixin, Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     patient_id: Mapped[str | None] = mapped_column(ForeignKey("patients.id", ondelete="CASCADE"), index=True)
-    scope: Mapped[str] = mapped_column(String(16), default="knowledge")
+    scope: Mapped[str] = mapped_column(String(16), default="knowledge")  # knowledge | patient | study
     title: Mapped[str] = mapped_column(String(200), default="New conversation")
+    # Scan chat (M5.7): questions about one imaging study.
+    study_id: Mapped[str | None] = mapped_column(ForeignKey("imaging_studies.id", ondelete="CASCADE"), index=True)
     pinned: Mapped[bool] = mapped_column(Boolean, default=False)
 
     messages: Mapped[list[Message]] = relationship(

@@ -37,6 +37,8 @@ from app.models import (
     Conversation,
     Document,
     Encounter,
+    ImagingAlert,
+    ImagingStudy,
     Letter,
     Medication,
     Observation,
@@ -57,7 +59,19 @@ _OFF = "patient_scope_off"  # session.info / execution option: skip the filter
 
 # Records that belong to a patient. Those whose patient is optional (library documents, general conversations)
 # stay visible when they have none.
-_REQUIRED = (Appointment, Prescription, Order, Letter, Encounter, Condition, Allergy, Medication, Observation)
+_REQUIRED = (
+    Appointment,
+    Prescription,
+    Order,
+    Letter,
+    Encounter,
+    Condition,
+    Allergy,
+    Medication,
+    Observation,
+    ImagingStudy,
+    ImagingAlert,
+)
 _OPTIONAL = (Conversation, AIRun, Document, Chunk)
 _FILTERED = frozenset((Patient, *_REQUIRED, *_OPTIONAL))
 

@@ -82,23 +82,10 @@ def guess_date(text: str) -> date | None:
     return None
 
 
-def create(
-    db: Session,
-    user: User,
-    *,
-    data: bytes,
-    filename: str,
-    declared_mime: str | None,
-    scope: str,
-    patient: Patient | None = None,
-    title: str | None = None,
-    kind: str | None = None,
-    domain: str | None = None,
-    source_org: str | None = None,
-    version: str | None = None,
-    document_date: date | None = None,
-    encounter_id: str | None = None,
-) -> Document:
+def check_upload(data: bytes, filename: str, declared_mime: str | None) -> tuple[str, str]:
+    """Every check an uploaded file passes before it is stored: not empty, within the size limits, a supported type
+    whose content matches its name, a readable PDF/image/DICOM of sensible size, and the virus scan.
+    Returns (mime type, family: pdf | image | dicom | text …)."""
     settings = get_settings()
     if len(data) == 0:
         raise AppError("The file is empty.")
@@ -129,12 +116,33 @@ def create(
             raise AppError("This DICOM file could not be read.", status_code=415) from exc
         if too_big:
             raise AppError("This DICOM study is larger than the supported size.", status_code=413)
-    if kind and kind not in KINDS:
-        raise AppError(f"Unknown document type '{kind}'.")
 
     from app.services import scan
 
     scan.check(data, filename)
+    return mime, family
+
+
+def create(
+    db: Session,
+    user: User,
+    *,
+    data: bytes,
+    filename: str,
+    declared_mime: str | None,
+    scope: str,
+    patient: Patient | None = None,
+    title: str | None = None,
+    kind: str | None = None,
+    domain: str | None = None,
+    source_org: str | None = None,
+    version: str | None = None,
+    document_date: date | None = None,
+    encounter_id: str | None = None,
+) -> Document:
+    if kind and kind not in KINDS:
+        raise AppError(f"Unknown document type '{kind}'.")
+    mime, _family = check_upload(data, filename, declared_mime)
 
     sha = hashlib.sha256(data).hexdigest()
     dup_q = select(Document).where(Document.sha256 == sha, Document.scope == scope, Document.status != "archived")

@@ -70,10 +70,10 @@ CATALOG: tuple[Permission, ...] = (
         "Verify their department's results before they go to the ordering doctor",
     ),
     # Modules being merged in (not enforced yet)
-    Permission("imaging.view", "Imaging", "View scans and imaging reports", planned=True),
-    Permission("imaging.upload", "Imaging", "Upload scans", planned=True),
-    Permission("imaging.report", "Imaging", "Run and edit AI imaging reports", planned=True),
-    Permission("imaging.verify", "Imaging", "Verify and sign imaging reports", planned=True),
+    Permission("imaging.view", "Imaging", "View scans and imaging reports"),
+    Permission("imaging.upload", "Imaging", "Upload scans and slides"),
+    Permission("imaging.report", "Imaging", "Run the AI reading and edit imaging report drafts"),
+    Permission("imaging.verify", "Imaging", "Sign and amend imaging reports (with password re-entry)"),
     Permission("ecg.view", "ECG", "View ECG recordings and reports", planned=True),
     Permission("ecg.upload", "ECG", "Upload or receive ECG recordings", planned=True),
     Permission("ecg.review", "ECG", "Review and edit ECG findings", planned=True),
@@ -104,10 +104,12 @@ BUILTIN: dict[str, frozenset[str]] = {
             "ai.use",
             "worklist.work",
             "results.verify",
+            "imaging.view",
+            "imaging.upload",
         }
     ),
     "viewer": frozenset({"clinical.read", "ai.use"}),  # AI additionally needs the security setting "allow_viewer_ai"
-    "front_desk": frozenset({"patients.register", "worklist.work"}),
+    "front_desk": frozenset({"patients.register", "worklist.work", "imaging.upload"}),
 }
 BUILTIN_LABEL = {
     "admin": "Administrator",
@@ -131,7 +133,15 @@ TEMPLATES: tuple[dict, ...] = (
         "name": "Doctor",
         "base_role": "clinician",
         "description": "Full clinical work as the treating clinician.",
-        "permissions": ["clinical.read", "clinical.write", "clinical.treating", "patients.register", "ai.use"],
+        "permissions": [
+            "clinical.read",
+            "clinical.write",
+            "clinical.treating",
+            "patients.register",
+            "ai.use",
+            "imaging.view",
+            "imaging.upload",
+        ],
     },
     {
         "key": "radiologist",

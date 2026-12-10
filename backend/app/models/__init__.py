@@ -2,6 +2,7 @@ from app.models.ai import AIRun, Conversation, Message
 from app.models.care import Appointment, DisplayScreen, Order, OrderCatalogue, Prescription, PrescriptionItem
 from app.models.document import Chunk, Document
 from app.models.hospital import Hospital, HospitalSetting
+from app.models.imaging import ImagingAlert, ImagingImage, ImagingPrompt, ImagingReport, ImagingStudy
 from app.models.library import (
     ApiToken,
     ContentSignoff,
@@ -25,6 +26,11 @@ __all__ = [
     "PlatformSession",
     "PlatformUser",
     "Hospital",
+    "ImagingAlert",
+    "ImagingImage",
+    "ImagingPrompt",
+    "ImagingReport",
+    "ImagingStudy",
     "HospitalSetting",
     "Role",
     "AIRun",
