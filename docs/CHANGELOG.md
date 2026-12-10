@@ -1,5 +1,23 @@
 # Changelog
 
+## M4 — Orders and department worklists (2026-12-10)
+
+- **Order from the hospital's list:** doctors search the tests the hospital offers (X-ray chest, USG abdomen,
+  HbA1c …) or type their own. Each order gets a number, goes to the right department, and can be Routine, Urgent
+  or STAT.
+- **Order slip:** print a slip for the patient with the order number, where to go, the doctor's question and how
+  to prepare (fasting, full bladder …).
+- **Worklist** (for radiology, lab and cardiology staff): the department's orders, most urgent first. Schedule,
+  start, assign to a colleague, add the result (a file or photos of the pages), send a result back, cancel with a
+  reason. Filters for today, done, priority, who it is assigned to, and a search.
+- **Verify before it goes to the doctor:** a radiologist, pathologist or cardiologist of the department verifies
+  the result; only then does it reach the ordering doctor's inbox, read against the question they asked. A hospital
+  can switch verification off. Reports brought from outside still go straight to the doctor.
+- **Settings → Orders & tests:** load a starter list of common tests and change it — where each goes, what the
+  patient is told to do before. **Customization → Numbering:** a prefix for order numbers.
+- New permissions: *Work their department's worklist* (doctors and desks) and *Verify their department's results*
+  (doctors), in Roles.
+
 ## M3.6 — Medicine suggestions (2026-12-10) · M3 complete
 
 - **Suggest for this visit** (under the prescription, when medicine AI is on): what to consider prescribing today,

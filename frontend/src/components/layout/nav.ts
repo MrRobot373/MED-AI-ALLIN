@@ -1,4 +1,4 @@
-import { BookOpenText, Building2, Home, Inbox, MessagesSquare, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
+import { BookOpenText, Building2, ClipboardList, Home, Inbox, MessagesSquare, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
 import type { Role, Site, User } from "@/api/types";
 import { hasModule, TOOL_MODULES, type ModuleKey } from "@/lib/modules";
 
@@ -11,7 +11,15 @@ export interface NavItem {
   shortcut?: string;
   /** Shown only when the person can use this module (any of several). */
   module?: ModuleKey | ModuleKey[];
+  /** Any further condition on the person (e.g. works in a department). */
+  when?: (me: NavPerson) => boolean;
 }
+
+type NavPerson = Pick<User, "role" | "modules" | "permissions" | "departments">;
+
+/** Department staff work from a worklist; administrators can open every department's. */
+const worksInDepartment = (me: NavPerson) =>
+  !!me.permissions?.includes("worklist.work") && (me.role === "admin" || !!me.departments?.some((d) => d.kind !== "opd"));
 
 const CLINICAL: Role[] = ["admin", "clinician", "viewer"];
 
@@ -19,6 +27,7 @@ const CLINICAL: Role[] = ["admin", "clinician", "viewer"];
 export const PRIMARY_NAV: NavItem[] = [
   { to: "/", label: "Dashboard", icon: Home, shortcut: "G H" },
   { to: "/patients", label: "Patients", icon: Users, shortcut: "G P" },
+  { to: "/worklist", label: "Worklist", icon: ClipboardList, module: "orders", when: worksInDepartment },
   { to: "/assistant", label: "Assistant", icon: MessagesSquare, shortcut: "G A", roles: CLINICAL, module: "ai_assistant" },
   { to: "/inbox", label: "Inbox", icon: Inbox, badge: "inbox", shortcut: "G I", roles: CLINICAL },
 ];
@@ -33,9 +42,9 @@ export const RAIL_NAV: NavItem[] = [
 ];
 
 /** Items this person sees, with the hospital's own names and without the items it hid (Settings → Customization). */
-export const visibleFor = (items: NavItem[], me?: Pick<User, "role" | "modules"> | null, site?: Pick<Site, "labels" | "hidden"> | null) =>
+export const visibleFor = (items: NavItem[], me?: NavPerson | null, site?: Pick<Site, "labels" | "hidden"> | null) =>
   items
-    .filter((i) => (!i.roles || (me && i.roles.includes(me.role))) && (!i.module || hasModule(me, i.module)) && !site?.hidden.includes(i.to))
+    .filter((i) => (!i.roles || (me && i.roles.includes(me.role))) && (!i.module || hasModule(me, i.module)) && (!i.when || (!!me && i.when(me))) && !site?.hidden.includes(i.to))
     .map((i) => (site?.labels[i.to] ? { ...i, label: site.labels[i.to] } : i));
 
 export const NAV: { group: string; items: NavItem[] }[] = [

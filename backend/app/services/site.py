@@ -20,8 +20,19 @@ from app.tenancy import require_hospital, unscoped
 PRODUCT = "MED-AI"
 # Menu items a hospital may rename (by path), and those it may hide. Home, Administration, Audit log and
 # Settings always stay: without them nobody could undo a change.
-MENU_ITEMS = ("/", "/patients", "/assistant", "/inbox", "/tools", "/library", "/admin", "/audit", "/settings")
-HIDEABLE = ("/patients", "/assistant", "/inbox", "/tools", "/library")
+MENU_ITEMS = (
+    "/",
+    "/patients",
+    "/worklist",
+    "/assistant",
+    "/inbox",
+    "/tools",
+    "/library",
+    "/admin",
+    "/audit",
+    "/settings",
+)
+HIDEABLE = ("/patients", "/worklist", "/assistant", "/inbox", "/tools", "/library")
 MAX_LABEL = 30
 
 # Which settings section (and which fields of it) each customization covers.

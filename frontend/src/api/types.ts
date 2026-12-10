@@ -292,11 +292,36 @@ export interface PrescriptionDetail extends Prescription {
   clinician: { name: string; email: string } | null; encounter: Encounter | null; review: CopilotRun<RxReviewOutput> | null;
 }
 
+export type OrderStatus = "ordered" | "scheduled" | "in_progress" | "result_ready" | "verified" | "reviewed" | "cancelled";
+export type OrderUrgency = "routine" | "urgent" | "stat";
+export interface PersonRef { id: string; full_name: string }
+
 export interface Order {
-  id: string; patient_id: string; encounter_id: string | null; category: "lab" | "radiology" | "cardiology" | "other"; test_name: string;
-  urgency: "routine" | "urgent"; status: "ordered" | "result_received" | "reviewed" | "cancelled"; ordered_at: string; result_at: string | null; reviewed_at: string | null;
+  id: string; number: string | null; patient_id: string; encounter_id: string | null; category: "lab" | "radiology" | "cardiology" | "other"; test_name: string;
+  modality: string | null; body_part: string | null; preparation: string | null;
+  urgency: OrderUrgency; status: OrderStatus; status_label: string; status_note: string | null;
+  ordered_at: string; ordered_by: PersonRef | null; scheduled_for: string | null; started_at: string | null;
+  result_at: string | null; verified_at: string | null; verified_by: PersonRef | null; reviewed_at: string | null; assigned_to: PersonRef | null;
   result_document: { id: string; title: string; status: string; kind: string } | null;
+  department: { id: string; name: string; kind: string } | null;
   reason?: string | null; review_note?: string | null; ai_review?: CopilotRun<ResultReviewOutput> | null;
+}
+
+/** A test the hospital offers (M4.2). */
+export interface CatalogueItem {
+  id: string; name: string; category: Order["category"]; department_id: string | null; department_name: string | null;
+  modality: string | null; body_part: string | null; preparation: string | null; aliases: string | null; is_active: boolean;
+}
+
+/** One department's worklist summary (M4.3). */
+export interface WorklistSummary { id: string; name: string; kind: string; member: boolean; waiting: number; in_progress: number; to_verify: number; done_today: number }
+export interface WorklistRow extends Order {
+  patient: { id: string; name: string; mrn: string; age: number | null; sex: string; phone: string | null };
+  can_work: boolean; can_verify: boolean; moves: OrderStatus[];
+}
+export interface Worklist {
+  department: { id: string; name: string; kind: string; rooms: string | null; hours: string | null };
+  items: WorklistRow[]; people: PersonRef[]; statuses: { value: OrderStatus; label: string }[]; can_work: boolean;
 }
 
 export interface Consultation {

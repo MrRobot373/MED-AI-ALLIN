@@ -67,7 +67,7 @@ export function BriefCard({ patientId, canRun: canRunProp, className }: { patien
                 items={f.abnormal_results.map((r) => ({ key: r.id, text: <><b>{r.name}</b> {String(r.value)} {r.unit} <span className={cn("font-medium", r.flag === "low" ? "text-info-foreground" : "text-danger-foreground")}>{r.flag}</span></>, sub: fmtDate(r.date) }))} />
               <FactList icon={<FileText />} title="Reports & tests" empty="Nothing pending"
                 items={[
-                  ...f.orders.map((o) => ({ key: o.id, text: <><b>{o.test_name}</b> — {o.status === "result_received" ? <span className="font-medium text-warning-foreground">result back, not reviewed</span> : "awaiting result"}</>, sub: `Ordered ${fmtDate(o.ordered_at)}` })),
+                  ...f.orders.map((o) => ({ key: o.id, text: <><b>{o.test_name}</b> — {o.status === "verified" ? <span className="font-medium text-warning-foreground">result back, not reviewed</span> : o.status === "result_ready" ? "result being checked" : "awaiting result"}</>, sub: `Ordered ${fmtDate(o.ordered_at)}` })),
                   ...f.new_documents.slice(0, 3).map((d) => ({ key: d.id, text: <Link to={`/patients/${patientId}/documents?doc=${d.id}`} className="hover:underline">{d.title}</Link>, sub: fmtDate(d.date) })),
                 ]} />
             </div>

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useMe, useOrders } from "@/api/hooks";
 import { Button, Card, CardHeader, Segmented, Skeleton } from "@/components/ui";
 import { OrderForm, OrderList } from "@/features/consult/OrdersPanel";
+import { OPEN_STATUSES } from "@/features/worklist/orderMeta";
 import { can } from "@/lib/roles";
 import { useWorkspace } from "./context";
 
@@ -16,8 +17,8 @@ export default function OrdersTab() {
   const [adding, setAdding] = useState(false);
   const writer = can(me, "orders.create");
   const all = data ?? [];
-  const rows = filter === "open" ? all.filter((o) => o.status === "ordered" || o.status === "result_received") : all.filter((o) => o.status !== "cancelled");
-  const back = all.filter((o) => o.status === "result_received").length;
+  const rows = filter === "open" ? all.filter((o) => OPEN_STATUSES.includes(o.status) || o.status === "verified") : all.filter((o) => o.status !== "cancelled");
+  const back = all.filter((o) => o.status === "verified").length;
   return (
     <Card>
       <CardHeader title="Investigations & results" description={back ? `${back} result${back > 1 ? "s" : ""} back and waiting for your review` : "Lab tests, scans and ECGs you ordered, with the returned reports"}

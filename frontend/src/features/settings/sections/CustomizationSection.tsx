@@ -131,6 +131,7 @@ function NumbersCard() {
         <Field label="Separator"><Select value={d.mrn_separator === "" ? "none" : d.mrn_separator} onValueChange={(v) => s.set({ mrn_separator: v === "none" ? "" : v })} options={[{ value: "-", label: "Dash  (CH-00012)" }, { value: "/", label: "Slash  (CH/00012)" }, { value: "none", label: "None  (CH00012)" }]} /></Field>
         <Field label="Digits"><Select value={String(d.mrn_digits)} onValueChange={(v) => s.set({ mrn_digits: Number(v) })} options={[3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({ value: String(n), label: `${n} digits` }))} /></Field>
         <Field label="Letter number prefix" className="md:col-span-3" hint="Put before every certificate and letter number, e.g. “CH/” gives CH/MC-2026-0001."><Input value={d.letter_prefix} maxLength={12} className="max-w-xs" onChange={(e) => s.set({ letter_prefix: e.target.value.replace(/[^A-Za-z0-9/-]/g, "") })} /></Field>
+        <Field label="Order number prefix" className="md:col-span-3" hint="Put before every investigation order number, e.g. “CH/” gives CH/ORD-2026-00001."><Input value={d.order_prefix ?? ""} maxLength={12} className="max-w-xs" onChange={(e) => s.set({ order_prefix: e.target.value.replace(/[^A-Za-z0-9/-]/g, "") })} /></Field>
       </div>
     </SettingsCard>
   );

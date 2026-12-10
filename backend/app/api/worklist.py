@@ -448,7 +448,7 @@ def order_slip(order_id: str, db: DB, user: CurrentUser):
             else None
         ),
         "department": ({"name": d.name, "rooms": d.rooms, "hours": d.hours, "phone": d.phone} if d else None),
-        "patient": {"name": p.full_name, "mrn": p.mrn, "age": age(p.date_of_birth), "sex": p.sex},
+        "patient": {"name": p.full_name, "mrn": p.mrn, "age": age(p.date_of_birth), "sex": printing.SEX.get(p.sex, "")},
     }
     data = pdfgen.order_slip_pdf(slip, printing.sheet_for(db, branch, None))
     _audit(db, user, o, "slip", f"Printed the order slip for {o.test_name}")

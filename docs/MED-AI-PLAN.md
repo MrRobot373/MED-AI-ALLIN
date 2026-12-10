@@ -150,8 +150,8 @@ M2.10 adds:
 | — | Email/SMS/WhatsApp sender name and message templates — **later**: there is still no messaging gateway (M3 did tokens without messages). Goes with OTP consent and reminders once a gateway is chosen. |
 | ☑ | Menu names and hidden menu items (Settings → Customization). Home, Administration, Audit log and Settings can be renamed, never hidden. Hiding removes the menu item only; roles and modules still decide access. |
 | ☑ | Own fields on registration (e.g. ABHA ID, insurance no.) and on the visit: text, number, date, choice, yes/no; required (registration: on the form; visit: to complete it); printed on the prescription if chosen; switched off fields keep their answers. Imports and partner APIs that send no answers are not checked. |
-| ☑ | Numbering: MRN prefix (blank → organisation initials), separator, digits, with a preview of the next number; a prefix before every letter number. Token and order numbers come with M3/M4. |
-| ☐ | Letterheads per department; print layouts for imaging and ECG reports, token slips, order slips, patient ID card — **moved to** M3 (token slip, ID card — ☑ done), M4 (order slips, department letterhead), M6 (imaging report), M8 (ECG report). Per-branch letterhead details already exist. |
+| ☑ | Numbering: MRN prefix (blank → organisation initials), separator, digits, with a preview of the next number; a prefix before every letter number. Token numbers came with M3; order numbers (with their own prefix) with M4. |
+| ☐ | Letterheads per department; print layouts for imaging and ECG reports, token slips, order slips, patient ID card — **moved to** M3 (token slip, ID card — ☑ done), M4 (order slip — ☑ done, printed on the department's branch letterhead), M6 (imaging report), M8 (ECG report). Per-branch letterhead details already exist. |
 | ☑ | Waiting-room display branding — done in M3.2 (logo, accent colour, message line). |
 | ☐ | Hosted mode: hospital subdomain and optional custom domain — **moved to D** (deployment). |
 | ☑ | The package decides what a hospital may customize (`white_label`, `menus`, `custom_fields`; console → Packages). Without white-label the product name stays MED-AI and the sign-in page and printed footer say "Powered by MED-AI". Logo, colours, letterhead and numbering are always the hospital's own. A hospital without a package may customize everything. |
@@ -226,18 +226,24 @@ gateway), patient self-upload link (M3.7).
 
 ---
 
-## M4 — Orders and department worklists (M)
+## M4 — Orders and department worklists (M) — ☑ done 2026-12-10
 
 | ☐ | Task | Detail |
 |---|---|---|
-| ☐ | M4.1 Order routing | Extend `orders` (category already lab/radiology/cardiology/other) with `department_id`, modality, body part, priority, status flow: ordered → scheduled → in progress → result ready → verified → reviewed by doctor. |
-| ☐ | M4.2 Order catalogue | Per-hospital list of orderable tests (name, category, department, modality, preparation instructions). |
-| ☐ | M4.3 Department worklist | Generic worklist screen per department: today's orders, filters, assign to technician/reporter, status changes. Reused by imaging (M6) and ECG (M8). |
-| ☐ | M4.4 Order slip | Printable slip / token for the patient to take to the department. |
-| ☐ | M4.5 Result back | Generalise med-ai's "result back — review" so a verified imaging/ECG report closes the loop to the ordering doctor's inbox and is read against the order's question. |
+| ☑ | M4.1 Order routing | Orders have a number (`ORD-2026-00042`, optional hospital prefix), `department_id`, modality, body part, preparation, priority (routine / urgent / STAT), assignee, and the status flow ordered → scheduled → in_progress → result_ready → verified → reviewed (or cancelled with a reason). Old `result_received` rows became `verified` (migration 0018). A report attached from outside goes straight to verified. |
+| ☑ | M4.2 Order catalogue | `order_catalogue` per hospital: name, category, department (else routed by category), modality, body part, preparation, other names. Starter list of 27 common tests; Settings → Orders & tests to edit it. Doctors pick from it (or type free text: modality and body part are guessed). |
+| ☑ | M4.3 Department worklist | `/worklist/:department` — one generic screen: to do / today / done / all, priority, assigned, search; schedule, start, assign, add result (file or page photos), send back, cancel, verify. Members of the department only (administrators: all). Permissions `worklist.work` and `results.verify`. Reused by imaging (M6) and ECG (M8). |
+| ☑ | M4.4 Order slip | PDF with the hospital letterhead (the department's branch), order number + QR, test, where to go (rooms, hours, phone), appointment, the doctor's question and the patient's preparation. Printed from the order or the worklist. |
+| ☑ | M4.5 Result back | A result the department adds waits as `result_ready` until someone allowed to verify in that department verifies it (hospital setting, on by default); then it reaches the ordering doctor's inbox ("Asked: …", "Verified by Radiology") and the existing "Read report against the question" AI step. Imaging/ECG reports will verify the same way in M5/M7. |
 
 **Done when:** a doctor's "X-ray chest" order appears in the radiology worklist, can be progressed, and a
 result appears in the doctor's inbox (with a document upload for now; imaging AI arrives in M5).
+
+**M4 done:** checked in the browser with the big-hospital demo — Dr. Kavita Shah orders "X-ray chest PA view"
+from the list → the slip prints → Sunita (radiology desk) schedules, starts and adds the report → the doctor's
+inbox stays empty → Dr. Farah Khan (radiology) verifies → "Result back: X-ray chest PA view — Asked: …" in the
+doctor's inbox and on the patient's orders. Department letterheads (M2.10) are covered by the branch letterhead of
+the department; a separate letterhead per department is not needed so far.
 
 ---
 

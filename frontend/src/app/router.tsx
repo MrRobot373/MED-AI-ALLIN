@@ -34,6 +34,7 @@ const OrdersTab = lazy(() => import("@/features/workspace/OrdersTab"));
 const LettersTab = lazy(() => import("@/features/workspace/LettersTab"));
 const PrescriptionsTab = lazy(() => import("@/features/workspace/PrescriptionsTab"));
 const FrontDeskHome = lazy(() => import("@/features/frontdesk/FrontDeskHome"));
+const WorklistPage = lazy(() => import("@/features/worklist/WorklistPage"));
 // The MED-AI provider's console: its own sign-in, never mixed with a hospital's.
 const PlatformLogin = lazy(() => import("@/features/platform/PlatformLogin"));
 const PlatformShell = lazy(() => import("@/features/platform/PlatformShell"));
@@ -102,6 +103,8 @@ export const router = createBrowserRouter([
       { index: true, element: page(<RoleHome />) },
       { path: "inbox", element: clinical(<InboxPage />) },
       { path: "patients", element: page(<PatientsPage />) },
+      { path: "worklist", element: mod("orders", <WorklistPage />) },
+      { path: "worklist/:departmentId", element: mod("orders", <WorklistPage />) },
       {
         path: "patients/:patientId",
         element: page(<PatientWorkspace />),
