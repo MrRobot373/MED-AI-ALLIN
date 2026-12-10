@@ -26,6 +26,23 @@ Runtime dependencies and their licences. Versions are those resolved in the lock
 
 > The product no longer depends on PyMuPDF (AGPL-3.0). The developer-only patient-file generator in `scripts/patient_files` and the film tooling still use it to *author* sample PDFs; it is not part of the shipped application or image.
 
+### ECG engine (`backend/ecg_engine`)
+
+| Package | Licence |
+|---|---|
+| numpy | BSD-3-Clause |
+| scipy | BSD-3-Clause |
+| onnxruntime | MIT |
+| sierraecg | MIT |
+| pypdf | BSD-3-Clause |
+| defusedxml | PSF-2.0 |
+
+The ECG models were trained on public research data: PTB-XL (CC BY 4.0), Chapman–Shaoxing–Ningbo (CC BY 4.0),
+MIT-BIH Arrhythmia and MIT-BIH Atrial Fibrillation databases (ODC-By 1.0) and the PhysioNet/CinC Challenge 2017
+data. The CinC 2017 terms for commercial use must be confirmed before the rhythm model is sold (see
+`docs/compliance/ecg/MODEL_CARDS.md`). The browser-test fixtures in `frontend/e2e/fixtures` and the engine's test
+fixtures are excerpts of PTB-XL and MIT-BIH, credited in their README files.
+
 ## Frontend (npm)
 
 | Package | Version | Licence |

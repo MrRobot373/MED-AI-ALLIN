@@ -319,15 +319,19 @@ patient's AI consent; a cardiologist confirms every report.
 
 ## M8 — ECG module: screens (M–L)
 
-| ☐ | Task | Detail |
+| ☑ | Task | Detail |
 |---|---|---|
-| ☐ | M8.1 ECG worklist | On the M4 worklist. |
-| ☐ | M8.2 12-lead review | Cardiotic's review screen logic re-skinned to the med-ai design (rule 10): waveform, measurements, statements, edit, sign. |
-| ☐ | M8.3 Holter screens | Overview, events, beat relabel dialog, report. |
-| ☐ | M8.4 Live Assist board | Beds, flags, acknowledge (when module on). |
-| ☐ | M8.5 Site thresholds and integration settings | Admin screens. |
-| ☐ | M8.6 Browser tests | Order → upload → review → sign → doctor sees result. |
-| ☐ | M8.7 Retire Cardiotic copy | Delete `reference/cardiotic-ai` except the research `ml/` folder (kept separately for model training). |
+| ☑ | M8.1 ECG worklist | `/ecg` reading list (critical first, to read / repeat / signed / unreadable, 12-lead or Holter, search); the M4 worklist row shows "Upload ECG" for an ECG order and then "Read ECG"; the order links to the ECG; patient "ECG" tab; front-desk "ECG" upload; ECG alerts in the inbox. |
+| ☑ | M8.2 12-lead review | `/ecg/:id`: the tracing on ECG paper (3×4 with rhythm strip, 12×1, median beats; 5/10/20 mm/mV); accept/reject every finding, add findings, correct measurements (QTc worked out again), comment, send for reading, ask for a repeat, sign and amend with the password; history and details; PDF, HL7, FHIR and the original file. |
+| ☑ | M8.3 Holter screens | Ten-second pages with a slider, jump to the next/previous abnormal beat, list of abnormal beats, relabel a beat from its letter on the strip; counts and findings; report as for 12-lead. |
+| ☐ | M8.4 Live Assist board | Beds, flags, acknowledge (when module on). **Moved to M7b** with Live Assist itself. |
+| ☑ | M8.5 Site thresholds and integration settings | Settings → ECG: which priorities raise an alert, "decide on every finding", the AF setting, and the hospital's thresholds (upload, use, back to the model's own). Integration settings come with the M7b feeds. |
+| ☑ | M8.6 Browser tests | `frontend/e2e/ecg.spec.ts`: order → upload from the chart → pre-read → reject/accept, edit QT, comment → sign → PDF/HL7 → order verified and linked; Holter page, next abnormal beat, relabel. Fixtures in `frontend/e2e/fixtures` (PTB-XL, MIT-BIH excerpts). |
+| ☑ | M8.7 Retire Cardiotic copy | Deleted except `ml/` (research) and `server/` (source for M7b, delete after). Regulatory drafts moved to `docs/compliance/ecg/`; engine licences and training-data terms in `THIRD_PARTY_NOTICES.md`. |
+
+Also in this step (answer to the open question on scan sign-off): **Settings → Imaging → "Doctors may sign their
+own scan reports"**, off by default. When on, the doctor who ordered a scan (or uploaded it, with no order) can edit
+and sign its report; the report says "Reported by the treating doctor, not by a radiologist".
 
 ---
 

@@ -34,3 +34,15 @@ Add your **registration number**, council and qualifications (printed on every p
 
 ## If something looks wrong
 Open the prescription or letter → note the time → tell your administrator. A suspected wrong or missing alert is a **patient-safety report**: the same day, to the vendor's support contact (see `compliance/INCIDENT_RESPONSE.md`).
+
+## ECG and Holter
+
+- **Order an ECG** like any test. The technician uploads it from the cardiology worklist; it is pre-read on the
+  hospital's server in seconds and goes to the cardiologists' reading list, critical ones on top.
+- A **critical ECG** appears in your inbox at once, with where it was taken. Open it to see the tracing.
+- The **signed report** reaches your inbox as the order's result, is filed in the patient's record (the assistant
+  can cite it) and is on the patient's **ECG** tab, with the tracing.
+- Cardiologists: accept or reject each finding, add what the engine missed, correct a measurement if needed, add a
+  comment and sign with your password. A change after signing is an amendment with a reason; the earlier report is
+  kept.
+- Clinics without a radiologist: an administrator can let doctors sign their own scan reports (Settings → Imaging).

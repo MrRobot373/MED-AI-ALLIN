@@ -1,5 +1,24 @@
 # Changelog
 
+## M8 — ECG screens (2026-12-10)
+
+- **ECG** in the menu for the cardiology team and whoever uploads ECGs: a reading list with critical ECGs on top
+  (and a red banner while any wait), recordings to repeat, signed reports and files that could not be read.
+- **Upload an ECG** from the list, the patient's new **ECG** tab, the cardiology worklist ("Upload ECG" on an ECG
+  order, then "Read ECG") or the front desk. With no patient chosen, the patient is found by the MRN in the file.
+- **The ECG page:** the tracing on ECG paper — 3×4 with a rhythm strip, one lead per row, or the median beats — at
+  5, 10 or 20 mm/mV. Beside it the findings to accept or reject, findings to add, measurements to correct, a
+  comment, and **Sign** with your password. After signing: the report PDF, HL7 and FHIR, and amendments with a
+  reason. Technicians can send an ECG for reading or ask for it to be repeated.
+- **Holter:** page through the recording ten seconds at a time, jump to the next abnormal beat, and change a beat's
+  label by clicking its letter. The counts and the report follow.
+- **Settings → ECG:** which ECGs raise an alert, whether every finding must be decided before signing, the AF
+  setting, and your hospital's own thresholds.
+- **Settings → Imaging → "Doctors may sign their own scan reports"** (off by default), for clinics without a
+  radiologist. The report then says it was reported by the treating doctor.
+- The old Cardiotic copy is removed, except its research code and the parts still needed for cart feeds and Live
+  Assist (next step, M7b).
+
 ## M7 — ECG and Holter, behind the scenes (2026-12-10)
 
 The screens arrive in M8; this is the engine they will use.
