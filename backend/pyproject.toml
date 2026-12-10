@@ -22,13 +22,19 @@ dependencies = [
   "pillow>=10.4",
   "pydicom>=2.4",
   "numpy>=1.26",
+  # ECG engine (ecg_engine/, vendored from Cardiotic AI): ONNX models on the CPU, ECG file readers
+  "scipy>=1.11",
+  "onnxruntime>=1.18",
+  "sierraecg>=0.4,<0.5",
+  "pypdf>=4",
+  "defusedxml>=0.7",
 ]
 
 [project.optional-dependencies]
 # In-process embedding / reranking models (sentence-transformers + torch). Optional:
 # the same roles can be served by Ollama or any OpenAI-compatible endpoint instead.
 local-models = ["sentence-transformers>=3.0"]
-dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6"]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6", "matplotlib>=3.8"]  # matplotlib: ECG printout tests
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -38,6 +44,8 @@ filterwarnings = ["ignore::DeprecationWarning"]
 [tool.ruff]
 line-length = 120
 target-version = "py311"
+# The ECG engine is vendored as validated (results must stay identical to its validation runs): not reformatted.
+extend-exclude = ["ecg_engine", "tests/ecg_engine"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
@@ -48,4 +56,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["app*"]
+include = ["app*", "ecg_engine*"]
+
+[tool.setuptools.package-data]
+ecg_engine = ["models/*.onnx", "models/manifest.json"]
