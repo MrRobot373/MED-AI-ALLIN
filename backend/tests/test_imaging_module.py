@@ -371,3 +371,26 @@ def test_ai_consent_and_scope(client, ai):
     login(client, "rad@test.local", PW)
     assert client.delete(f"/api/imaging/studies/{s['id']}").status_code == 204
     assert client.get(f"/api/patients/{w['pid']}/imaging").json() == []
+
+
+def test_clinic_without_a_radiology_department(client, ai):
+    """A small clinic with no radiology department: the order has no department, the study none either, and any
+    doctor given the signing permission reads and signs it; the result still reaches the ordering doctor."""
+    ai["json"] = NORMAL_CXR
+    make_user("solo@test.local", "clinician")
+    login(client)
+    role = client.post(
+        "/api/roles", json={"name": "Doctor who reads scans", "base_role": "clinician", "permissions": RADIOLOGIST}
+    )
+    client.patch(f"/api/users/{_uid('solo@test.local')}", json={"role_id": role.json()["id"]})
+    pid = create_patient(client, mrn="SOLO-1", first="Meena", last="Rao")["id"]
+    login(client, "solo@test.local", PW)
+    order = client.post(f"/api/patients/{pid}/orders", json={"test_name": "X-ray chest PA", "reason": "Cough"}).json()
+    assert order["department"] is None
+    s = _upload(client, pid, [("cxr.png", _xray_png(8), "image/png")]).json()
+    assert s["order_id"] == order["id"] and s["department_id"] is None
+    d = client.get(f"/api/imaging/studies/{s['id']}").json()
+    assert d["status"] == "draft_ready" and d["can_report"] and d["can_sign"]
+    r = client.post(f"/api/imaging/studies/{s['id']}/sign", json={"password": PW})
+    assert r.status_code == 200 and r.json()["order"]["status"] == "verified"
+    assert [i["ref_id"] for i in client.get("/api/inbox").json() if i["type"] == "result"] == [order["id"]]
