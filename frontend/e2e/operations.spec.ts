@@ -8,8 +8,8 @@ async function signIn(page: Page, email: string, password: string) {
   await expect(page).toHaveURL(/\/$/);
 }
 
-const DOCTOR = ["ananya.rao@lifecaremedico.in", "Clinic@2026"] as const;
-const DESK = ["meera.pillai@lifecaremedico.in", "Desk@2026"] as const;
+const DOCTOR = ["ananya.rao@demo-clinic.example", "Clinic@2026"] as const;
+const DESK = ["meera.pillai@demo-clinic.example", "Desk@2026"] as const;
 
 test("registering someone who is already on file shows a warning, and an exact repeat is stopped", async ({ page }) => {
   await signIn(page, ...DESK);
@@ -39,7 +39,7 @@ test("a doctor can print a prescription as a real PDF carrying her registration 
 
 test("an administrator takes a backup from Settings and sees it listed", async ({ page }) => {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(process.env.E2E_ADMIN_EMAIL ?? "admin@lifecaremedico.in");
+  await page.getByLabel("Email").fill(process.env.E2E_ADMIN_EMAIL ?? "admin@demo-clinic.example");
   await page.getByLabel("Password", { exact: true }).fill(process.env.E2E_ADMIN_PASSWORD ?? "Admin@2026");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/$/);

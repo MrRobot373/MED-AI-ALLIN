@@ -50,7 +50,7 @@ jobs:
           docker exec gms python -m app.seed use-mock-ai http://127.0.0.1:9100/v1
           docker exec gms python -m app.seed demo
           cd frontend && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
-          E2E_BASE_URL=http://localhost:8000 E2E_ADMIN_EMAIL=admin@lifecaremedico.in E2E_ADMIN_PASSWORD=Admin@2026 npx playwright test
+          E2E_BASE_URL=http://localhost:8000 E2E_ADMIN_EMAIL=admin@demo-clinic.example E2E_ADMIN_PASSWORD=Admin@2026 npx playwright test
       - if: failure()
         run: docker logs gms | tail -100
 

@@ -38,9 +38,9 @@ On screen: MED-AI.
 > G-M-S Clinical A-I reads all of it … before the doctor decides.
 
 ### 03 · Sign in — 0:13 (8.5 s)
-On screen: Life Care Medico sign-in, email typed, Continue.
+On screen: Sunrise Demo Clinic sign-in, email typed, Continue.
 **Read:**
-> Ten in the morning at Life Care Medico. Doctor Ananya Rao signs in … on the clinic's own server.
+> Ten in the morning at Sunrise Demo Clinic. Doctor Ananya Rao signs in … on the clinic's own server.
 
 ### 04 · Today's patients — 0:22 (6 s)
 On screen: today's list, Rohit Verma highlighted.
@@ -71,7 +71,7 @@ On screen: "Checked against: 69 y, 78 kg, eGFR 55, Sulfa allergy, 5 current medi
 > Septran D-S … stop. He had a sulfa reaction in twenty nineteen … and it is caught before it is ever prescribed.
 
 ### 09 · A clean prescription — 1:42 (8.5 s)
-On screen: Septran removed, finalised, printed on the Life Care Medico letterhead.
+On screen: Septran removed, finalised, printed on the Sunrise Demo Clinic letterhead.
 **Read:**
 > She removes it, finalises … and Rohit leaves with a clean prescription.
 

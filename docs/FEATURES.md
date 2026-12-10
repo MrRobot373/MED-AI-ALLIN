@@ -364,7 +364,7 @@ Per-user light / dark / system theme, **nine accent presets or any hex** (the wh
 
 | Item | What it is |
 |---|---|
-| **Life Care Medico demo clinic** | Four staff accounts and **15 patients** (UHIDs `LCM-10231…10245`), 83 documents: lab reports, X-ray, ultrasound, CT and MRI (some as DICOM), ECGs, discharge summaries, outside prescriptions. The reports and the people are fictional; the images are real, de-identified images from openly licensed datasets (credits in each folder's `IMAGE_SOURCES.md`). Five patients are booked on today's list. One folder contains a report belonging to another patient to exercise the quarantine. |
+| **Sunrise Demo Clinic demo clinic** | Four staff accounts and **15 patients** (UHIDs `LCM-10231…10245`), 83 documents: lab reports, X-ray, ultrasound, CT and MRI (some as DICOM), ECGs, discharge summaries, outside prescriptions. The reports and the people are fictional; the images are real, de-identified images from openly licensed datasets (credits in each folder's `IMAGE_SOURCES.md`). Five patients are booked on today's list. One folder contains a report belonging to another patient to exercise the quarantine. |
 | Patient-file generator | `scripts/patient_files` builds the folders: letterheads, tables, burned-in image headers, DICOM files, ECG printouts, with embedded open-licence fonts. |
 | Seed command | `python -m app.seed demo | today | knowledge | use-mock-ai | reprocess` |
 | **Test AI** | `app.devtools.mock_ai`: an OpenAI-compatible server that assembles answers from the evidence it is given. Lets the whole product run without a GPU. **Not a model; never for clinical use.** `MOCK_AI_PLAIN=1` drops its "[mock]" markers for screen recordings. |

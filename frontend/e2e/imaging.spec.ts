@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Imaging (M6): a scan is uploaded from the chart, the AI drafts the report, and it is checked and signed.
 // The administrator stands in for the radiologist; run against a stack started with `use-mock-ai`.
-const ADMIN = [process.env.E2E_ADMIN_EMAIL ?? "admin@lifecaremedico.in", process.env.E2E_ADMIN_PASSWORD ?? "Admin@2026"] as const;
+const ADMIN = [process.env.E2E_ADMIN_EMAIL ?? "admin@demo-clinic.example", process.env.E2E_ADMIN_PASSWORD ?? "Admin@2026"] as const;
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");

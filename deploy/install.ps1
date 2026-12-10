@@ -1,7 +1,7 @@
 # MED-AI — first-time installer for Windows (Docker Desktop, Windows 10/11 Pro or Windows Server).
 #
 #   Right-click PowerShell → Run as administrator, then:
-#       .\install.ps1 -Org "Life Care Medico" -AdminEmail dr@lifecare.in -Site clinic.local -DiskEncrypted
+#       .\install.ps1 -Org "Sunrise Demo Clinic" -AdminEmail dr@demo-clinic.example -Site clinic.local -DiskEncrypted
 #
 # STATUS: written to mirror install.sh step for step, but NOT yet run on a real Windows machine. Run it on a test PC
 # first. Updates and rollback use the bash scripts through WSL2:  wsl ./update.sh <bundle>   (Docker Desktop's WSL2 backend).

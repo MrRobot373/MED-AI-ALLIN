@@ -92,12 +92,12 @@ VEDANT = R.Org(
     "VH",
 )
 LIFE_CARE = R.Org(
-    "Life Care Medico",
+    "Sunrise Demo Clinic",
     "Internal medicine · Diabetes · Hypertension",
     "Office 3, Siddhi Towers, Paud Road, Pune 411038",
     "+91 20 2543 7788",
     (0.14, 0.42, 0.99),
-    "care@lifecaremedico.example",
+    "care@demo-clinic.example",
     "LCM",
 )
 

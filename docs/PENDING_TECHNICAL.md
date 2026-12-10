@@ -73,4 +73,4 @@ hardware per clinic size; add a repair path for malformed model JSON if the meas
 | "Attached screenshots are the visual source of truth" | Replaced by the owner's later direction; the design is documented in `DESIGN.md`. |
 | Multi-tenant SaaS | **Not built**: delivery is on-premise only, one clinic (or one group) per installation; branches cover multi-site. |
 | Billing / pharmacy stock | **Integrate rather than build** — `BILLING_AND_PHARMACY.md`. |
-| Demo accounts and "synthetic" labels | Removed; the demonstration build carries 15 realistic named patients ("Life Care Medico"). |
+| Demo accounts and "synthetic" labels | Removed; the demonstration build carries 15 realistic named patients ("Sunrise Demo Clinic"). |

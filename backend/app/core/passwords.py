@@ -45,7 +45,7 @@ _COMMON = {
     "clinic123456",
     "gmsclinical",
     "gmsclinicalai",
-    "lifecaremedico",
+    "democlinic",
     "monkey123456",
     "dragon123456",
     "football1234",

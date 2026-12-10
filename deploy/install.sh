@@ -2,7 +2,7 @@
 # MED-AI — first-time installer.
 #
 #   ./install.sh                       asks a few questions
-#   ./install.sh --yes --org "Life Care Medico" --admin-email dr@lifecare.in --site clinic.local   no questions
+#   ./install.sh --yes --org "Sunrise Demo Clinic" --admin-email dr@demo-clinic.example --site clinic.local   no questions
 #
 # It checks the machine, creates this clinic's own secret keys, loads the product, starts it and
 # runs a health check. It never overwrites an existing .env: re-running it is safe.

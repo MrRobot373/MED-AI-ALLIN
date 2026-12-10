@@ -29,7 +29,7 @@ clinic's own secret keys; loads the product; starts it; waits until it is health
 web address and the administrator's one-time password. Re-running it is safe: it never replaces existing keys. The data folder (`./data`) is readable only by the application; use `docker compose exec` to look inside.
 
 Non-interactive (for scripted installs):
-`./install.sh --yes --org "Life Care Medico" --admin-email dr@lifecare.in --site clinic.local --disk-encrypted`
+`./install.sh --yes --org "Sunrise Demo Clinic" --admin-email dr@demo-clinic.example --site clinic.local --disk-encrypted`
 
 ## 3. Do these on day one (the installer reminds you)
 

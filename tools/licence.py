@@ -3,10 +3,10 @@
 
     python tools/licence.py keygen  --out ~/gms-vendor-keys          one time: creates the signing key pair
     python tools/licence.py issue   --key ~/gms-vendor-keys/licence_private.pem \\
-        --customer "Life Care Medico" --install-id 9F2C41A07B3D5E68 \\
-        --clinicians 5 --staff 4 --branches 2 --expires 2027-11-01 --out licence-lifecare.json \\
+        --customer "Sunrise Demo Clinic" --install-id 9F2C41A07B3D5E68 \\
+        --clinicians 5 --staff 4 --branches 2 --expires 2027-11-01 --out licence-demo-clinic.json \\
         [--modules core,front_desk,consult,letters]   modules for an isolated install (default: all)
-    python tools/licence.py inspect licence-lifecare.json            show what a licence file says
+    python tools/licence.py inspect licence-demo-clinic.json            show what a licence file says
 
 After `keygen`, copy licence_public.pem to backend/app/assets/licence_public.pem and rebuild the product.
 KEEP licence_private.pem SAFE AND BACKED UP: it is the only thing that can issue licences, and if it

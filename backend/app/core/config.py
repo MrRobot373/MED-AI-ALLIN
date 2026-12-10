@@ -48,9 +48,9 @@ class Settings(BaseSettings):
     clamav_fail_closed: bool = Field(default=True, alias="CLAMAV_FAIL_CLOSED")
 
     # First-run administrator. Created only when the users table is empty.
-    bootstrap_admin_email: str = Field(default="admin@lifecaremedico.in", alias="BOOTSTRAP_ADMIN_EMAIL")
+    bootstrap_admin_email: str = Field(default="admin@demo-clinic.example", alias="BOOTSTRAP_ADMIN_EMAIL")
     bootstrap_admin_password: str = Field(default="Admin@2026", alias="BOOTSTRAP_ADMIN_PASSWORD")
-    bootstrap_admin_name: str = Field(default="Vikram Shah", alias="BOOTSTRAP_ADMIN_NAME")
+    bootstrap_admin_name: str = Field(default="Clinic Administrator", alias="BOOTSTRAP_ADMIN_NAME")
     # The MED-AI provider's console (/platform). Its first superadmin is created at start-up when both are set,
     # or later with `python -m app.cli create-platform-admin`.
     platform_cookie_name: str = Field(default="medai_platform", alias="PLATFORM_COOKIE_NAME")

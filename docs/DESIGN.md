@@ -68,7 +68,7 @@ MED-AI is a doctor's co-pilot. Every decision in this system follows from five r
 | Tagline | *Clinical intelligence, grounded in evidence* |
 | Mark | `frontend/public/brand-mark.svg` — placeholder **M** monogram, white on the default accent blue `#246BFD`, rounded square (64 × 64 viewBox). Replace with the final MED-AI logo when ready; hospitals override it with their own logo in Settings → Branding |
 | Wordmark | "MED-AI" in Inter Semibold, ink colour; in marketing, "Clinical **AI**" with *AI* in the accent blue |
-| Organisation line | Under the product name in the header and sign-in page, e.g. *Life Care Medico* (muted, 0.7 rem) |
+| Organisation line | Under the product name in the header and sign-in page, e.g. *Sunrise Demo Clinic* (muted, 0.7 rem) |
 | White-label | Name, logo, tagline, default accent, default theme, disclaimer and sign-in message are editable in **Settings → Branding**. Design every screen so it still works with a different logo and accent. |
 
 **Logo rules**
@@ -328,7 +328,7 @@ They follow the accent colour automatically. Don't add other gradients, images o
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
 │ [M] MED-AI          ( Dashboard | Patients | Assistant | Inbox 93 )   [⌕][☾][✉ 93][+ New][AR] │  ← sticky header
-│       Life Care Medico                   centre glass pill, active = strong                         │
+│       Sunrise Demo Clinic                   centre glass pill, active = strong                         │
 ├────┬─────────────────────────────────────────────────────────────────────────────────────────┤
 │ ⚕  │  PAGE CONTENT (max 1680 px)                                                              │
 │ 📖 │                                                                                          │

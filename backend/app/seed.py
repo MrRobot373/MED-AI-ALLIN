@@ -53,16 +53,16 @@ PATIENT_FILES = PROJECT_ROOT / "patient-files"
 
 STAFF = [
     # email, name, title, specialty, role, password
-    ("ananya.rao@lifecaremedico.in", "Dr. Ananya Rao", "Dr.", "Internal Medicine", "clinician", "Clinic@2026"),
-    ("meera.pillai@lifecaremedico.in", "Meera Pillai", None, "Front desk", "front_desk", "Desk@2026"),
-    ("rahul.menon@lifecaremedico.in", "Rahul Menon", None, "Quality & audit", "viewer", "Audit@2026"),
+    ("ananya.rao@demo-clinic.example", "Dr. Ananya Rao", "Dr.", "Internal Medicine", "clinician", "Clinic@2026"),
+    ("meera.pillai@demo-clinic.example", "Meera Pillai", None, "Front desk", "front_desk", "Desk@2026"),
+    ("rahul.menon@demo-clinic.example", "Rahul Menon", None, "Quality & audit", "viewer", "Audit@2026"),
 ]
 CLINICIAN_EMAIL = STAFF[0][0]
-CLINIC = {"organization": "Life Care Medico", "login_message": "Sign in with your Life Care Medico account."}
+CLINIC = {"organization": "Sunrise Demo Clinic", "login_message": "Sign in with your Sunrise Demo Clinic account."}
 LETTERHEAD = {
     "address": "14 Lake View Road, Kodihalli, Bengaluru 560008",
     "phone": "+91 80 4000 1234",
-    "email": "care@lifecaremedico.in",
+    "email": "care@demo-clinic.example",
     "footer_text": "Open Mon-Sat, 9 am to 8 pm. For emergencies call your nearest hospital.",
 }
 # Common outpatient starting points for the demo clinic. They are clinical content: a real clinic's own

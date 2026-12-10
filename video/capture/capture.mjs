@@ -12,8 +12,8 @@ import { api, BASE, session, Shot } from "./lib.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(HERE, "out");
 const FILES = path.join(HERE, "..", "..", "patient-files");
-const DOCTOR = { email: "ananya.rao@lifecaremedico.in", password: "Clinic@2026" };
-const DESK = { email: "meera.pillai@lifecaremedico.in", password: "Desk@2026" };
+const DOCTOR = { email: "ananya.rao@demo-clinic.example", password: "Clinic@2026" };
+const DESK = { email: "meera.pillai@demo-clinic.example", password: "Desk@2026" };
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? "/opt/pw-browsers/chromium-1194/chrome-linux/chrome" });
 
 const ids = {};
@@ -47,7 +47,7 @@ const SHOTS = {
     return null;
   },
 
-  // Dr. Rao signs in to Life Care Medico.
+  // Dr. Rao signs in to Sunrise Demo Clinic.
   async login() {
     const page = await session(browser, null);
     await page.goto(`${BASE}/login`);

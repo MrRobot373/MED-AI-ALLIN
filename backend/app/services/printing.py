@@ -137,7 +137,7 @@ def sample_view(cfg: PrintConfig) -> dict:
         "id": "SAMPLE0000000000",
         "patient": {
             "name": "Sample Patient",
-            "mrn": "LCM-00000",
+            "mrn": "SDC-00000",
             "age": 45,
             "sex": "Female",
             "phone": "+91 98765 43210",

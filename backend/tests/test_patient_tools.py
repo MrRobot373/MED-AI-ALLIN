@@ -58,12 +58,12 @@ def test_registration_is_stopped_for_a_clear_duplicate_but_can_be_overridden(adm
 
 
 def test_mrn_is_generated_when_left_blank(admin):
-    admin.put("/api/settings/branding", json={"organization": "Life Care Medico"})
+    admin.put("/api/settings/branding", json={"organization": "Sunrise Demo Clinic"})
     a = admin.post("/api/patients", json={"first_name": "Asha", "last_name": "Nair"}).json()
     b = admin.post("/api/patients", json={"first_name": "Bina", "last_name": "Shah"}).json()
-    assert a["mrn"].startswith("LCM-") and b["mrn"] != a["mrn"]
+    assert a["mrn"].startswith("SDC-") and b["mrn"] != a["mrn"]
     # a hand-typed number that the sequence would reach later is skipped, not collided with
-    assert admin.get("/api/patients/next-mrn").json()["prefix"] == "LCM"
+    assert admin.get("/api/patients/next-mrn").json()["prefix"] == "SDC"
 
 
 def test_merge_moves_everything_and_hides_the_duplicate(admin):

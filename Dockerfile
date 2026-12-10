@@ -2,7 +2,7 @@
 # One image: the FastAPI backend serving the built React app on port 8000.
 #
 #   docker build -t gms-clinical-ai:current .                      the product, no sample data (what customers get)
-#   docker build --build-arg WITH_DEMO=1 -t gms-clinical-ai:demo . the same plus the Life Care Medico sample patients
+#   docker build --build-arg WITH_DEMO=1 -t gms-clinical-ai:demo . the same plus the Sunrise Demo Clinic sample patients
 
 # Optional prefix for the base images when Docker Hub is blocked or rate-limited, e.g. --build-arg REGISTRY=mirror.gcr.io/library/
 ARG REGISTRY=

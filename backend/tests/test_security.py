@@ -46,7 +46,7 @@ def test_password_policy():
     assert not passwords.validate(STRONG, email="a@b.c")
     for weak in ("short1!", "Password@123", "aaaaaaaaaaaaaaaa", "abcdefghijklmnop", "Clinic@2026"):
         assert passwords.validate(weak), weak
-    assert passwords.validate("rahul.menon-2026-xx", email="rahul.menon@lifecaremedico.in")  # contains own name
+    assert passwords.validate("rahul.menon-2026-xx", email="rahul.menon@demo-clinic.example")  # contains own name
 
 
 def test_weak_password_is_refused_when_creating_and_changing(admin):

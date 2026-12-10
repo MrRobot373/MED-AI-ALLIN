@@ -1,7 +1,7 @@
 # Deploying MED-AI on a local server (demo and manual testing)
 
 This guide takes a fresh Linux server on your office network to a working MED-AI with the
-Life Care Medico demo data, so doctors and testers can open it from their own computers. Follow
+Sunrise Demo Clinic demo data, so doctors and testers can open it from their own computers. Follow
 the parts in order. Each step says what to run and what you should see.
 
 There are two ways to run it. Pick one in **Part 2**:
@@ -65,7 +65,7 @@ sudo mkdir -p /opt/gms && sudo chown $USER:$USER /opt/gms
 cd /opt/gms
 git clone https://github.com/MrRobot373/med-ai.git
 cd med-ai
-git checkout claude/admiring-ride-a15jgs     # the branch with the Life Care Medico demo
+git checkout claude/admiring-ride-a15jgs     # the branch with the Sunrise Demo Clinic demo
 ```
 
 Check: `ls` shows `backend  frontend  patient-files  knowledge-packs  docker-compose.yml …`
@@ -97,9 +97,9 @@ Open `.env` (`nano .env`) and change:
 ```ini
 APP_ENV=demo
 APP_SECRET_KEY=<paste the long random value printed above>
-BOOTSTRAP_ADMIN_EMAIL=admin@lifecaremedico.in
+BOOTSTRAP_ADMIN_EMAIL=admin@demo-clinic.example
 BOOTSTRAP_ADMIN_PASSWORD=<choose a strong password>
-BOOTSTRAP_ADMIN_NAME=Vikram Shah
+BOOTSTRAP_ADMIN_NAME=Clinic Administrator
 ```
 
 Leave `DATA_DIR` as it is; Docker overrides it to `/data` inside the container.
@@ -163,7 +163,7 @@ foreground; to keep it running after you log out, use the service in **Part 7**.
 
 ---
 
-## Part 3 — Load the Life Care Medico demo data
+## Part 3 — Load the Sunrise Demo Clinic demo data
 
 The demo data is 4 staff accounts and the 15 patient folders in `patient-files/` (83 documents:
 lab reports, X-rays, ultrasound, CT and MRI, ECGs, discharge summaries, outside prescriptions),
@@ -255,22 +255,22 @@ Now open `http://192.168.1.50:8000` (your server's IP) from any computer on the 
 
 | Person | Role | Email | Password |
 |---|---|---|---|
-| Dr. Ananya Rao | Doctor | `ananya.rao@lifecaremedico.in` | `Clinic@2026` |
-| Meera Pillai | Front desk | `meera.pillai@lifecaremedico.in` | `Desk@2026` |
-| Vikram Shah | Administrator | `admin@lifecaremedico.in` | the password you set in `.env` |
-| Rahul Menon | Read-only | `rahul.menon@lifecaremedico.in` | `Audit@2026` |
+| Dr. Ananya Rao | Doctor | `ananya.rao@demo-clinic.example` | `Clinic@2026` |
+| Meera Pillai | Front desk | `meera.pillai@demo-clinic.example` | `Desk@2026` |
+| Clinic Administrator | Administrator | `admin@demo-clinic.example` | the password you set in `.env` |
+| Rahul Menon | Read-only | `rahul.menon@demo-clinic.example` | `Audit@2026` |
 
 Change these passwords in **Settings → Users & roles** before giving testers access. Create a personal
 account for each tester there too, so the audit log shows who did what.
 
 ### 5.3 Optional: a friendly name and HTTPS
 
-For a name like `https://gms.lifecare.local`, put Caddy in front:
+For a name like `https://medai.clinic.local`, put Caddy in front:
 
 ```bash
 sudo apt -y install caddy
 sudo tee /etc/caddy/Caddyfile >/dev/null <<'EOF'
-gms.lifecare.local {
+medai.clinic.local {
     tls internal
     reverse_proxy 127.0.0.1:8000
 }
@@ -279,7 +279,7 @@ sudo systemctl reload caddy
 sudo ufw allow 443/tcp
 ```
 
-Point `gms.lifecare.local` at the server's IP in your router's DNS (or each computer's hosts file),
+Point `medai.clinic.local` at the server's IP in your router's DNS (or each computer's hosts file),
 set `COOKIE_SECURE=true` in `.env`, and restart the app. Browsers will warn about the internal
 certificate once; accept it or install Caddy's root certificate on the test machines.
 
@@ -299,7 +299,7 @@ Run this after every deployment. Tick each line.
 - [ ] Rohit Verma → **Overview**: chest X-ray in the viewer, *Glycaemic control 8.1 %*, creatinine 1.36 *Above range*.
 - [ ] **Consultation** → *Prepare brief* produces a brief; *Start consultation*; type notes, vitals and the diagnosis *Acute gastritis*; *Check diagnosis* gives a second look.
 - [ ] *Write prescription*: **Pan-D** fills *1 cap · OD*; **Meftal-Spas** shows cautions (BPH, aspirin); **Septran DS** shows a red **Stop & check — Allergy: Sulfa drugs**.
-- [ ] Remove Septran DS → *Finalise prescription* → *Print* shows the Life Care Medico letterhead.
+- [ ] Remove Septran DS → *Finalise prescription* → *Print* shows the Sunrise Demo Clinic letterhead.
 - [ ] *Order test* "USG abdomen and pelvis". If the front desk already uploaded the report, the order shows *Result back*; otherwise upload it now and refresh.
 - [ ] *Read report against the question* lists the impression (cholelithiasis, fatty liver, prostatomegaly); *Mark reviewed*.
 - [ ] Kavita Joshi → **Results**: creatinine 1.30 → 1.45 → 1.62, eGFR 46 → 41 → 36. **Overview** shows *CKD stage G3b A3*.
@@ -307,7 +307,7 @@ Run this after every deployment. Tick each line.
 - [ ] Harish Chandra Gupta → **Overview**: echo report in the viewer, CHA₂DS₂-VASc 3 *Anticoagulation recommended*.
 - [ ] Suresh Babu Reddy → **Reports & imaging** → *CT brain – axial* opens in the viewer; zoom works.
 
-**Administrator** (sign in as Vikram Shah)
+**Administrator** (sign in as Clinic Administrator)
 - [ ] **Settings → AI models → Test connection** succeeds.
 - [ ] **Settings → Users & roles** lists the four accounts; create and disable a test account.
 - [ ] **Audit log** shows the actions above.

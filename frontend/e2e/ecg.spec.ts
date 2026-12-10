@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 // ECG (M8): a 12-lead ECG ordered by the doctor is uploaded, pre-read by the engine, reviewed and signed, and the
 // doctor sees the result; a Holter strip is paged through and a beat relabelled. The administrator stands in for
 // the cardiologist. The engine runs on the server, so no AI stand-in is needed.
-const ADMIN = [process.env.E2E_ADMIN_EMAIL ?? "admin@lifecaremedico.in", process.env.E2E_ADMIN_PASSWORD ?? "Admin@2026"] as const;
+const ADMIN = [process.env.E2E_ADMIN_EMAIL ?? "admin@demo-clinic.example", process.env.E2E_ADMIN_PASSWORD ?? "Admin@2026"] as const;
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
 
 async function signIn(page: Page, email: string, password: string) {

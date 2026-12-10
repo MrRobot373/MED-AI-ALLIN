@@ -63,7 +63,7 @@ Almost every item below depends on these answers. Write them down first.
 | D5 | **Which AI models and under which licences** — MedGemma and others. | Their licence terms flow into your contracts (§7). |
 | D6 | **PDF library** — buy the PyMuPDF commercial licence or replace it. | AGPL conflict (§7). Engineering item T-05. |
 | D7 | **Who is the clinical lead?** A named, registered doctor accountable for medical content. | Required by almost every clinical-governance step (§4). |
-| D8 | **Is "Life Care Medico" a real organisation?** Yours, a partner's, or invented? | The film and demo use the name publicly (§9). |
+| D8 | ~~Is "Life Care Medico" a real organisation?~~ **Resolved (2026-12-10):** it was a temporary name; the demo is now "Sunrise Demo Clinic" on the reserved `demo-clinic.example` domain. | Check the film and any published material still showing the old name (§9). |
 
 ---
 
@@ -197,7 +197,7 @@ answers would be "not yet" (see technical item T-06).
 |---|---|---|
 | **Company and contracts** | Terms of service / end-user licence; master services agreement; SLA; data processing agreement; limitation of liability and indemnities; support terms; warranty disclaimers (clinical decisions remain the doctor's) | Legal |
 | **Trademark** | Search and register **"MED-AI"** and the logo (software and healthcare classes). Confirm you own the red striped **GMS** logo artwork | Legal |
-| **"Life Care Medico" (D8)** | Confirm it is yours or obtain written permission; check for confusingly similar real clinics before using it publicly | Legal |
+| **Demo clinic name (D8)** | Replaced by the invented "Sunrise Demo Clinic"; re-record or edit any film or screenshots that still show "Life Care Medico" | Marketing |
 | **PyMuPDF — AGPL-3.0 (D6)** | The PDF library is AGPL. Offering the product to others (including as a hosted service) without releasing your source under AGPL needs the **Artifex commercial licence**, or replacing the library (technical item T-05) | Founder + Legal |
 | **AI model licences (D5)** | **MedGemma** is released under Google's *Health AI Developer Foundations* terms: confirm commercial use, redistribution, prohibited uses (including any restriction on use as a regulated medical device), and attribution **(verify)**. **Qwen** and other models: confirm the licence for the specific size you ship. If you point customers at hosted AI endpoints, their terms and data handling apply | Legal |
 | **Dataset licences** | The 15 demo patients use real, de-identified images from open datasets: NIH ChestX-ray14, Kermany pneumonia (CC BY 4.0), BUSI (CC BY 4.0), HC18 (CC BY 4.0), FracAtlas (CC BY 4.0), Shenzhen (US NLM), TEKNOFEST 2021 CT (Apache 2.0 mirror), COVID-19 CT (CC BY 4.0), PTB-XL ECG (CC BY 4.0), Brain Tumor MRI (CC0). **CC BY requires credit to the authors and a licence link wherever the images are shown or published**; credits are in each folder's `IMAGE_SOURCES.md` | Founder |
@@ -233,7 +233,7 @@ You said the video is going out to the world. Before it is published:
 | **Image credits** | Credit the dataset authors with licence links (CC BY 4.0) in the video description or end credits | **Not yet** |
 | **Claims** | The film says "Every report, read. Every decision, yours." — keep claims factual; avoid "never misses", "reduces errors", "improves outcomes", "diagnoses" until you have evidence and a regulatory position (§1). Advertising of health products and services is subject to advertising-standards codes (ASCI) **(verify)** | Review before publishing |
 | **AI output** | The AI text shown comes from a test AI that assembles text from reports; it is not a clinical model. Do not describe the film as showing clinical AI reasoning. Add "interface demonstration" wording | Decide wording |
-| **Real clinic and real doctors** | If "Life Care Medico" or "Dr. Ananya Rao" resemble real people or organisations, confirm there is no conflict (D8). Doctors endorsing products are restricted by medical-council ethics — do not imply a real doctor's endorsement | Check |
+| **Real clinic and real doctors** | If the demo clinic or "Dr. Ananya Rao" resemble real people or organisations, confirm there is no conflict (D8). Doctors endorsing products are restricted by medical-council ethics — do not imply a real doctor's endorsement | Check |
 | **Voice and music** | Licences as in §7 | Pending recording |
 | **Logo and brand** | Confirm trademark position (§7) | Pending |
 

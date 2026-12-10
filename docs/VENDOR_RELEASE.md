@@ -29,11 +29,11 @@ For the owner and whoever does releases. Customers never see this file.
 2. Issue the licence:
    ```
    backend/.venv/bin/python tools/licence.py issue --key ~/gms-vendor-keys/licence_private.pem \
-     --customer "Life Care Medico" --install-id 9F2C41A07B3D5E68 \
-     --clinicians 5 --staff 4 --branches 2 --expires 2027-11-01 --out licence-lifecare.json
+     --customer "Sunrise Demo Clinic" --install-id 9F2C41A07B3D5E68 \
+     --clinicians 5 --staff 4 --branches 2 --expires 2027-11-01 --out licence-demo-clinic.json
    ```
    Seats: *clinicians* = doctors; *staff* = front-desk and viewer accounts; administrators use no seat. `--grace-days` (default 30) is how long after expiry people and branches can still be added.
-3. Send `licence-lifecare.json`; they install it under Settings → Licence & usage. Renewal = a new file with a later date.
+3. Send `licence-demo-clinic.json`; they install it under Settings → Licence & usage. Renewal = a new file with a later date.
 4. Keep a ledger: customer, Installation ID, licence id, limits, expiry, support contract, contact.
    A licence is tied to one Installation ID: a copied installation shows a different ID and the file is refused.
 

@@ -16,7 +16,7 @@ services:
     build:
       context: .
       args:
-        WITH_DEMO: "1"   # this compose file is for demonstrations: include the Life Care Medico sample patients
+        WITH_DEMO: "1"   # this compose file is for demonstrations: include the Sunrise Demo Clinic sample patients
     image: gms-clinical-ai:latest
     ports: ["8000:8000"]
     env_file: [.env]

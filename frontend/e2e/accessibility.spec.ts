@@ -21,7 +21,7 @@ for (const theme of ["light", "dark"]) {
     const bad = (v: typeof r.violations) => v.filter((x) => x.impact === "serious" || x.impact === "critical");
     expect(bad(r.violations).map((v) => `${v.id} (${v.nodes.length}): ${v.help}`), "login").toEqual([]);
 
-    await signIn(page, process.env.E2E_ADMIN_EMAIL ?? "admin@lifecaremedico.in", process.env.E2E_ADMIN_PASSWORD ?? "Admin@2026");
+    await signIn(page, process.env.E2E_ADMIN_EMAIL ?? "admin@demo-clinic.example", process.env.E2E_ADMIN_PASSWORD ?? "Admin@2026");
     const found: string[] = [];
     for (const path of PAGES) {
       await page.goto(path);

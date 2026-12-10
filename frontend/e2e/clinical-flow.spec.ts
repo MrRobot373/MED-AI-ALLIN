@@ -9,7 +9,7 @@ async function signIn(page: Page, email: string, password: string) {
 }
 
 test("clinician reviews a chart and asks an evidence-grounded question", async ({ page }) => {
-  await signIn(page, "ananya.rao@lifecaremedico.in", "Clinic@2026");
+  await signIn(page, "ananya.rao@demo-clinic.example", "Clinic@2026");
   await expect(page.getByText(/Good (morning|afternoon|evening)/).first()).toBeVisible();
 
   await page.goto("/patients");
@@ -28,7 +28,7 @@ test("clinician reviews a chart and asks an evidence-grounded question", async (
 });
 
 test("a wrong-patient document is quarantined and surfaced in the inbox", async ({ page }) => {
-  await signIn(page, "ananya.rao@lifecaremedico.in", "Clinic@2026");
+  await signIn(page, "ananya.rao@demo-clinic.example", "Clinic@2026");
   await page.goto("/inbox");
   const item = page.getByText("Possible wrong-patient document").first();
   await expect(item).toBeVisible();
@@ -37,14 +37,14 @@ test("a wrong-patient document is quarantined and surfaced in the inbox", async 
 });
 
 test("administrator can test the configured language model", async ({ page }) => {
-  await signIn(page, process.env.E2E_ADMIN_EMAIL ?? "admin@lifecaremedico.in", process.env.E2E_ADMIN_PASSWORD ?? "Admin@2026");
+  await signIn(page, process.env.E2E_ADMIN_EMAIL ?? "admin@demo-clinic.example", process.env.E2E_ADMIN_PASSWORD ?? "Admin@2026");
   await page.goto("/settings/models");
   await page.getByRole("button", { name: "Test connection" }).click();
   await expect(page.getByText(/Connection (successful|failed)/)).toBeVisible({ timeout: 30_000 });
 });
 
 test("viewer accounts are read-only", async ({ page }) => {
-  await signIn(page, "rahul.menon@lifecaremedico.in", "Audit@2026");
+  await signIn(page, "rahul.menon@demo-clinic.example", "Audit@2026");
   await page.goto("/patients");
   await expect(page.getByRole("button", { name: "Register patient" })).toHaveCount(0);
 });
