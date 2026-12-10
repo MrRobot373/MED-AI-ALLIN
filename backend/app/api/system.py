@@ -535,6 +535,34 @@ def inbox(db: DB, user: ClinicalUser):
                 "at": o.result_at or o.updated_at,
             }
         )
+    # Critical ECGs (M7.7): open until someone acknowledges them or the report is signed.
+    from app.services import entitlements
+
+    if user.can("ecg.view") and entitlements.is_on(db, user, "ecg"):
+        from app.models import EcgAlert, EcgRecording
+
+        for a in db.scalars(
+            select(EcgAlert).where(EcgAlert.acknowledged_at.is_(None)).order_by(EcgAlert.created_at.desc()).limit(50)
+        ):
+            rec = db.get(EcgRecording, a.recording_id)
+            if rec is None:
+                continue
+            n, m = pname(a.patient_id)
+            title = {"critical": "Critical ECG", "urgent": "Urgent ECG", "identity": "ECG may be another patient's"}
+            items.append(
+                {
+                    "id": f"ecg-{a.id}",
+                    "type": "ecg_alert",
+                    "priority": "low" if a.level == "identity" else "high",
+                    "title": f"{title.get(a.level, 'ECG alert')}: {a.reason}",
+                    "detail": " · ".join(x for x in (rec.number, a.location) if x) or None,
+                    "patient_id": a.patient_id,
+                    "patient_name": n,
+                    "mrn": m,
+                    "ref_id": rec.id,
+                    "at": a.created_at,
+                }
+            )
     today = datetime.now(UTC).date()
     for rx in db.scalars(
         select(Prescription).where(

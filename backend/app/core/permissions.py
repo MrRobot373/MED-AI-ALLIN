@@ -74,10 +74,10 @@ CATALOG: tuple[Permission, ...] = (
     Permission("imaging.upload", "Imaging", "Upload scans and slides"),
     Permission("imaging.report", "Imaging", "Run the AI reading and edit imaging report drafts"),
     Permission("imaging.verify", "Imaging", "Sign and amend imaging reports (with password re-entry)"),
-    Permission("ecg.view", "ECG", "View ECG recordings and reports", planned=True),
-    Permission("ecg.upload", "ECG", "Upload or receive ECG recordings", planned=True),
-    Permission("ecg.review", "ECG", "Review and edit ECG findings", planned=True),
-    Permission("ecg.sign", "ECG", "Sign ECG reports", planned=True),
+    Permission("ecg.view", "ECG", "View ECG recordings and reports"),
+    Permission("ecg.upload", "ECG", "Upload or receive ECG recordings"),
+    Permission("ecg.review", "ECG", "Review ECG findings, relabel Holter beats, send for reading or repeat"),
+    Permission("ecg.sign", "ECG", "Sign and amend ECG reports (with password re-entry)"),
     Permission("nursing.vitals", "Nursing", "Record vitals and nursing notes", planned=True),
     Permission("reception.queue", "Reception", "Run the live queue", planned=True),
 )
@@ -106,10 +106,12 @@ BUILTIN: dict[str, frozenset[str]] = {
             "results.verify",
             "imaging.view",
             "imaging.upload",
+            "ecg.view",
+            "ecg.upload",
         }
     ),
     "viewer": frozenset({"clinical.read", "ai.use"}),  # AI additionally needs the security setting "allow_viewer_ai"
-    "front_desk": frozenset({"patients.register", "worklist.work", "imaging.upload"}),
+    "front_desk": frozenset({"patients.register", "worklist.work", "imaging.upload", "ecg.upload"}),
 }
 BUILTIN_LABEL = {
     "admin": "Administrator",
@@ -141,6 +143,8 @@ TEMPLATES: tuple[dict, ...] = (
             "ai.use",
             "imaging.view",
             "imaging.upload",
+            "ecg.view",
+            "ecg.upload",
         ],
     },
     {
@@ -173,6 +177,7 @@ TEMPLATES: tuple[dict, ...] = (
             "patients.register",
             "ai.use",
             "ecg.view",
+            "ecg.upload",
             "ecg.review",
             "ecg.sign",
             "worklist.work",
@@ -183,8 +188,8 @@ TEMPLATES: tuple[dict, ...] = (
         "key": "technician",
         "name": "Imaging / ECG technician",
         "base_role": "viewer",
-        "description": "Uploads scans and ECG recordings; cannot read clinical notes.",
-        "permissions": ["patients.register", "imaging.upload", "ecg.upload", "worklist.work"],
+        "description": "Uploads scans and ECG recordings and sees the tracings to check them; cannot read clinical notes.",
+        "permissions": ["patients.register", "imaging.upload", "ecg.upload", "ecg.view", "worklist.work"],
     },
     {
         "key": "receptionist",

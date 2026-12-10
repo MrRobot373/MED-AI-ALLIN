@@ -890,6 +890,7 @@ def order_out(db, o: Order, clinical: bool = True) -> dict:
         "result_document": {"id": doc.id, "title": doc.title, "status": doc.status, "kind": doc.kind} if doc else None,
         "department": _department(db, o.department_id),
         "imaging": _imaging_of(db, o),
+        "ecg": _ecg_of(db, o),
     }
     if clinical:
         data.update(
@@ -911,6 +912,21 @@ def _imaging_of(db, o: Order) -> dict | None:
     if s is None:
         return {"study_id": None, "status": None, "has_red_flag": False}
     return {"study_id": s.id, "status": s.status, "has_red_flag": s.has_red_flag}
+
+
+def _ecg_of(db, o: Order) -> dict | None:
+    """The ECG or Holter recording that answers this order (M7), or whether one can be uploaded for it."""
+    from app.models import EcgRecording
+    from app.services.ecg import intake
+
+    if not intake.is_ecg_order(o):
+        return None
+    r = db.scalars(
+        select(EcgRecording).where(EcgRecording.order_id == o.id).order_by(EcgRecording.created_at.desc())
+    ).first()
+    if r is None:
+        return {"recording_id": None, "status": None, "kind": intake.order_kind(o), "priority": None}
+    return {"recording_id": r.id, "status": r.status, "kind": r.kind, "priority": r.priority}
 
 
 def _order(db, order_id: str) -> Order:

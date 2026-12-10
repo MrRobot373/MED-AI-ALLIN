@@ -1,5 +1,32 @@
 # Changelog
 
+## M7 — ECG and Holter, behind the scenes (2026-12-10)
+
+The screens arrive in M8; this is the engine they will use.
+
+- **The ECG engine is part of MED-AI.** It runs on the hospital's own server (no internet, no GPU), checks its model
+  files before it starts, and reads DICOM, HL7 aECG, GE MUSE, Philips XML, SCP-ECG, EDF, CSV and photos or PDFs of
+  a printed ECG.
+- **Upload an ECG or Holter recording** for a patient, or straight from the cart: the patient is found by the MRN in
+  the file. It is linked to the patient's open ECG or Holter order. The same recording is never filed twice, and a
+  warning appears when the file names a different patient.
+- **Pre-read in seconds:** findings with their confidence, measurements (heart rate, PR, QRS, QT, QTc, axis), lead
+  quality and a priority (critical, urgent, routine, normal), so the most urgent ECGs are read first. Holter
+  recordings get beat-by-beat labels, counts, ectopic burden and rhythm findings.
+- **Critical ECGs** go to the inbox at once and stay there until someone acknowledges them or the report is signed.
+  The hospital chooses which priorities raise an alert.
+- **Review and sign:** the cardiologist accepts or rejects each finding, adds findings, corrects measurements (QTc is
+  worked out again), relabels Holter beats and writes a comment. Every change is kept as a version. Signing needs
+  the password (and the authenticator code if used). Changes after signing are amendments with a reason, and the
+  earlier report is kept, marked as replaced.
+- **The signed report** is printed on the letterhead with the tracing (3×4 and a rhythm strip) and a QR check. It
+  goes into the patient's record, where the assistant can find it, and to the ordering doctor's inbox as the order's
+  result. It can be exported as HL7 v2.5.1 ORU^R01 and FHIR R4 for the hospital information system.
+- **Hospital thresholds:** a hospital may load its own signed-off decision thresholds for the findings. They apply to
+  that hospital only and never change the model.
+- New roles from templates: **Cardiologist** (reviews and signs) and the **Imaging / ECG technician**, who uploads
+  and now also sees the tracings to check them. The big-hospital demo's Dr. Arjun Nair is a Cardiologist.
+
 ## M6 — Imaging screens (2026-12-10)
 
 - **Imaging** in the menu for people who read, sign or upload scans: a reading list of studies to read, signed and

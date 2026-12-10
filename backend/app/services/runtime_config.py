@@ -242,6 +242,18 @@ class ImagingConfig(BaseModel):
     enhance_for_ai: bool = False  # send the contrast-enhanced view instead of the plain one
 
 
+class EcgConfig(BaseModel):
+    """ECG (M7): 12-lead ECGs and Holter recordings analysed by the ECG engine and signed by a cardiologist."""
+
+    # Which arrival triage raises an alert (always shown to the cardiology team; never replaces the hospital's own
+    # critical-result procedure).
+    alert_levels: list[Literal["critical", "urgent"]] = ["critical"]
+    # Atrial fibrillation operating point of the rhythm model (the modes the engine offers: e.g. balanced, sensitive).
+    af_mode: str = Field("balanced", max_length=30)
+    # A signature needs a decision (accept / reject) on every statement the engine made.
+    decide_every_statement: bool = True
+
+
 class ConsentConfig(BaseModel):
     """Patient consent (M3.4). The wording is printed on the consent form and saved with every answer."""
 
@@ -318,6 +330,7 @@ class RuntimeConfig(BaseModel):
     consent: ConsentConfig = Field(default_factory=ConsentConfig)
     orders: OrdersConfig = Field(default_factory=OrdersConfig)
     imaging: ImagingConfig = Field(default_factory=ImagingConfig)
+    ecg: EcgConfig = Field(default_factory=EcgConfig)
     # Fingerprint of the embedding setup the vector index was built with. When the
     # current embedding config no longer matches, the UI asks for a re-index.
     index_signature: str | None = None
@@ -343,6 +356,7 @@ SECTIONS = (
     "consent",
     "orders",
     "imaging",
+    "ecg",
 )
 # (section, field) pairs holding secrets.
 SECRET_FIELDS: tuple[tuple[str, str], ...] = (

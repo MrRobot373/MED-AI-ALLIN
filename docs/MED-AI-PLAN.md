@@ -294,21 +294,26 @@ imaging requests too. In the big-hospital demo Dr. Farah Khan has a Radiologist 
 **Source:** `reference/cardiotic-ai/engine/cardiotic_engine` (library, readers, ONNX models),
 `server/cardiotic_server` (`store.py`, `export.py`, `holter_report.py`, `notify.py`, `triage.py`, `live.py`, `feeds.py`, `hl7in.py`, `siteconfigs.py`).
 
-| ☐ | Task | Detail |
+| ☑ | Task | Detail |
 |---|---|---|
-| ☐ | M7.1 Engine as a package | Vendor the engine into `backend/ecg_engine/` with its models and manifest; keep SHA-256 model verification; called in-process (CPU). Keep its own tests. |
-| ☐ | M7.2 Data model | `ecg_recordings` (patient, order, source, file hash, summary, detail and signal blobs), `ecg_reviews` + versions, `ecg_beat_labels`, `ecg_notifications`, site thresholds. With `hospital_id`. |
-| ☐ | M7.3 Intake | Upload any supported ECG format (DICOM, HL7 aECG, MUSE, Philips, SCP, EDF, CSV, PDF/image printout); duplicate detection; link to patient (MRN) and order. |
-| ☐ | M7.4 Review and sign | Triage, findings edit with versions, sign with password/2FA re-confirmation, amend rules (port from `store.py`). |
-| ☐ | M7.5 Outputs | Report PDF; HL7 ORU and FHIR export; result to ordering doctor; report written as a patient document for the assistant. |
-| ☐ | M7.6 Holter | 24 h analysis in chunks, beat relabelling, Holter report. |
-| ☐ | M7.7 Notifications | Critical-result notifications (in-app; email optional, no patient data). |
-| ☐ | M7.8 Feeds (big hospitals) | Watched folder and DICOM receiver for ECG carts; HL7 ADT/orders in. Can be split into a later sub-milestone. |
-| ☐ | M7.9 Live Assist | Bed streams, advisory flags, acknowledgement; module `ecg_live`, off by default. Can be split into a later sub-milestone. |
-| ☐ | M7.10 Tests | Port Cardiotic server tests that apply; add isolation and permission tests. |
+| ☑ | M7.1 Engine as a package | `backend/ecg_engine/` (+ `core/`) with its models and manifest; SHA-256 model check at start; in-process on the CPU, loaded once and shared by every hospital (`app/services/ecg/engine.py`), with light per-hospital variants for site thresholds and the AF setting. Its 47 tests run with the suite (`tests/ecg_engine/`). |
+| ☑ | M7.2 Data model | `ecg_recordings` (patient, order, source, file hash, summary, detail and signal blobs), `ecg_reviews` + versions, `ecg_beat_labels`, `ecg_notifications`, site thresholds. With `hospital_id`. |
+| ☑ | M7.3 Intake | Upload any supported ECG format (DICOM, HL7 aECG, MUSE, Philips, SCP, EDF, CSV, PDF/image printout); duplicate detection; link to patient (MRN) and order. |
+| ☑ | M7.4 Review and sign | Triage, findings edit with versions, sign with password/2FA re-confirmation, amend rules (port from `store.py`). |
+| ☑ | M7.5 Outputs | Report PDF; HL7 ORU and FHIR export; result to ordering doctor; report written as a patient document for the assistant. |
+| ☑ | M7.6 Holter | 24 h analysis in chunks (the engine's own), signal kept as int16 for paging (`/signal?start=&seconds=`), beat relabelling with counts and burden, Holter report PDF/HL7/FHIR. |
+| ◐ | M7.7 Notifications | In-app: `ecg_alerts` raised on analysis (levels set in Settings → `ecg.alert_levels`), shown in the inbox until acknowledged or signed. Email waits for the messaging gateway. |
+| ☐ | M7.8 Feeds (big hospitals) | Watched folder and DICOM receiver for ECG carts; HL7 ADT/orders in. **Split to M7b.** Carts can already post to `POST /api/ecg/recordings` (patient by MRN in the file). |
+| ☐ | M7.9 Live Assist | Bed streams, advisory flags, acknowledgement; module `ecg_live`, off by default. **Split to M7b.** |
+| ☑ | M7.10 Tests | `tests/test_ecg_module.py`: order → upload → pre-read → review → sign → inbox/document/PDF/HL7/FHIR/QR check → amend; Holter relabel; unreadable files, wrong leads, upload by MRN; alerts; site thresholds; isolation. The route-wide isolation test covers every ECG route. |
 
 **Done when:** an uploaded 12-lead ECG for an ordered patient is analysed, reviewed and signed by a cardiologist,
 exported as PDF/HL7/FHIR, and appears in the doctor's inbox and the assistant's sources.
+
+**Status (2026-12-10):** done for the "done when" above. Still open, as **M7b** (after M8): cart feeds (watched
+folder, DICOM receiver, HL7 ADT/orders in), Live Assist, and email for critical ECGs once the messaging gateway exists.
+The ECG analysis runs on the hospital's server like an ECG cart's built-in reading, so it does not wait for the
+patient's AI consent; a cardiologist confirms every report.
 
 ---
 

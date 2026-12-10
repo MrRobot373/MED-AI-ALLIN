@@ -36,6 +36,8 @@ from app.models import (
     Condition,
     Conversation,
     Document,
+    EcgAlert,
+    EcgRecording,
     Encounter,
     ImagingAlert,
     ImagingStudy,
@@ -71,6 +73,8 @@ _REQUIRED = (
     Observation,
     ImagingStudy,
     ImagingAlert,
+    EcgRecording,
+    EcgAlert,
 )
 _OPTIONAL = (Conversation, AIRun, Document, Chunk)
 _FILTERED = frozenset((Patient, *_REQUIRED, *_OPTIONAL))

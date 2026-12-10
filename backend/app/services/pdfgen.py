@@ -1016,3 +1016,246 @@ def render_first_page_png(pdf: bytes, width: int = 900) -> bytes:
 
 def today_str(d: date | None = None) -> str:
     return (d or date.today()).strftime("%d %b %Y")
+
+
+ECG_GRID_MINOR = colors.HexColor("#F6C9C9")
+ECG_GRID_MAJOR = colors.HexColor("#E89A9A")
+ECG_TRACE = colors.HexColor("#111827")
+ECG_ROWS = (("I", "AVR", "V1", "V4"), ("II", "AVL", "V2", "V5"), ("III", "AVF", "V3", "V6"))
+ECG_LABEL = {"AVR": "aVR", "AVL": "aVL", "AVF": "aVF"}
+
+
+def _ecg_tracing(tracing: dict, width: float) -> Drawing:
+    """A 3x4 layout plus a lead II rhythm strip on ECG paper: 25 mm/s and 10 mm/mV, scaled to fit the page width.
+
+    `tracing`: {fs, leads: {name: base64 little-endian int16 in microvolts}}."""
+    from reportlab.graphics.shapes import Line, PolyLine, String
+
+    fs = float(tracing["fs"])
+    sig = {}
+    for k, v in tracing["leads"].items():
+        raw = base64.b64decode(v)
+        sig[k] = [int.from_bytes(raw[i : i + 2], "little", signed=True) / 1000 for i in range(0, len(raw), 2)]
+    s = width / (250 * mm)  # 10 s at 25 mm/s fills the width
+    sec, mv = 25 * mm * s, 10 * mm * s
+    row_h = 3.0 * mv
+    height = row_h * 4
+    d = Drawing(width, height)
+    small = 1 * mm * s
+    for i in range(int(width / small) + 1):
+        x = i * small
+        major = i % 5 == 0
+        d.add(Line(x, 0, x, height, strokeColor=ECG_GRID_MAJOR if major else ECG_GRID_MINOR,
+                   strokeWidth=0.45 if major else 0.2))  # fmt: skip
+    for j in range(int(height / small) + 1):
+        y = j * small
+        major = j % 5 == 0
+        d.add(Line(0, y, width, y, strokeColor=ECG_GRID_MAJOR if major else ECG_GRID_MINOR,
+                   strokeWidth=0.45 if major else 0.2))  # fmt: skip
+
+    def trace(name: str, t0: float, t1: float, x0: float, base_y: float) -> None:
+        y = sig.get(name)
+        if not y:
+            return
+        a, b = int(t0 * fs), min(int(t1 * fs), len(y))
+        if b - a < 2:
+            return
+        step = max(1, int(fs / 125))  # 125 points a second is finer than print
+        pts = []
+        for i in range(a, b, step):
+            v = max(-1.6, min(1.6, y[i]))
+            pts += [x0 + (i - a) / fs * sec, base_y + v * mv]
+        d.add(PolyLine(pts, strokeColor=ECG_TRACE, strokeWidth=0.55))
+
+    for r, row in enumerate(ECG_ROWS):
+        base_y = height - (r + 0.55) * row_h
+        for c, name in enumerate(row):
+            x0 = c * 2.5 * sec
+            trace(name, c * 2.5, (c + 1) * 2.5, x0, base_y)
+            d.add(String(x0 + 1.2 * mm, base_y + 0.9 * mv, ECG_LABEL.get(name, name), fontName="LS-B", fontSize=6.5))
+            if c:
+                d.add(Line(x0, base_y - 0.3 * mv, x0, base_y + 0.3 * mv, strokeColor=ECG_TRACE, strokeWidth=0.6))
+    base_y = 0.5 * row_h
+    trace("II", 0, 10, 0, base_y)
+    d.add(String(1.2 * mm, base_y + 0.9 * mv, "II", fontName="LS-B", fontSize=6.5))
+    d.add(String(width - 1 * mm, 1.2 * mm, "25 mm/s · 10 mm/mV", fontName="LS", fontSize=6, textAnchor="end"))
+    return d
+
+
+def ecg_report_pdf(rep: dict, sheet: Sheet) -> bytes:
+    """A 12-lead ECG or Holter report (M7.5) on the letterhead, signed by the cardiologist.
+
+    `rep` is `app.services.ecg.report.content` plus: recorded, signed_when, sex_label, verify_code, draft and, for a
+    12-lead ECG, tracing {fs, leads}."""
+    cfg = sheet.cfg
+    st = _styles(cfg)
+    accent = st["_accent"]
+    page = PAPER[cfg.paper]
+    width = page[0] - 2 * (10 if cfg.paper == "A5" else 14) * mm
+    holter = rep["kind"] == "holter"
+    heading = "Holter ECG report" if holter else "12-lead ECG report"
+    flow: list = _letterhead(sheet, st, width)
+    head = Table(
+        [
+            [
+                Paragraph(
+                    f"<b>{escape(heading.upper())}</b>" + (" — DRAFT, NOT SIGNED" if rep.get("draft") else ""), st["h"]
+                ),
+                Paragraph(f"Report {escape(rep['number'])}", st["right"]),
+            ]
+        ],
+        colWidths=[width * 0.6, width * 0.4],
+    )
+    head.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "BOTTOM"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                              ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))  # fmt: skip
+    flow.append(head)
+    pt = rep["patient"]
+    who = (
+        f"<b>{escape(pt['name'])}</b>  ·  {escape(str(pt['age']) + ' y' if pt.get('age') is not None else '—')}"
+        f"  ·  {escape(rep.get('sex_label') or '')}  ·  {escape(pt['mrn'])}"
+    )
+    rows = [[Paragraph(who, st["body"]), ""], [Paragraph("Recorded", st["th"]), _p(rep["recorded"], st["body"])]]
+    if holter:
+        rows.append(
+            [
+                Paragraph("Duration", st["th"]),
+                _p(f"{rep['duration_s'] / 3600:.1f} h, lead {rep.get('lead') or '—'}", st["body"]),
+            ]
+        )
+    for label, key in (
+        ("Device", "device"),
+        ("Location", "location"),
+        ("Ordered by", "ordered_by"),
+        ("Order", "order"),
+    ):
+        if rep.get(key):
+            rows.append([Paragraph(label, st["th"]), _p(str(rep[key]), st["body"])])
+    box = Table(rows, colWidths=[34 * mm, width - 34 * mm])
+    box.setStyle(
+        TableStyle(
+            [
+                ("SPAN", (0, 0), (1, 0)),
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F3F6FB")),
+                ("BOX", (0, 0), (-1, -1), 0.5, HAIRLINE),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+            ]
+        )
+    )
+    flow += [Spacer(1, 2 * mm), box]
+    if rep.get("question"):
+        flow += [Paragraph("Clinical question", st["h"]), _p(rep["question"], st["body"])]
+
+    def grid(pairs: list[tuple[str, str]]) -> Table:
+        cells = [
+            [Paragraph(k, st["th"]) for k, _ in pairs],
+            [Paragraph(f"<b>{escape(v)}</b>", st["body"]) for _, v in pairs],
+        ]
+        t = Table(cells, colWidths=[width / len(pairs)] * len(pairs))
+        t.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, 0), 0.6, accent), ("LEFTPADDING", (0, 0), (-1, -1), 2),
+                               ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]))  # fmt: skip
+        return t
+
+    if holter:
+        c = rep["counts"]
+        flow += [
+            Paragraph("Summary", st["h"]),
+            grid(
+                [
+                    ("Mean HR", f"{rep['heart_rate_bpm']:g} bpm"),
+                    ("Shortest RR", f"{rep['rr_min_s']:g} s"),
+                    ("Longest RR", f"{rep['rr_max_s']:g} s"),
+                    ("Usable signal", f"{round(rep['usable_fraction'] * 100)}%"),
+                ]
+            ),  # fmt: skip
+            Spacer(1, 2 * mm),
+            grid(
+                [
+                    ("Beats", str(c["total"])),
+                    ("Normal", str(c["N"])),
+                    ("Supraventricular", f"{c['S']} ({rep['s_burden_pct']:g}%)"),
+                    ("Ventricular", f"{c['V']} ({rep['v_burden_pct']:g}%)"),
+                    ("Fusion", str(c["F"])),
+                ]
+            ),  # fmt: skip
+        ]
+        if c.get("changed"):
+            flow.append(_p(f"{c['changed']} beats were relabelled by the cardiologist.", st["small"]))
+        flow.append(Paragraph("Findings", st["h"]))
+        flow += [Paragraph(f"<b>{i + 1}. {escape(x)}</b>", st["body"]) for i, x in enumerate(rep["findings"])] or [
+            _p("No arrhythmia stated.", st["body"])
+        ]
+    else:
+        m = rep["measurements"]
+        unit = {"heart_rate_bpm": " bpm", "qrs_axis_deg": "°"}
+
+        def val(k: str) -> str:
+            return (
+                "—"
+                if m.get(k) is None
+                else f"{m[k]:g}{unit.get(k, ' ms')}" + (" *" if k in rep.get("edited", []) else "")
+            )
+
+        flow += [
+            Paragraph("Measurements", st["h"]),
+            grid(
+                [
+                    ("Heart rate", val("heart_rate_bpm")),
+                    ("PR", val("pr_ms")),
+                    ("QRS", val("qrs_ms")),
+                    ("QT", val("qt_ms")),
+                    ("QTc (Bazett)", val("qtc_bazett_ms")),
+                    ("QRS axis", val("qrs_axis_deg")),
+                ]
+            ),  # fmt: skip
+        ]
+        if rep.get("edited"):
+            flow.append(_p("* measured again by the cardiologist", st["small"]))
+        flow.append(Paragraph("Interpretation", st["h"]))
+        items = [Paragraph(f"<b>{i + 1}. {escape(s['text'])}</b>", st["body"]) for i, s in enumerate(rep["statements"])]
+        if len(items) > 4:  # two columns, so the tracing and the signature stay on the first page
+            half = (len(items) + 1) // 2
+            cols = Table(
+                [[items[:half], items[half:]]],
+                colWidths=[width / 2, width / 2],
+                style=[("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                       ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)],
+            )  # fmt: skip
+            flow.append(cols)
+        else:
+            flow += items or [_p("No abnormality stated.", st["body"])]
+        if rep.get("tracing"):
+            flow += [Spacer(1, 3 * mm), _ecg_tracing(rep["tracing"], width)]
+    # The comment and the signed statement sit beside the QR code and the signature.
+    left: list = []
+    if rep.get("note"):
+        left += [Paragraph("Comment", st["h"]), _p(rep["note"], st["body"])]
+    if rep.get("amend_reason"):
+        left += [Spacer(1, 2 * mm), _p(f"Amended: {rep['amend_reason']}", st["muted"])]
+    if rep.get("signed_by"):
+        left += [
+            Spacer(1, 3 * mm),
+            _p(
+                f"Signed electronically by {rep['signed_by']}"
+                + (f" (Reg. {rep['signer_registration']})" if rep.get("signer_registration") else "")
+                + f" on {rep['signed_when']}. Pre-read by {rep['software']}; the interpretation was confirmed by the"
+                " signing doctor.",
+                st["small"],
+            ),
+        ]
+        sig_w = 62 * mm + (24 * mm if rep.get("verify_code") and cfg.show_qr else 0)
+        end = Table(
+            [[left, _signature_block(sheet, st, sig_w, rep.get("verify_code"), None)]],
+            colWidths=[width - sig_w, sig_w],
+            style=[("VALIGN", (0, 0), (0, 0), "TOP"), ("VALIGN", (1, 0), (1, 0), "BOTTOM"),
+                   ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (0, 0), 4 * mm)],
+        )  # fmt: skip
+        flow += [Spacer(1, 2 * mm), KeepTogether([end])]
+    else:
+        flow += left + [
+            Spacer(1, 3 * mm),
+            _p(f"Pre-read by {rep['software']}. Not yet confirmed by a doctor.", st["muted"]),
+        ]
+    return _build(flow, sheet, title=f"{heading} — {pt['name']}", running_label=heading)

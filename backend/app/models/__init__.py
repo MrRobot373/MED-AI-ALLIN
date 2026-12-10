@@ -1,6 +1,7 @@
 from app.models.ai import AIRun, Conversation, Message
 from app.models.care import Appointment, DisplayScreen, Order, OrderCatalogue, Prescription, PrescriptionItem
 from app.models.document import Chunk, Document
+from app.models.ecg import EcgAlert, EcgBeatLabel, EcgRecording, EcgReview, EcgReviewVersion, EcgSiteConfig
 from app.models.hospital import Hospital, HospitalSetting
 from app.models.imaging import ImagingAlert, ImagingImage, ImagingPrompt, ImagingReport, ImagingStudy
 from app.models.library import (
@@ -26,6 +27,12 @@ __all__ = [
     "PlatformSession",
     "PlatformUser",
     "Hospital",
+    "EcgAlert",
+    "EcgBeatLabel",
+    "EcgRecording",
+    "EcgReview",
+    "EcgReviewVersion",
+    "EcgSiteConfig",
     "ImagingAlert",
     "ImagingImage",
     "ImagingPrompt",

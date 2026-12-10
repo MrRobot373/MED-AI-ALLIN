@@ -8,17 +8,14 @@ import re
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core import totp
-from app.core.config import get_settings
 from app.core.errors import AppError
-from app.core.security import decrypt_secret, verify_password
 from app.db import utcnow
 from app.models import Branch, Department, Document, ImagingAlert, ImagingReport, ImagingStudy, Order, Patient, User
 from app.services import audit, documents, printing, runtime_config
 from app.services import orders as orders_svc
 from app.services.imaging import detect, guardrails
 from app.services.imaging.analysis import apply_report, latest, raise_alerts
-from app.services.rate_limit import login_limiter
+from app.services.signing import reauthenticate  # noqa: F401  (imported by callers from here)
 
 HEADING = {
     "radiology": "Radiology report",
@@ -56,20 +53,6 @@ def require_report(db: Session, user: User, study: ImagingStudy) -> None:
 def require_sign(db: Session, user: User, study: ImagingStudy) -> None:
     if not may_sign(db, user, study):
         raise AppError("Only a radiologist or pathologist of this department can sign this report.", status_code=403)
-
-
-def reauthenticate(user: User, password: str | None, code: str | None) -> None:
-    """A signature needs the password again, and the second step too for anyone who has turned it on."""
-    if not login_limiter.hit(f"sign|{user.id}", 10, 600):
-        raise AppError("Too many attempts. Wait a few minutes and try again.", status_code=429)
-    if not password or not verify_password(password, user.password_hash):
-        raise AppError("Your password is not correct. Signing needs it.", status_code=403, code="bad_password")
-    if user.mfa_enabled:
-        secret = decrypt_secret(user.mfa_secret, get_settings().secret_key) if user.mfa_secret else None
-        step = totp.verify(secret, (code or "").strip(), last_step=user.mfa_last_step) if secret and code else None
-        if step is None:
-            raise AppError("Enter the code from your authenticator app.", status_code=403, code="mfa_required")
-        user.mfa_last_step = step
 
 
 # ---------------------------------------------------------------------------------------------
