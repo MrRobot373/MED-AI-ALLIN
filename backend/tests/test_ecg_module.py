@@ -251,6 +251,10 @@ def test_holter_beats_relabel_counts_and_report(client):
     r = client.post(f"/api/ecg/recordings/{rec['id']}/beats", json={"time_s": beat["time_s"], "label": "V"})
     assert r.status_code == 200, r.text
     assert r.json()["counts"]["V"] == c["V"] + 1 and r.json()["counts"]["changed"] == 1
+    ev = client.get(f"/api/ecg/recordings/{rec['id']}/events").json()
+    assert ev["total"] == c["V"] + c["S"] + c["F"] + 1 and any(
+        e["time_s"] == round(beat["time_s"], 3) for e in ev["events"]
+    )
     bad = client.post(f"/api/ecg/recordings/{rec['id']}/beats", json={"time_s": 0.0001, "label": "V"})
     assert bad.status_code == 422
     r = client.post(f"/api/ecg/recordings/{rec['id']}/sign", json={"password": PW})

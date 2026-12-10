@@ -37,12 +37,28 @@ def _in_department(db: Session, user: User, study: ImagingStudy) -> bool:
     return orders_svc.member_of(db, user, study.department_id)
 
 
+def own_study(db: Session, user: User, study: ImagingStudy) -> bool:
+    """The hospital lets doctors sign their own scans (Settings → Imaging) and this is the doctor's own scan: they
+    ordered it, or uploaded it with no order."""
+    if not (user.can("clinical.treating") and user.can("imaging.view")):
+        return False
+    if not runtime_config.load(db).imaging.doctors_may_sign:
+        return False
+    order = db.get(Order, study.order_id) if study.order_id else None
+    return order.clinician_id == user.id if order is not None else study.uploaded_by == user.id
+
+
 def may_report(db: Session, user: User, study: ImagingStudy) -> bool:
-    return user.can("imaging.report") and _in_department(db, user, study)
+    return (user.can("imaging.report") and _in_department(db, user, study)) or own_study(db, user, study)
 
 
 def may_sign(db: Session, user: User, study: ImagingStudy) -> bool:
-    return user.can("imaging.verify") and _in_department(db, user, study)
+    return (user.can("imaging.verify") and _in_department(db, user, study)) or own_study(db, user, study)
+
+
+def by_treating_doctor(user: User | None) -> bool:
+    """Signed by a doctor who is not a radiologist or pathologist (the clinic's own reading)."""
+    return user is not None and not user.can("imaging.verify")
 
 
 def require_report(db: Session, user: User, study: ImagingStudy) -> None:
@@ -285,6 +301,7 @@ def report_view(db: Session, study: ImagingStudy, row: ImagingReport) -> dict:
             "name": signer_d.get("name") or "—",
             "registration": signer_d.get("registration_no"),
             "when": f"{printing.fmt_date(printing.local_date(when))} {printing.local_time(when)}",
+            "treating_doctor": by_treating_doctor(db.get(User, row.signed_by) if row.signed_by else None),
         },
         "ai_assisted": any(r.source == "ai" for r in study.reports),
         "verify_code": printing.verify_code(row.id, cfg, "imaging"),

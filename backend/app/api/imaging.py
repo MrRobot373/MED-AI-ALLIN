@@ -41,8 +41,8 @@ router = APIRouter(prefix="/api", tags=["imaging"], dependencies=[needs("imaging
 
 ViewUser = Annotated[User, Depends(require_permission("imaging.view"))]
 UploadUser = Annotated[User, Depends(require_permission("imaging.upload"))]
-ReportUser = Annotated[User, Depends(require_permission("imaging.report"))]
-SignUser = Annotated[User, Depends(require_permission("imaging.verify"))]
+# Editing and signing are checked per study (reports.may_report / may_sign): the department's reporting staff, or the
+# treating doctor for their own scan when the hospital allows it.
 
 
 # ---------------------------------------------------------------------------------------------
@@ -391,7 +391,7 @@ def image_original(image_id: str, db: DB, user: ViewUser):
 
 
 @router.post("/imaging/studies/{study_id}/analyze")
-async def analyze_study(study_id: str, db: DB, user: ReportUser):
+async def analyze_study(study_id: str, db: DB, user: ViewUser):
     s = _study(db, study_id)
     reports.require_report(db, user, s)
     if s.status == "processing":
@@ -435,7 +435,7 @@ class ReportIn(BaseModel):
 
 
 @router.put("/imaging/studies/{study_id}/draft")
-def save_draft(study_id: str, body: ReportIn, db: DB, user: ReportUser):
+def save_draft(study_id: str, body: ReportIn, db: DB, user: ViewUser):
     s = _study(db, study_id)
     reports.save_draft(db, user, s, body.model_dump())
     db.refresh(s)
@@ -448,7 +448,7 @@ class SignIn(BaseModel):
 
 
 @router.post("/imaging/studies/{study_id}/sign")
-def sign_study(study_id: str, body: SignIn, db: DB, user: SignUser, background: BackgroundTasks):
+def sign_study(study_id: str, body: SignIn, db: DB, user: ViewUser, background: BackgroundTasks):
     s = _study(db, study_id)
     doc = reports.sign(db, user, s, password=body.password, code=body.code)
     background.add_task(documents.process, doc.id, doc.hospital_id)  # so the assistant can find and cite it
@@ -463,7 +463,7 @@ class AmendIn(ReportIn):
 
 
 @router.post("/imaging/studies/{study_id}/amend")
-def amend_study(study_id: str, body: AmendIn, db: DB, user: SignUser, background: BackgroundTasks):
+def amend_study(study_id: str, body: AmendIn, db: DB, user: ViewUser, background: BackgroundTasks):
     s = _study(db, study_id)
     data = body.model_dump(exclude={"reason", "password", "code"})
     doc = reports.amend(db, user, s, data, reason=body.reason, password=body.password, code=body.code)
@@ -501,7 +501,7 @@ def report_pdf(study_id: str, db: DB, user: ViewUser, version: int | None = None
 
 
 @router.post("/imaging/alerts/{alert_id}/ack")
-def ack_alert(alert_id: str, db: DB, user: ReportUser):
+def ack_alert(alert_id: str, db: DB, user: ViewUser):
     a = db.get(ImagingAlert, alert_id)
     s = db.get(ImagingStudy, a.study_id) if a else None
     if a is None or s is None:

@@ -1,4 +1,4 @@
-import { ArrowRightLeft, ChevronLeft, FileText, ImageUp, Pencil, ShieldAlert } from "lucide-react";
+import { Activity, ArrowRightLeft, ChevronLeft, FileText, ImageUp, Pencil, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useMe, usePatientDocuments, useSite } from "@/api/hooks";
@@ -11,6 +11,7 @@ import { ConsentCard, ConsentDialog, useConsentParam } from "@/features/consent/
 import { PatientFormDialog } from "@/features/patients/PatientFormDialog";
 import { fmtDate, sexLabel } from "@/lib/utils";
 import { UploadStudyDialog } from "@/features/imaging/UploadStudyDialog";
+import { UploadEcgDialog } from "@/features/ecg/UploadEcgDialog";
 import { hasModule } from "@/lib/modules";
 import { can } from "@/lib/roles";
 import { ReportUpload } from "./ReportUpload";
@@ -25,6 +26,8 @@ export function FrontDeskPatient({ patient }: { patient: Patient }) {
   const { data: me } = useMe();
   const [scan, setScan] = useState(false);
   const scans = hasModule(me, "imaging") && can(me, "imaging.upload");
+  const [ecg, setEcg] = useState(false);
+  const ecgs = hasModule(me, "ecg") && can(me, "ecg.upload");
   return (
     <div className="space-y-[var(--gap)]">
       <div className="flex flex-wrap items-center gap-3">
@@ -36,6 +39,7 @@ export function FrontDeskPatient({ patient }: { patient: Patient }) {
         </div>
         <Button variant="secondary" className="ml-auto rounded-full" onClick={() => setEdit(true)}><Pencil /> Edit details</Button>
       </div>
+      {ecg && <UploadEcgDialog open onOpenChange={setEcg} openAfter={false} patient={{ id: patient.id, full_name: patient.full_name, mrn: patient.mrn }} />}
       {scan && <UploadStudyDialog open onOpenChange={setScan} openAfter={false} patient={{ id: patient.id, full_name: patient.full_name, mrn: patient.mrn }} />}
       <div className="grid gap-[var(--gap)] lg:grid-cols-[1fr_1.2fr]">
         <Card>
@@ -53,7 +57,7 @@ export function FrontDeskPatient({ patient }: { patient: Patient }) {
           <ConsentCard patientId={patient.id} onRecord={() => setConsentOpen(true)} />
           <Card>
             <CardHeader title="Upload a report" description="Goes to the doctor for review"
-              actions={scans && <Button size="sm" variant="secondary" className="rounded-full" onClick={() => setScan(true)} data-testid="desk-upload-scan"><ImageUp /> Scan images</Button>} />
+              actions={(scans || ecgs) && <div className="flex gap-1.5">{scans && <Button size="sm" variant="secondary" className="rounded-full" onClick={() => setScan(true)} data-testid="desk-upload-scan"><ImageUp /> Scan images</Button>}{ecgs && <Button size="sm" variant="secondary" className="rounded-full" onClick={() => setEcg(true)} data-testid="desk-upload-ecg"><Activity /> ECG</Button>}</div>} />
             <div className="card-pad"><ReportUpload patientId={patient.id} /></div>
           </Card>
           <Card>

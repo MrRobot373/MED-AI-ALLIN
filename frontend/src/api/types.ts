@@ -183,7 +183,7 @@ export interface ConversationDetail extends Conversation { patient: { id: string
 export interface HealthComponent { component: string; status: "online" | "offline" | "degraded" | "disabled"; detail?: string; error?: string; latency_ms: number; model?: string; stats?: any }
 export interface Health { status: "online" | "offline" | "degraded"; checked_at: string; components: HealthComponent[] }
 
-export interface InboxItem { id: string; type: "identity" | "ingestion" | "lab" | "review" | "draft" | "result" | "follow_up"; priority: "high" | "medium" | "low"; title: string; detail: string | null; patient_id: string | null; patient_name: string | null; mrn: string | null; ref_id: string; at: string }
+export interface InboxItem { id: string; type: "identity" | "ingestion" | "lab" | "review" | "draft" | "result" | "follow_up" | "ecg_alert"; priority: "high" | "medium" | "low"; title: string; detail: string | null; patient_id: string | null; patient_name: string | null; mrn: string | null; ref_id: string; at: string }
 
 export interface Domain { id: string; name: string; group: string; count: number }
 
@@ -305,6 +305,7 @@ export interface Order {
   result_document: { id: string; title: string; status: string; kind: string } | null;
   department: { id: string; name: string; kind: string } | null;
   imaging?: { study_id: string | null; status: ImagingStatus | null; has_red_flag: boolean } | null;
+  ecg?: { recording_id: string | null; status: EcgStatus | null; kind: EcgKind; priority: EcgPriority | null } | null;
   reason?: string | null; review_note?: string | null; ai_review?: CopilotRun<ResultReviewOutput> | null;
 }
 
@@ -370,4 +371,48 @@ export interface ImagingStudy extends ImagingStudyRow {
 export interface ImagingPrompt {
   id: string; discipline: string; modality: string | null; department_id: string | null; mode: "extend" | "replace";
   instructions: string; is_active: boolean; version: number; updated_at: string | null;
+}
+
+// ECG and Holter (M7/M8)
+export type EcgKind = "ecg12" | "holter";
+export type EcgStatus = "processing" | "new" | "in_review" | "repeat" | "signed" | "failed";
+export type EcgPriority = "critical" | "urgent" | "routine" | "normal";
+export interface EcgRow {
+  id: string; number: string | null; kind: EcgKind;
+  patient: { id: string; name: string; mrn: string; age: number | null; sex: string };
+  status: EcgStatus; error: string | null; priority: EcgPriority | null; priority_reason: string | null;
+  source_format: string; layout: string | null; filename: string; recorded_at: string | null; duration_s: number | null;
+  device: string; location: string; clinical_question: string | null; heart_rate_bpm: number | null; headline: string[];
+  order_id: string | null; department_id: string | null; uploaded_by: string | null; signed_by: string | null;
+  signed_at: string | null; result_document_id: string | null; created_at: string;
+}
+export interface EcgStatement { statement: string; probability: number; confidence: string }
+export interface EcgAlert {
+  id: string; recording_id: string; patient_id: string; level: "critical" | "urgent" | "identity"; reason: string; location: string;
+  acknowledged_by: string | null; acknowledged_at: string | null; created_at: string;
+}
+export interface EcgReview { version: number; decisions: Record<string, "accepted" | "rejected">; added: string[]; edits: Record<string, number | null>; note: string; amend_reason: string | null }
+export interface EcgHistoryItem { version: number; at: string; user: string | null; action: string; changes: string[]; document_id: string | null }
+export interface EcgCounts { N: number; S: number; V: number; F: number; total: number; changed: number }
+export interface EcgRecording extends EcgRow {
+  file_patient: Record<string, any>;
+  summary: {
+    statements?: EcgStatement[]; measurements?: Record<string, number | null>; unusable_leads?: string[]; noisy_leads?: string[];
+    notes?: string[]; engine?: string; findings?: string[]; lead?: string; [k: string]: any;
+  };
+  statement_names: Record<string, string>;
+  review: EcgReview;
+  final: { statements: string[]; measurements: Record<string, number | null> };
+  alerts: EcgAlert[]; history: EcgHistoryItem[]; counts?: EcgCounts;
+  can_review: boolean; can_sign: boolean; can_send: boolean; can_delete: boolean; mfa_needed: boolean;
+  department: string | null;
+  order: { id: string; number: string | null; test_name: string; status: OrderStatus; reason: string | null } | null;
+}
+export interface EcgWaveform { fs: number; leads: Record<string, string>; median: { fs: number; r: number; n_beats: number; leads: Record<string, string> } | null }
+export interface EcgBeat { time_s: number; class: string; label: string }
+export interface EcgSignalWindow { fs: number; lead: string | null; start: number; total_s: number; signal: string; beats: EcgBeat[] }
+export interface EcgMeta { statements: { code: string; name: string }[]; measurements: string[]; beat_classes: string[]; af_mode: string; af_modes: string[] }
+export interface EcgSiteConfig {
+  id: string; sha256: string; site_id: string; config_version: string; approved_by: string; approved_at: string; statements: number;
+  is_active: boolean; uploaded_by: string | null; activated_by: string | null; activated_at: string | null; created_at: string;
 }

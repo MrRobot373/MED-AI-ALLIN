@@ -240,6 +240,9 @@ class ImagingConfig(BaseModel):
     max_key_frames: int = Field(4, ge=1, le=12)  # frames of a series sent to the vision model
     ai_image_dimension: int = Field(1024, ge=256, le=2048)  # long edge of each picture sent to the model
     enhance_for_ai: bool = False  # send the contrast-enhanced view instead of the plain one
+    # Small clinics with no radiologist: the doctor who ordered (or uploaded) a scan may edit and sign its report.
+    # The report then says it was reported by the treating doctor. Off by default.
+    doctors_may_sign: bool = False
 
 
 class EcgConfig(BaseModel):

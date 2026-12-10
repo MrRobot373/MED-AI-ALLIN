@@ -886,6 +886,7 @@ def imaging_report_pdf(rep: dict, sheet: Sheet) -> bytes:
             f"Signed electronically by {sg['name']}"
             + (f" (Reg. {sg['registration']})" if sg.get("registration") else "")
             + f" on {sg['when']}."
+            + (" Reported by the treating doctor, not by a radiologist." if sg.get("treating_doctor") else "")
             + (
                 " The first draft was prepared with AI assistance and checked by the signing doctor."
                 if rep.get("ai_assisted")

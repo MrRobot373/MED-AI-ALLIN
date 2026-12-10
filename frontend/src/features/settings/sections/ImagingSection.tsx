@@ -43,6 +43,8 @@ export function ImagingSection() {
               checked={!!s.draft.auto_analyze} onCheckedChange={(v) => s.set({ auto_analyze: v })} />
             <SwitchRow label="Send the contrast-enhanced picture to the AI" description="Can help with faint, low-contrast X-rays. The radiologist always sees the original."
               checked={!!s.draft.enhance_for_ai} onCheckedChange={(v) => s.set({ enhance_for_ai: v })} />
+            <SwitchRow label="Doctors may sign their own scan reports" description="For clinics without a radiologist: the doctor who ordered the scan (or uploaded it) can edit and sign its report. The report says it was reported by the treating doctor."
+              checked={!!s.draft.doctors_may_sign} onCheckedChange={(v) => s.set({ doctors_may_sign: v })} />
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label="Files in one study"><NumberField value={s.draft.max_files ?? 40} min={1} max={300} onChange={(v) => s.set({ max_files: v })} /></Field>
               <Field label="Frames of a series the AI looks at" hint="CT and MRI series: frames spread through the study."><NumberField value={s.draft.max_key_frames ?? 4} min={1} max={12} onChange={(v) => s.set({ max_key_frames: v })} /></Field>

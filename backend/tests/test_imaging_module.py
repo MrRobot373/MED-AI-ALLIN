@@ -420,3 +420,39 @@ def test_outside_report_answers_the_order_in_a_clinic_without_radiology(client):
     login(client, "doc@test.local", PW)
     results = [i for i in client.get("/api/inbox").json() if i["type"] == "result"]
     assert [i["ref_id"] for i in results] == [order["id"]]
+
+
+def test_doctors_may_sign_their_own_scans_when_the_hospital_allows_it(client, ai):
+    """Clinics without a radiologist (Settings → Imaging): the ordering doctor edits and signs; others still cannot."""
+    from app.services import runtime_config
+
+    w = _world(client)
+    make_user("other@test.local", "clinician")
+    ai["json"] = NORMAL_CXR
+    login(client, "doc@test.local", PW)
+    cxr = client.get("/api/order-catalogue", params={"q": "x-ray chest"}).json()["items"][0]
+    client.post(f"/api/patients/{w['pid']}/orders", json={"catalogue_id": cxr["id"], "reason": "Cough"})
+    sid = _upload(client, w["pid"], [("cxr.png", _xray_png(), "image/png")]).json()["id"]
+    d = client.get(f"/api/imaging/studies/{sid}").json()
+    assert not d["can_report"] and not d["can_sign"]  # off by default
+    assert client.post(f"/api/imaging/studies/{sid}/sign", json={"password": PW}).status_code == 403
+
+    db = hdb()
+    cfg = runtime_config.load(db)
+    cfg.imaging.doctors_may_sign = True
+    runtime_config.save(db, cfg)
+    db.close()
+    d = client.get(f"/api/imaging/studies/{sid}").json()
+    assert d["can_report"] and d["can_sign"]
+    login(client, "other@test.local", PW)  # not their scan
+    d = client.get(f"/api/imaging/studies/{sid}").json()
+    assert not d["can_sign"]
+    assert client.post(f"/api/imaging/studies/{sid}/sign", json={"password": PW}).status_code == 403
+
+    login(client, "doc@test.local", PW)
+    r = client.post(f"/api/imaging/studies/{sid}/sign", json={"password": PW})
+    assert r.status_code == 200, r.text
+    pdf = pypdfium2.PdfDocument(client.get(f"/api/imaging/studies/{sid}/report.pdf").content)
+    text = "\n".join(pdf[i].get_textpage().get_text_range() for i in range(len(pdf)))
+    pdf.close()
+    assert "Reported by the treating doctor" in " ".join(text.split())

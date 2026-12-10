@@ -23,7 +23,7 @@ import { can } from "@/lib/roles";
 import { cn, fmtDate, fmtNum, fmtRelative, greeting, sexLabel } from "@/lib/utils";
 
 const TONE_TEXT = { danger: "text-danger-foreground", warning: "text-warning-foreground", success: "text-success-foreground", neutral: "text-muted-foreground" };
-const INBOX_ICON: Record<InboxItem["type"], typeof Inbox> = { identity: ShieldAlert, ingestion: FileWarning, lab: FlaskConical, review: FileClock, draft: Sparkles, result: Microscope, follow_up: CalendarClock };
+const INBOX_ICON: Record<InboxItem["type"], typeof Inbox> = { identity: ShieldAlert, ingestion: FileWarning, lab: FlaskConical, review: FileClock, draft: Sparkles, result: Microscope, follow_up: CalendarClock, ecg_alert: Activity };
 const INBOX_TONE: Record<InboxItem["priority"], "danger" | "warning" | "primary"> = { high: "danger", medium: "warning", low: "primary" };
 
 function inboxLink(i: InboxItem) {
@@ -32,6 +32,7 @@ function inboxLink(i: InboxItem) {
   if (i.type === "draft") return `/patients/${i.patient_id}/tools?run=${i.ref_id}`;
   if (i.type === "result") return `/patients/${i.patient_id}/orders`;
   if (i.type === "follow_up") return `/patients/${i.patient_id}/prescriptions`;
+  if (i.type === "ecg_alert") return `/ecg/${i.ref_id}`;
   return `/patients/${i.patient_id}/documents?doc=${i.ref_id}${["identity", "ingestion"].includes(i.type) ? "&details=1" : ""}`;
 }
 

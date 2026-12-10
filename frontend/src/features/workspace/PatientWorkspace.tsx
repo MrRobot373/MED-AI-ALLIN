@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Activity, AlertTriangle, Archive, ArchiveRestore, CalendarClock, ChevronLeft, Download, IdCard, Eye, FileText, FlaskConical, LayoutDashboard,
-  Mail, MessagesSquare, MoreHorizontal, Pill, Pencil, Stethoscope, Trash2, Wand2, HeartPulse, ClipboardPen, Microscope, FileSignature, ShieldCheck, ScanLine,
+  Mail, MessagesSquare, MoreHorizontal, Pill, Pencil, Stethoscope, Trash2, Wand2, HeartPulse, ClipboardPen, Microscope, FileSignature, ShieldCheck, ScanLine, Waves,
 } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router";
@@ -27,6 +27,7 @@ const TABS: { to: string; label: string; icon: typeof Activity; end?: boolean; m
   { to: "timeline", label: "Timeline", icon: Activity },
   { to: "documents", label: "Reports", icon: FileText },
   { to: "imaging", label: "Scans", icon: ScanLine, module: "imaging" },
+  { to: "ecg", label: "ECG", icon: Waves, module: "ecg" },
   { to: "results", label: "Results", icon: FlaskConical },
   { to: "orders", label: "Orders", icon: Microscope, module: "orders" },
   { to: "prescriptions", label: "Prescriptions", icon: FileSignature, module: "consult" },

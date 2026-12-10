@@ -37,6 +37,9 @@ const PrescriptionsTab = lazy(() => import("@/features/workspace/PrescriptionsTa
 const FrontDeskHome = lazy(() => import("@/features/frontdesk/FrontDeskHome"));
 const ReadingListPage = lazy(() => import("@/features/imaging/ReadingListPage"));
 const StudyPage = lazy(() => import("@/features/imaging/StudyPage"));
+const EcgListPage = lazy(() => import("@/features/ecg/EcgListPage"));
+const EcgPage = lazy(() => import("@/features/ecg/EcgPage"));
+const EcgTab = lazy(() => import("@/features/workspace/EcgTab"));
 const WorklistPage = lazy(() => import("@/features/worklist/WorklistPage"));
 // The MED-AI provider's console: its own sign-in, never mixed with a hospital's.
 const PlatformLogin = lazy(() => import("@/features/platform/PlatformLogin"));
@@ -110,6 +113,8 @@ export const router = createBrowserRouter([
       { path: "worklist/:departmentId", element: mod("orders", <WorklistPage />) },
       { path: "imaging", element: mod("imaging", <ReadingListPage />) },
       { path: "imaging/:studyId", element: mod("imaging", <StudyPage />) },
+      { path: "ecg", element: mod("ecg", <EcgListPage />) },
+      { path: "ecg/:recordingId", element: mod("ecg", <EcgPage />) },
       {
         path: "patients/:patientId",
         element: page(<PatientWorkspace />),
@@ -118,6 +123,7 @@ export const router = createBrowserRouter([
           { path: "consult", element: mod("consult", <ConsultationTab />) },
           { path: "orders", element: mod("orders", <OrdersTab />) },
           { path: "imaging", element: mod("imaging", <ScansTab />) },
+          { path: "ecg", element: mod("ecg", <EcgTab />) },
           { path: "prescriptions", element: mod("consult", <PrescriptionsTab />) },
           { path: "letters", element: mod("letters", <LettersTab />) },
           { path: "timeline", element: page(<TimelineTab />) },

@@ -21,7 +21,7 @@ from app.clinical.context import age
 from app.core import storage
 from app.core.errors import AppError, Conflict
 from app.db import utcnow
-from app.models import EcgAlert, EcgRecording, EcgSiteConfig, Order, Patient, User
+from app.models import Department, EcgAlert, EcgRecording, EcgSiteConfig, Order, Patient, User
 from app.services import audit, documents, runtime_config
 from app.services.ecg import engine as ecg_engine
 from app.services.ecg import intake, report, review
@@ -89,6 +89,7 @@ def row(db, r: EcgRecording, patient: Patient | None = None, names: dict | None 
         "location": r.location,
         "clinical_question": r.clinical_question,
         "heart_rate_bpm": (s.get("measurements") or {}).get("heart_rate_bpm") or s.get("heart_rate_bpm"),
+        "headline": _headline(r),
         "order_id": r.order_id,
         "department_id": r.department_id,
         "uploaded_by": names.get(r.uploaded_by or ""),
@@ -99,11 +100,25 @@ def row(db, r: EcgRecording, patient: Patient | None = None, names: dict | None 
     }
 
 
+def _headline(r: EcgRecording) -> list[str]:
+    """The main findings in a few words: the signed ones once signed, otherwise the engine's."""
+    s = r.summary or {}
+    if r.kind == "holter":
+        return [f[:1].upper() + f[1:] for f in (s.get("findings") or [])[:3]]
+    if r.status == "signed" and r.review is not None:
+        codes = review.final_statements(r, r.review)
+    else:
+        codes = [x["statement"] for x in s.get("statements") or [] if not x["statement"].startswith("SUPER_")]
+    return [ecg_engine.statement_name(c) for c in codes[:3]]
+
+
 def detail_out(db, user: User, r: EcgRecording) -> dict:
     rv = review.review_of(db, r)
     alerts = db.scalars(select(EcgAlert).where(EcgAlert.recording_id == r.id).order_by(EcgAlert.created_at)).all()
     names = _names(db, [r.uploaded_by, r.signed_by, *(a.acknowledged_by for a in alerts)])
     s = r.summary or {}
+    order = db.get(Order, r.order_id) if r.order_id else None
+    dept = db.get(Department, r.department_id) if r.department_id else None
     out = {
         **row(db, r, names=names),
         "file_patient": r.file_patient or {},
@@ -122,6 +137,20 @@ def detail_out(db, user: User, r: EcgRecording) -> dict:
         "can_review": review.may_review(db, user, r),
         "can_sign": review.may_sign(db, user, r),
         "can_send": review.may_send(db, user, r),
+        "can_delete": r.status != "signed" and (r.uploaded_by == user.id or user.can("admin.manage")),
+        "mfa_needed": bool(user.mfa_enabled),
+        "department": dept.name if dept else None,
+        "order": (
+            {
+                "id": order.id,
+                "number": order.number,
+                "test_name": order.test_name,
+                "status": order.status,
+                "reason": order.reason,
+            }
+            if order
+            else None
+        ),
     }
     if r.kind == "holter" and r.detail_path:
         out["counts"] = review.beat_counts(intake.detail(r), review.relabels(db, r))
@@ -140,6 +169,7 @@ def meta(db: DB, _: CurrentUser):
         "measurements": list(review.MEASURE_KEYS),
         "beat_classes": list(review.BEAT_CLASSES),
         "af_mode": runtime_config.load(db).ecg.af_mode,
+        "af_modes": ecg_engine.af_modes(),
     }
 
 
@@ -308,6 +338,22 @@ def holter_signal(recording_id: str, db: DB, _: ViewUser, start: float = 0, seco
         "signal": base64.b64encode(sig[a:b].tobytes()).decode(),
         "beats": beats,
     }
+
+
+@router.get("/ecg/recordings/{recording_id}/events")
+def holter_events(recording_id: str, db: DB, _: ViewUser, limit: int = 5000):
+    """Every beat that is not normal (after the cardiologist's relabelling), for jumping through the recording."""
+    r = _rec(db, recording_id)
+    if r.kind != "holter" or not r.detail_path:
+        raise HTTPException(404, "There are no Holter beats for this recording.")
+    labels = review.relabels(db, r)
+    out = []
+    for b in intake.detail(r)["analysis"]["result"]["beats"]:
+        t = round(float(b["time_s"]), 3)
+        lab = labels.get(t, b["class"])
+        if lab != "N" or t in labels:
+            out.append({"time_s": t, "class": b["class"], "label": lab})
+    return {"events": out[: min(max(limit, 1), 20000)], "total": len(out), "duration_s": r.duration_s}
 
 
 @router.get("/ecg/recordings/{recording_id}/file")

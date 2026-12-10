@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, Check, FileCheck2, Microscope, FileWarning, FlaskConical, Inbox, RotateCw, ShieldAlert, Sparkles } from "lucide-react";
+import { Activity, CalendarClock, Check, FileCheck2, Microscope, FileWarning, FlaskConical, Inbox, RotateCw, ShieldAlert, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -17,6 +17,7 @@ const META: Record<InboxItem["type"], { icon: typeof Inbox; label: string; tone:
   review: { icon: FileCheck2, label: "Document", tone: "bg-info-soft text-info-foreground" },
   draft: { icon: Sparkles, label: "AI draft", tone: "bg-primary-soft text-primary-soft-foreground" },
   result: { icon: Microscope, label: "Result back", tone: "bg-warning-soft text-warning-foreground" },
+  ecg_alert: { icon: Activity, label: "ECG", tone: "bg-danger-soft text-danger-foreground" },
   follow_up: { icon: CalendarClock, label: "Follow-up", tone: "bg-info-soft text-info-foreground" },
 };
 
@@ -46,6 +47,7 @@ export function InboxRow({ item, compact }: { item: InboxItem; compact?: boolean
     ? item.type === "lab" ? `/patients/${item.patient_id}/results`
     : item.type === "draft" ? `/patients/${item.patient_id}/tools?run=${item.ref_id}`
     : item.type === "result" ? `/patients/${item.patient_id}/orders`
+    : item.type === "ecg_alert" ? `/ecg/${item.ref_id}`
     : item.type === "follow_up" ? `/patients/${item.patient_id}/prescriptions`
     : `/patients/${item.patient_id}/documents?doc=${item.ref_id}${item.type === "identity" || item.type === "ingestion" ? "&details=1" : ""}`
     : "/library";

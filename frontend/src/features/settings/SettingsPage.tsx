@@ -14,6 +14,7 @@ import { CustomizationSection } from "./sections/CustomizationSection";
 import { DepartmentsSection } from "./sections/DepartmentsSection";
 import { ConsentSection } from "./sections/ConsentSection";
 import { OrdersSection } from "./sections/OrdersSection";
+import { EcgSection } from "./sections/EcgSection";
 import { ImagingSection } from "./sections/ImagingSection";
 import { DisplaysSection } from "./sections/DisplaysSection";
 import { RolesSection } from "./sections/RolesSection";
@@ -45,6 +46,7 @@ const GROUPS: { group: string; items: Item[] }[] = [
     { id: "departments", label: "Departments", icon: Workflow, admin: true, render: () => <DepartmentsSection />, description: "OPD, radiology, lab and other desks: who works there, where orders go, and modules they use." },
     { id: "orders", label: "Orders & tests", icon: ListChecks, admin: true, module: "orders", render: () => <OrdersSection />, description: "The tests doctors can order, where each goes, the patient's preparation, and result verification." },
     { id: "imaging", label: "Imaging", icon: ScanLine, admin: true, module: "imaging", render: () => <ImagingSection />, description: "AI drafts of scan reports and your own reading instructions." },
+    { id: "ecg", label: "ECG", icon: Activity, admin: true, module: "ecg", render: () => <EcgSection />, description: "ECG alerts, signing rules and your hospital's own thresholds." },
     { id: "consent", label: "Consent", icon: FileSignature, admin: true, render: () => <ConsentSection />, description: "What patients are asked to agree to, how it is recorded, and whether AI needs it." },
     { id: "displays", label: "Waiting-room screens", icon: MonitorPlay, admin: true, module: "tokens", render: () => <DisplaysSection />, description: "Screens in the waiting area that show the tokens being called." },
     { id: "users", label: "Users", icon: Users, admin: true, render: () => <UsersSection />, description: "Accounts, their role and where they work." },

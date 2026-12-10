@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "@/api/hooks";
 import { hasModule } from "@/lib/modules";
-import { Check, FileSearch, FlaskConical, HeartPulse, Plus, Printer, ScanLine, Sparkles, TestTubes, X } from "lucide-react";
+import { Activity, Check, FileSearch, FlaskConical, HeartPulse, Plus, Printer, ScanLine, Sparkles, TestTubes, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -152,6 +152,12 @@ export function OrderRow({ order, canWrite, canAI: canAIProp }: { order: Order; 
             <Link to={`/imaging/${order.imaging.study_id}`} className="ml-3 mt-1.5 inline-flex items-center gap-1 text-[0.78rem] font-medium text-primary hover:underline" data-testid="order-open-scan">
               <ScanLine className="size-3.5" /> {order.imaging.status === "signed" ? "View the images" : "Images uploaded — report being read"}
               {order.imaging.has_red_flag && <Badge tone="danger" className="ml-1">Urgent</Badge>}
+            </Link>
+          )}
+          {order.ecg?.recording_id && hasModule(me, "ecg") && (
+            <Link to={`/ecg/${order.ecg.recording_id}`} className="ml-3 mt-1.5 inline-flex items-center gap-1 text-[0.78rem] font-medium text-primary hover:underline" data-testid="order-open-ecg">
+              <Activity className="size-3.5" /> {order.ecg.status === "signed" ? "View the ECG" : "ECG uploaded — being read"}
+              {order.ecg.priority === "critical" && order.ecg.status !== "signed" && <Badge tone="danger" className="ml-1">Critical</Badge>}
             </Link>
           )}
           {order.review_note && <p className="mt-1 text-[0.76rem]"><b>Doctor's note:</b> {order.review_note}</p>}
