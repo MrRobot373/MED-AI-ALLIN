@@ -23,6 +23,12 @@ def local_date(dt: datetime | None = None) -> date:
     return (dt or datetime.now(UTC)).astimezone(tz).date()
 
 
+def local_time(dt: datetime | None) -> str:
+    if dt is None:
+        return ""
+    return dt.astimezone(ZoneInfo(get_settings().timezone)).strftime("%H:%M")
+
+
 def fmt_date(d: date, long: bool = False) -> str:
     return d.strftime("%A, %d %B %Y") if long else d.strftime("%d %b %Y")
 

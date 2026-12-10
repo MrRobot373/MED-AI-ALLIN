@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Activity, AlertTriangle, Archive, ArchiveRestore, CalendarClock, ChevronLeft, Download, Eye, FileText, FlaskConical, LayoutDashboard,
+  Activity, AlertTriangle, Archive, ArchiveRestore, CalendarClock, ChevronLeft, Download, IdCard, Eye, FileText, FlaskConical, LayoutDashboard,
   Mail, MessagesSquare, MoreHorizontal, Pill, Pencil, Stethoscope, Trash2, Wand2, HeartPulse, ClipboardPen, Microscope, FileSignature,
 } from "lucide-react";
 import { useState } from "react";
@@ -110,6 +110,7 @@ export default function PatientWorkspace() {
               {canManage && <DropdownMenuItem onSelect={() => setEditOpen(true)}><Pencil /> Edit demographics</DropdownMenuItem>}
               {hasModule(me, TOOL_MODULES) && <DropdownMenuItem onSelect={() => navigate("tools")}><Wand2 /> Clinical tools</DropdownMenuItem>}
               <DropdownMenuItem onSelect={exportSummary}><Download /> Export summary (.md)</DropdownMenuItem>
+              {canManage && <DropdownMenuItem onSelect={() => window.open(`/api/patients/${patient.id}/card`, "_blank", "noopener")}><IdCard /> Print patient card</DropdownMenuItem>}
               {canManage && (patient.status === "active"
                 ? <DropdownMenuItem onSelect={() => setStatus("archived")}><Archive /> Archive chart</DropdownMenuItem>
                 : <DropdownMenuItem onSelect={() => setStatus("active")}><ArchiveRestore /> Restore chart</DropdownMenuItem>)}

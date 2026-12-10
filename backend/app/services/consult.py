@@ -301,6 +301,8 @@ def start_consultation(
         db.flush()
     if appt:
         appt.encounter_id, appt.status = enc.id, "arrived" if appt.status == "expected" else appt.status
+        if appt.queue_status in ("waiting", "called", "skipped"):  # the token is with the doctor now (M3.3)
+            appt.queue_status, appt.called_at = "in_consultation", appt.called_at or utcnow()
     db.commit()
     audit.record(
         db,

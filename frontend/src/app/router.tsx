@@ -10,6 +10,7 @@ import LoginPage from "@/features/auth/LoginPage";
 import { RouteError } from "./RouteError";
 
 const HomePage = lazy(() => import("@/features/home/HomePage"));
+const DisplayPage = lazy(() => import("@/features/queue/DisplayPage"));
 const InboxPage = lazy(() => import("@/features/inbox/InboxPage"));
 const PatientsPage = lazy(() => import("@/features/patients/PatientsPage"));
 const PatientWorkspace = lazy(() => import("@/features/workspace/PatientWorkspace"));
@@ -78,6 +79,7 @@ const mod = (k: ModuleKey | ModuleKey[], el: ReactNode, isClinical = false) =>
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage />, errorElement: <RouteError /> },
   { path: "/platform/login", element: page(<PlatformLogin />), errorElement: <RouteError /> },
+  { path: "/display/:key", element: page(<DisplayPage />), errorElement: <RouteError /> },
   {
     path: "/platform",
     element: page(<PlatformShell />),

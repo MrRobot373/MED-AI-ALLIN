@@ -24,6 +24,7 @@ class UserOut(ORM):
     full_name: str
     title: str | None
     specialty: str | None
+    room: str | None = None
     role: str
     role_id: str | None = None
     role_name: str | None = None
@@ -61,6 +62,7 @@ class ProfileIn(BaseModel):
     full_name: str | None = Field(None, min_length=1, max_length=200)
     title: str | None = Field(None, max_length=80)
     specialty: str | None = Field(None, max_length=120)
+    room: str | None = Field(None, max_length=40)
     phone: str | None = Field(None, max_length=60)
     qualifications: str | None = Field(None, max_length=200)
     registration_no: str | None = Field(None, max_length=80)
@@ -103,6 +105,7 @@ class UserUpdate(BaseModel):
     full_name: str | None = None
     title: str | None = None
     specialty: str | None = None
+    room: str | None = Field(None, max_length=40)
     phone: str | None = None
     qualifications: str | None = None
     registration_no: str | None = None

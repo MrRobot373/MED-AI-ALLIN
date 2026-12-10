@@ -28,6 +28,7 @@ from app.api import (
     patient_tools,
     patients,
     plan,
+    queue,
     roles,
     rxlib,
     settings,
@@ -316,6 +317,7 @@ def create_app(*, skip_migrations: bool = False) -> FastAPI:
         admin_home,
         site,
         plan,
+        queue,
         platform_api,
     ):
         app.include_router(r.router)

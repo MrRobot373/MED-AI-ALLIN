@@ -1,12 +1,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, CalendarPlus, Check, FileUp, UserCheck, UserPlus, X } from "lucide-react";
+import { CalendarDays, CalendarPlus, Check, FileUp, IdCard, Printer, UserCheck, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { qk, useMe, useToday } from "@/api/hooks";
 import type { Appointment, Bookable } from "@/api/types";
 import { PatientPicker } from "@/components/clinical/PatientPicker";
-import { Avatar, Button, Card, CardHeader, EmptyState, Field, Input, Select, Skeleton } from "@/components/ui";
+import { Avatar, Button, Card, CardHeader, Checkbox, EmptyState, Field, Input, Select, Skeleton } from "@/components/ui";
+import { printTokenSlip, QueueBoard, STATUS_LABEL, TokenBadge } from "@/features/queue/QueuePanel";
+import { hasModule } from "@/lib/modules";
 import { PatientFormDialog } from "@/features/patients/PatientFormDialog";
 import { api, ApiError } from "@/lib/api";
 import { cn, fmtDate, greeting, sexLabel } from "@/lib/utils";
@@ -24,6 +26,8 @@ export default function FrontDeskHome() {
   const [reason, setReason] = useState("");
   const [uploadFor, setUploadFor] = useState<Picked>(null);
   const [busy, setBusy] = useState(false);
+  const tokens = hasModule(me, "tokens");
+  const [hereNow, setHereNow] = useState(true);
   const { data: bookable } = useQuery({ queryKey: ["bookable"], queryFn: () => api<Bookable>("/api/departments/bookable") });
   const [target, setTarget] = useState("");
   const options = [
@@ -38,8 +42,10 @@ export default function FrontDeskHome() {
     setBusy(true);
     const [kind, id] = chosen.split(":");
     try {
-      await api("/api/appointments", { method: "POST", body: { patient_id: patient.id, time: time || null, reason: reason || null, clinician_id: kind === "c" ? id : null, department_id: kind === "d" ? id : null } });
-      toast.success(`${patient.full_name} added to today's list`);
+      const a = await api<Appointment>("/api/appointments", { method: "POST", body: { patient_id: patient.id, time: time || null, reason: reason || null, clinician_id: kind === "c" ? id : null, department_id: kind === "d" ? id : null, arrive: hereNow } });
+      if (a.token_no != null) toast.success(`Token ${a.token_no} for ${patient.full_name}`, { action: { label: "Print slip", onClick: () => printTokenSlip(a.id) } });
+      else toast.success(`${patient.full_name} added to today's list`);
+      qc.invalidateQueries({ queryKey: ["queue"] });
       setPatient(null); setTime(""); setReason("");
       qc.invalidateQueries({ queryKey: qk.today });
       qc.invalidateQueries({ queryKey: ["patients"] });
@@ -71,6 +77,7 @@ export default function FrontDeskHome() {
         </Card>
 
         <div className="min-w-0 space-y-[var(--gap)]">
+          {tokens && <QueueBoard />}
           <Card>
             <CardHeader icon={<CalendarPlus />} title="Add to today's list" />
             <div className="card-pad space-y-3">
@@ -82,6 +89,7 @@ export default function FrontDeskHome() {
                 <Field label="Time"><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></Field>
                 <Field label="Reason"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Follow-up with reports" /></Field>
               </div>
+              <label className="flex items-center gap-2 text-sm"><Checkbox checked={hereNow} onCheckedChange={(v) => setHereNow(v === true)} /> Here now{tokens ? " — give a token" : ""}</label>
               <Button variant="strong" className="rounded-full" disabled={!patient || (!!bookable?.scoped && !chosen && options.length > 1)} loading={busy} onClick={add}><CalendarPlus /> Add</Button>
             </div>
           </Card>
@@ -109,19 +117,32 @@ function DeskRow({ a, onUpload }: { a: Appointment; onUpload: () => void }) {
       toast.error(e instanceof ApiError ? e.message : "Failed");
     }
   };
+  const arrive = async () => {
+    try {
+      const r = await api<Appointment>(`/api/appointments/${a.id}/arrive`, { method: "POST" });
+      if (r.token_no != null) toast.success(`Token ${r.token_no} for ${a.patient?.name}`, { action: { label: "Print slip", onClick: () => printTokenSlip(a.id) } });
+      qc.invalidateQueries({ queryKey: qk.today });
+      qc.invalidateQueries({ queryKey: ["queue"] });
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "Failed");
+    }
+  };
   return (
     <li className="flex flex-wrap items-center gap-3 py-2.5">
       <span className="w-11 text-[0.78rem] font-semibold text-muted-foreground num">{a.time ?? "—"}</span>
+      {a.token_no != null ? <TokenBadge a={a} className="w-9 justify-center" /> : null}
       <Avatar name={a.patient?.name ?? "?"} size="sm" />
       <div className="min-w-0 flex-1">
         <Link to={`/patients/${a.patient_id}`} className="text-[0.85rem] font-semibold hover:underline">{a.patient?.name}</Link>
         <div className="text-[0.72rem] text-muted-foreground">{a.patient?.mrn} · {a.patient?.age ?? "—"} y · {sexLabel(a.patient?.sex ?? "unknown")}{a.patient?.phone ? ` · ${a.patient.phone}` : ""} · {a.reason ?? "—"}{a.clinician || a.department ? ` · ${a.clinician?.full_name ?? a.department?.name}` : ""}</div>
       </div>
       <span className={cn("rounded-full px-2 py-0.5 text-[0.68rem] font-medium", a.status === "arrived" ? "bg-primary-soft text-primary-soft-foreground" : a.status === "seen" ? "bg-success-soft text-success-foreground" : "bg-muted text-muted-foreground")}>
-        {{ expected: "Expected", arrived: "Waiting", seen: "Seen", cancelled: "Cancelled" }[a.status]}
+        {a.queue_status ? STATUS_LABEL[a.queue_status] : { expected: "Expected", arrived: "Waiting", seen: "Seen", cancelled: "Cancelled" }[a.status]}
       </span>
       <div className="flex gap-1">
-        {a.status === "expected" && <Button size="xs" variant="secondary" onClick={() => setStatus("arrived")}><UserCheck /> Arrived</Button>}
+        {a.status === "expected" && <Button size="xs" variant="secondary" onClick={arrive}><UserCheck /> Arrived</Button>}
+        {a.token_no != null && <Button size="icon-xs" variant="ghost" aria-label="Print token slip" title="Print token slip" onClick={() => printTokenSlip(a.id)}><Printer /></Button>}
+        <Button size="icon-xs" variant="ghost" aria-label="Print patient card" title="Print patient card" onClick={() => window.open(`/api/patients/${a.patient_id}/card`, "_blank", "noopener")}><IdCard /></Button>
         {a.status === "seen" && <Check className="size-4 text-success" />}
         <Button size="xs" variant="ghost" onClick={onUpload}><FileUp /> Report</Button>
         {a.status === "expected" && <Button size="icon-xs" variant="ghost" aria-label="Cancel" onClick={() => setStatus("cancelled")}><X /></Button>}

@@ -15,7 +15,7 @@ export interface Preferences {
 }
 
 export interface User {
-  id: string; email: string; full_name: string; title: string | null; specialty: string | null; role: Role;
+  id: string; email: string; full_name: string; title: string | null; specialty: string | null; room?: string | null; role: Role;
   is_active: boolean; preferences: Preferences; last_login_at: string | null; created_at: string;
   must_change_password: boolean; mfa_enabled: boolean; mfa_required: boolean; locked_until: string | null;
   phone: string | null; qualifications: string | null; registration_no: string | null; registration_council: string | null; has_signature: boolean;
@@ -193,7 +193,14 @@ export interface Appointment {
   clinician?: { id: string; full_name: string } | null; department?: { id: string; name: string; kind: string } | null;
   patient: { id: string; name: string; mrn: string; age: number | null; sex: string; phone: string | null } | null;
   clinical?: { conditions: string[]; abnormal: number; results_back: number; pending_orders: number; last_visit: string | null; last_reason: string | null; has_brief: boolean };
+  /** Queue token (M3.1): issued on arrival, numbered per doctor or department per day. */
+  token_no?: number | null; queue_status?: QueueStatus | null; queue_note?: string | null;
+  arrived_at?: string | null; called_at?: string | null;
 }
+export type QueueStatus = "waiting" | "called" | "in_consultation" | "done" | "no_show" | "skipped";
+export interface QueueInfo { key: string; name: string; room: string | null }
+export interface QueueView { queue: QueueInfo; items: Appointment[]; counts: Record<QueueStatus, number> }
+export interface QueueSummary extends QueueInfo { clinician_id: string | null; department_id: string | null; waiting: number; calling: number[]; done: number }
 export interface TodayList { date: string; appointments: Appointment[]; counts: Record<"expected" | "arrived" | "seen", number> }
 
 /** An AI tool run as returned by the consultation endpoints. */

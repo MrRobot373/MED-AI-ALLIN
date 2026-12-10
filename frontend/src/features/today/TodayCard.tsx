@@ -4,6 +4,7 @@ import { useToday } from "@/api/hooks";
 import type { Appointment } from "@/api/types";
 import { Avatar, Badge, Button, Card, CardHeader, EmptyState, Skeleton } from "@/components/ui";
 import { cn, sexLabel } from "@/lib/utils";
+import { TokenBadge } from "@/features/queue/QueuePanel";
 
 const STATUS_STYLE: Record<Appointment["status"], string> = {
   expected: "bg-muted text-muted-foreground",
@@ -45,6 +46,7 @@ function TodayRow({ a }: { a: Appointment }) {
       <Avatar name={a.patient?.name ?? "?"} size="sm" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
+          <TokenBadge a={a} />
           <Link to={`/patients/${a.patient_id}`} className="truncate text-[0.85rem] font-semibold hover:underline">{a.patient?.name}</Link>
           <span className="text-[0.7rem] text-muted-foreground">{a.patient?.age ?? "—"} y · {sexLabel(a.patient?.sex ?? "unknown")}</span>
           <span className={cn("rounded-full px-2 py-0.5 text-[0.65rem] font-medium", STATUS_STYLE[a.status])}>{STATUS_LABEL[a.status]}</span>

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Date, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, Date, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, TimestampMixin, UTCDateTime, utcnow
@@ -29,6 +29,35 @@ class Appointment(HospitalScoped, TimestampMixin, Base):
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     branch_id: Mapped[str | None] = mapped_column(ForeignKey("branches.id", ondelete="SET NULL"), index=True)
     department_id: Mapped[str | None] = mapped_column(ForeignKey("departments.id", ondelete="SET NULL"), index=True)
+    # Queue (M3.1): a token is issued when the patient arrives, numbered per doctor (or department) per day.
+    token_no: Mapped[int | None] = mapped_column(Integer)
+    # waiting | called | in_consultation | done | no_show | skipped (None until the patient arrives)
+    queue_status: Mapped[str | None] = mapped_column(String(20), index=True)
+    queue_position: Mapped[float | None] = mapped_column(Float)  # order in the queue; moving someone changes it
+    queue_note: Mapped[str | None] = mapped_column(String(300))  # why the order was changed
+    arrived_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    called_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+
+class DisplayScreen(HospitalScoped, TimestampMixin, Base):
+    """A waiting-room screen (M3.2), opened by a secret link without signing in. Shows token numbers, never
+    clinical details; patient names only if the hospital chooses (short form)."""
+
+    __tablename__ = "display_screens"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    name: Mapped[str] = mapped_column(String(120))
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    prefix: Mapped[str] = mapped_column(String(12))
+    doctor_ids: Mapped[list] = mapped_column(JSON, default=list)  # queues shown; both empty → every queue
+    department_ids: Mapped[list] = mapped_column(JSON, default=list)
+    branch_id: Mapped[str | None] = mapped_column(ForeignKey("branches.id", ondelete="SET NULL"))
+    show_names: Mapped[bool] = mapped_column(Boolean, default=False)
+    message: Mapped[str | None] = mapped_column(String(300))  # a line along the bottom of the screen
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    last_seen_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
 
 class Prescription(HospitalScoped, TimestampMixin, Base):

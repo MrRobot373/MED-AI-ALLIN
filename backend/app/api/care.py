@@ -58,6 +58,7 @@ class AppointmentIn(BaseModel):
     day: date | None = None
     time: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     reason: str | None = Field(None, max_length=300)
+    arrive: bool = False  # a walk-in: here now (gets a token at once when tokens are on)
 
 
 class AppointmentUpdate(BaseModel):
@@ -92,6 +93,11 @@ def appointment_out(db, a: Appointment) -> dict:
         "department_id": a.department_id,
         "clinician": _person(db, a.clinician_id),
         "department": _department(db, a.department_id),
+        "token_no": a.token_no,
+        "queue_status": a.queue_status,
+        "queue_note": a.queue_note,
+        "arrived_at": a.arrived_at.isoformat() if a.arrived_at else None,
+        "called_at": a.called_at.isoformat() if a.called_at else None,
         "patient": {
             "id": p.id,
             "name": p.full_name,
@@ -189,12 +195,20 @@ def add_appointment(body: AppointmentIn, db: DB, user: StaffUser):
         department_id=department_id,
     )
     db.add(a)
+    db.flush()
+    if body.arrive and day == date.today():
+        from app.services import entitlements, queue
+
+        if entitlements.is_on(db, user, "tokens"):
+            queue.issue_token(db, a)
+        else:
+            a.status, a.arrived_at = "arrived", utcnow()
     db.commit()
     audit.record(
         db,
         user,
         "appointment.create",
-        f"Added {p.full_name} to the list for {day.isoformat()}",
+        f"Added {p.full_name} to the list for {day.isoformat()}" + (f" (token {a.token_no})" if a.token_no else ""),
         entity_type="appointment",
         entity_id=a.id,
         patient_id=p.id,
@@ -383,6 +397,8 @@ def complete_consultation(encounter_id: str, body: ConsultComplete, db: DB, user
             added.append(d["name"])
     for a in db.scalars(select(Appointment).where(Appointment.encounter_id == enc.id)):
         a.status = "seen"
+        if a.queue_status in ("waiting", "called", "in_consultation", "skipped"):
+            a.queue_status, a.finished_at = "done", utcnow()
     follow = body.follow_up_date or (rx.follow_up_date if rx else None)
     if (
         follow

@@ -28,8 +28,9 @@ export const qk = {
   consultation: (id: string) => ["consultation", id] as const,
 };
 
-/** The provider's console (/platform) has its own sign-in; there is no hospital account to ask for. */
-const inConsole = () => window.location.pathname.startsWith("/platform");
+/** The provider's console (/platform) has its own sign-in, and a waiting-room screen (/display) has none:
+ * there is no hospital account to ask for. */
+const inConsole = () => /^\/(platform|display)(\/|$)/.test(window.location.pathname);
 export const useMe = () =>
   useQuery({ queryKey: qk.me, queryFn: () => api<User>("/api/auth/me"), retry: false, staleTime: 60_000, enabled: !inConsole() });
 /** The hospital a sign-in link names (?h=CODE), else the one this browser last signed in to. */

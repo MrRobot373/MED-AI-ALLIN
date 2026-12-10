@@ -17,6 +17,8 @@ import { InsightCard, ReportViewer } from "@/components/clinical/ReportViewer";
 import { ComponentRow, STATUS_TONE } from "@/components/layout/StatusIndicator";
 import { api, ApiError } from "@/lib/api";
 import { TodayCard } from "@/features/today/TodayCard";
+import { MyQueueCard } from "@/features/queue/QueuePanel";
+import { hasModule } from "@/lib/modules";
 import { can } from "@/lib/roles";
 import { cn, fmtDate, fmtNum, fmtRelative, greeting, sexLabel } from "@/lib/utils";
 
@@ -185,6 +187,7 @@ export default function HomePage() {
 
         <div className="min-w-0 space-y-[var(--gap)]">
           <WorkloadHeader open={open} urgent={urgent} docs={docs.length} name={name} />
+          {hasModule(me, "tokens") && me?.permissions?.includes("clinical.treating") && <MyQueueCard />}
           <TodayCard />
 
           <div className="grid gap-[var(--gap)] sm:grid-cols-[1.25fr_1fr]">

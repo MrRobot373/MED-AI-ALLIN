@@ -13,17 +13,17 @@ import { SettingsCard } from "../parts";
 export function ProfileSection() {
   const { data: me } = useMe();
   const qc = useQueryClient();
-  const [f, setF] = useState({ full_name: "", title: "", specialty: "", phone: "", qualifications: "", registration_no: "", registration_council: "" });
+  const [f, setF] = useState({ full_name: "", title: "", specialty: "", room: "", phone: "", qualifications: "", registration_no: "", registration_council: "" });
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
   const [busy, setBusy] = useState<string | null>(null);
   const { data: sessions } = useQuery({ queryKey: ["sessions"], queryFn: () => api<any[]>("/api/auth/sessions") });
-  useEffect(() => { if (me) setF({ full_name: me.full_name, title: me.title ?? "", specialty: me.specialty ?? "", phone: me.phone ?? "", qualifications: me.qualifications ?? "", registration_no: me.registration_no ?? "", registration_council: me.registration_council ?? "" }); }, [me]);
+  useEffect(() => { if (me) setF({ full_name: me.full_name, title: me.title ?? "", specialty: me.specialty ?? "", room: me.room ?? "", phone: me.phone ?? "", qualifications: me.qualifications ?? "", registration_no: me.registration_no ?? "", registration_council: me.registration_council ?? "" }); }, [me]);
   const { data: sig } = useQuery({ queryKey: ["signature"], queryFn: () => api<{ data_url: string | null }>("/api/auth/me/signature"), enabled: !!me && me.role !== "viewer" });
   if (!me) return null;
 
   const saveProfile = async () => {
     setBusy("p");
-    try { qc.setQueryData(qk.me, await api<User>("/api/auth/me", { method: "PATCH", body: { full_name: f.full_name, title: f.title || null, specialty: f.specialty || null, phone: f.phone || null, qualifications: f.qualifications || null, registration_no: f.registration_no || null, registration_council: f.registration_council || null } })); toast.success("Profile updated"); }
+    try { qc.setQueryData(qk.me, await api<User>("/api/auth/me", { method: "PATCH", body: { full_name: f.full_name, title: f.title || null, specialty: f.specialty || null, room: f.room || null, phone: f.phone || null, qualifications: f.qualifications || null, registration_no: f.registration_no || null, registration_council: f.registration_council || null } })); toast.success("Profile updated"); }
     catch (e) { toast.error(e instanceof ApiError ? e.message : "Failed"); } finally { setBusy(null); }
   };
   const saveSignature = async (dataUrl: string | null) => {
@@ -51,7 +51,8 @@ export function ProfileSection() {
         <div className="grid gap-4 md:grid-cols-3">
           <Field label="Title"><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="e.g. Dr." /></Field>
           <Field label="Full name" className="md:col-span-2"><Input value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></Field>
-          <Field label="Specialty" className="md:col-span-3"><Input value={f.specialty} onChange={(e) => setF({ ...f, specialty: e.target.value })} placeholder="e.g. Internal Medicine" /></Field>
+          <Field label="Specialty" className="md:col-span-2"><Input value={f.specialty} onChange={(e) => setF({ ...f, specialty: e.target.value })} placeholder="e.g. Internal Medicine" /></Field>
+          <Field label="Room" hint="Shown on the waiting-room screen when you call a token."><Input value={f.room} maxLength={40} onChange={(e) => setF({ ...f, room: e.target.value })} placeholder="e.g. 4" /></Field>
         </div>
       </SettingsCard>
       {me.role !== "viewer" && me.role !== "front_desk" && (

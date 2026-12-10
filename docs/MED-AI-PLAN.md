@@ -206,9 +206,9 @@ only its own patients.
 
 | ☐ | Task | Detail |
 |---|---|---|
-| ☐ | M3.1 Tokens | Token number per doctor (or department) per day, issued at arrival; statuses waiting → called → in consultation → done / no-show / skipped; "call next"; re-order with reason. Builds on med-ai appointments and MedicalAi queue states and opening hours. |
-| ☐ | M3.2 Waiting-room display | A full-screen page per department/doctor showing now-calling and next tokens (no patient names by default). |
-| ☐ | M3.3 Doctor's queue | Doctor's dashboard shows their token list; opening a patient starts the consultation. |
+| ☑ | M3.1 Tokens | Token number per doctor (or department) per day, issued at arrival; statuses waiting → called → in consultation → done / no-show / skipped; "call next"; re-order with reason. Builds on med-ai appointments and MedicalAi queue states and opening hours. **Done 2026-12-10:** `tokens` module; desk "Arrived" / "Here now — give a token" issues the number; queue board at the desk; every action audited (`queue.*`); moving a token needs a reason. Also: printed token slip (80 mm) and patient ID card (with MRN QR code). |
+| ☑ | M3.2 Waiting-room display | A full-screen page per department/doctor showing now-calling and next tokens (no patient names by default). **Done 2026-12-10:** Settings → Waiting-room screens creates a secret screen link (shown once, can be revoked); hospital logo, accent and a message line; optional chime and spoken call; names ("First L.") only when switched on. |
+| ☑ | M3.3 Doctor's queue | Doctor's dashboard shows their token list; opening a patient starts the consultation. **Done 2026-12-10:** "My queue" on the doctor's home with Call next; starting the consultation marks the token "with doctor", finishing it marks it done; doctor's room number in the profile. |
 | ☐ | M3.4 Consent | Record patient consent for record use and AI (who, when, how: signature/OTP/paper scan); AI features refuse patients without consent where the hospital requires it. |
 | ☐ | M3.5 Old reports at the desk | Existing upload flow, tuned for the desk: multi-file drop, phone-camera capture, progress, wrong-patient quarantine. |
 | ☐ | M3.6 Medicine AI suggestions | "Suggest for this visit": uses last prescriptions, diagnosis, labs and the formulary; every suggested line passes the deterministic safety engine before display; shown as a suggestion with reasons; doctor clicks to add; accept/reject logged. Switches: package → hospital → doctor (default **off**). |

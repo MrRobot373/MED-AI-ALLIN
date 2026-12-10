@@ -1,5 +1,5 @@
 from app.models.ai import AIRun, Conversation, Message
-from app.models.care import Appointment, Order, Prescription, PrescriptionItem
+from app.models.care import Appointment, DisplayScreen, Order, Prescription, PrescriptionItem
 from app.models.document import Chunk, Document
 from app.models.hospital import Hospital, HospitalSetting
 from app.models.library import (
@@ -30,6 +30,7 @@ __all__ = [
     "AIRun",
     "ApiToken",
     "Appointment",
+    "DisplayScreen",
     "Order",
     "Prescription",
     "PrescriptionItem",

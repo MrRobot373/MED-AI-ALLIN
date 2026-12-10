@@ -1,5 +1,15 @@
 # Changelog
 
+## M3.1–M3.3 — Tokens, waiting-room screens, doctor's queue (2026-12-10)
+
+- **Tokens:** when a patient arrives, the desk gives a token number for the doctor (numbers start at 1 each day).
+  The desk sees every doctor's queue; tokens can be called, skipped, marked no-show, put back or moved (with a reason).
+- **Printing:** a token slip for the patient, and a patient ID card with a QR code of the patient number.
+- **Waiting-room screens:** Settings → Waiting-room screens gives a link to open on a TV. It shows who is being
+  called and who is next, with your logo and a message. Patient names are hidden unless you switch them on.
+- **Doctor's queue:** doctors see their own tokens on the home page and press "Call next". Each doctor's room
+  number can be set in their profile and appears on the screen.
+
 ## M2.10 — Site customization per hospital (2026-12-09)
 
 - **Demo of a larger hospital:** `python -m app.seed big-hospital` sets up OPD, Cardiology and Radiology with

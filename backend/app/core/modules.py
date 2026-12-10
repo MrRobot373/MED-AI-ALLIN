@@ -17,7 +17,7 @@ class Module:
 CATALOG: tuple[Module, ...] = (
     Module("core", "Patients and records", "Patient register, charts, visits, documents and history. Always on."),
     Module("front_desk", "Front desk", "Registration, report upload at the desk and the day list."),
-    Module("tokens", "Queue tokens", "Token numbers, waiting room display and calling the next patient.", planned=True),
+    Module("tokens", "Queue tokens", "Token numbers, waiting room display and calling the next patient."),
     Module("consult", "Consultation and prescriptions", "Visit notes, prescriptions, follow-ups and printing."),
     Module(
         "medicine_ai", "Medicine suggestions", "AI medicine review: what was given last time, what to consider now."

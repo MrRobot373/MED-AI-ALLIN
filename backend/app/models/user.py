@@ -22,6 +22,7 @@ class User(HospitalScoped, TimestampMixin, Base):
     full_name: Mapped[str] = mapped_column(String(200))
     title: Mapped[str | None] = mapped_column(String(80))
     specialty: Mapped[str | None] = mapped_column(String(120))
+    room: Mapped[str | None] = mapped_column(String(40))  # where a doctor sees patients; shown when a token is called
     role: Mapped[str] = mapped_column(
         String(20), default="clinician"
     )  # built-in role, or the base role of a custom one

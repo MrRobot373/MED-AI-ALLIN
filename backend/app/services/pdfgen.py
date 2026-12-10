@@ -561,6 +561,115 @@ def _ref_line(doc: dict) -> str:
     return "<br/>".join(bits)
 
 
+def token_slip_pdf(t: dict) -> bytes:
+    """A queue token for a receipt printer (80 mm wide) or any printer: big number, queue, room."""
+    from reportlab.pdfgen import canvas as rl_canvas
+
+    _fonts()
+    w, h = 80 * mm, 110 * mm
+    buf = io.BytesIO()
+    c = rl_canvas.Canvas(buf, pagesize=(w, h))
+    c.setTitle(f"Token {t['token']}")
+    y = h - 10 * mm
+    c.setFont("LS-B", 11)
+    c.drawCentredString(w / 2, y, (t["organization"] or "")[:40])
+    y -= 8 * mm
+    c.setFont("LS", 9)
+    c.setFillColor(MUTED)
+    c.drawCentredString(w / 2, y, "TOKEN")
+    c.setFillColor(colors.black)
+    y -= 22 * mm
+    c.setFont("LS-B", 64)
+    c.drawCentredString(w / 2, y, str(t["token"]))
+    y -= 10 * mm
+    c.setFont("LS-B", 12)
+    c.drawCentredString(w / 2, y, (t["queue"] or "")[:36])
+    if t.get("room"):
+        y -= 6 * mm
+        c.setFont("LS", 10)
+        c.drawCentredString(w / 2, y, f"Room {t['room']}"[:40])
+    y -= 8 * mm
+    c.setFont("LS", 9)
+    if t.get("ahead"):
+        c.drawCentredString(w / 2, y, f"{t['ahead']} before you")
+        y -= 5 * mm
+    c.setFillColor(MUTED)
+    c.drawCentredString(w / 2, y, (t.get("patient") or "")[:48])
+    y -= 5 * mm
+    c.drawCentredString(w / 2, y, t.get("issued") or "")
+    if t.get("powered_by"):
+        c.setFont("LS", 7)
+        c.drawCentredString(w / 2, 5 * mm, f"Powered by {t['powered_by']}")
+    c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
+def patient_card_pdf(p: dict) -> bytes:
+    """A wallet-size patient card (ID-1, 85.6 × 54 mm): hospital, name, MRN, a QR code of the MRN."""
+    from reportlab.graphics import renderPDF
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas as rl_canvas
+
+    _fonts()
+    w, h = 85.6 * mm, 54 * mm
+    accent = _safe_colour(p.get("accent"))
+    buf = io.BytesIO()
+    c = rl_canvas.Canvas(buf, pagesize=(w, h))
+    c.setTitle(f"Patient card {p['mrn']}")
+    c.setFillColor(accent)
+    c.rect(0, h - 12 * mm, w, 12 * mm, stroke=0, fill=1)
+    x = 4 * mm
+    logo = _flat_png(_data_url_bytes(p.get("logo_data_url")), 200)
+    if logo:
+        c.setFillColor(colors.white)
+        c.roundRect(x, h - 10.5 * mm, 9 * mm, 9 * mm, 1.5 * mm, stroke=0, fill=1)
+        c.drawImage(ImageReader(io.BytesIO(logo)), x + 0.5 * mm, h - 10 * mm, 8 * mm, 8 * mm, preserveAspectRatio=True)
+        x += 11 * mm
+    c.setFillColor(colors.white)
+    c.setFont("LS-B", 10)
+    c.drawString(x, h - 6 * mm, (p["organization"] or "")[:38])
+    if p.get("phone"):
+        c.setFont("LS", 7)
+        c.drawString(x, h - 9.8 * mm, p["phone"][:44])
+    c.setFillColor(colors.black)
+    c.setFont("LS-B", 12)
+    c.drawString(4 * mm, h - 20 * mm, p["name"][:30])
+    c.setFont("LS", 8)
+    c.setFillColor(MUTED)
+    c.drawString(4 * mm, h - 25 * mm, "PATIENT NO.")
+    c.setFillColor(colors.black)
+    c.setFont("LS-B", 13)
+    c.drawString(4 * mm, h - 30.5 * mm, p["mrn"])
+    c.setFont("LS", 8)
+    facts = [
+        x
+        for x in (
+            p.get("born") and f"Born {p['born']}",
+            p.get("sex"),
+            p.get("blood_group") and f"Blood {p['blood_group']}",
+        )
+        if x
+    ]
+    c.drawString(4 * mm, h - 36 * mm, "  ·  ".join(facts)[:60])
+    if p.get("patient_phone"):
+        c.drawString(4 * mm, h - 40 * mm, p["patient_phone"][:40])
+    c.setFont("LS", 6.5)
+    c.setFillColor(MUTED)
+    c.drawString(4 * mm, 4 * mm, "Please bring this card to every visit.")
+    renderPDF.draw(_qr(p["mrn"], 20 * mm), c, w - 24 * mm, 6 * mm)
+    c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
+def _safe_colour(value: str | None):
+    try:
+        return colors.HexColor(value) if value else colors.HexColor("#16233B")
+    except (ValueError, TypeError):
+        return colors.HexColor("#16233B")
+
+
 def render_first_page_png(pdf: bytes, width: int = 900) -> bytes:
     from app.ingestion import pdf as pdf_io
 
