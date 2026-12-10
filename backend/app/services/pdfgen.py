@@ -707,7 +707,10 @@ def order_slip_pdf(slip: dict, sheet: Sheet) -> bytes:
     )
     flow += [box, Spacer(1, 3 * mm)]
     d = slip.get("department") or {}
-    where = d.get("name") or "Ask at the reception"
+    # No department here: the test is done outside, and the report comes back to the doctor.
+    where = (
+        d.get("name") or "Any diagnostic centre or lab of your choice. Bring the report (and films) back to the doctor."
+    )
     extra = "  ·  ".join(
         x for x in (d.get("rooms"), d.get("hours"), f"Tel {d['phone']}" if d.get("phone") else "") if x
     )

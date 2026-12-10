@@ -394,3 +394,28 @@ def test_clinic_without_a_radiology_department(client, ai):
     r = client.post(f"/api/imaging/studies/{s['id']}/sign", json={"password": PW})
     assert r.status_code == 200 and r.json()["order"]["status"] == "verified"
     assert [i["ref_id"] for i in client.get("/api/inbox").json() if i["type"] == "result"] == [order["id"]]
+
+
+def test_outside_report_answers_the_order_in_a_clinic_without_radiology(client):
+    """No radiology here: the slip sends the patient to any centre; the report they bring back, uploaded at the desk,
+    answers the order by itself and reaches the doctor's inbox."""
+    from tests.pdfutil import lines_pdf
+
+    make_user("doc@test.local", "clinician")
+    make_user("desk@test.local", "front_desk")
+    login(client)
+    pid = create_patient(client, mrn="OUT-1", first="Meena", last="Rao")["id"]
+    login(client, "doc@test.local", PW)
+    order = client.post(f"/api/patients/{pid}/orders", json={"test_name": "X-ray chest PA", "reason": "Cough"}).json()
+    slip = pypdfium2.PdfDocument(client.get(f"/api/orders/{order['id']}/slip").content)
+    text = slip[0].get_textpage().get_text_range()
+    slip.close()
+    assert "Any diagnostic centre" in text
+
+    login(client, "desk@test.local", PW)
+    report = lines_pdf(["CITY DIAGNOSTICS", "X-RAY CHEST PA VIEW", "Patient: Meena Rao", "Impression: normal study."])
+    r = client.post(f"/api/patients/{pid}/documents", files={"file": ("xray.pdf", report, "application/pdf")})
+    assert r.status_code == 201, r.text
+    login(client, "doc@test.local", PW)
+    results = [i for i in client.get("/api/inbox").json() if i["type"] == "result"]
+    assert [i["ref_id"] for i in results] == [order["id"]]
