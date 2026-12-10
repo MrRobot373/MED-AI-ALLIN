@@ -396,3 +396,85 @@ async def remove(db: Session, user: User, doc: Document) -> None:
 def full_text(db: Session, doc: Document) -> str:
     chunks = db.scalars(select(Chunk).where(Chunk.document_id == doc.id).order_by(Chunk.ordinal))
     return "\n\n".join(c.text for c in chunks)
+
+
+MAX_PHOTO_PAGES = 20
+PAGE_LONG_EDGE = 2200  # pixels: plenty for reading print, and keeps a 20-page report small
+
+
+def photos_to_pdf(photos: list[tuple[str, bytes]]) -> bytes:
+    """Photos of the pages of one paper report (M3.5) → one PDF, a page per photo, in the order given.
+    Each photo is turned upright (camera orientation), shrunk to a sensible size and saved as JPEG inside the PDF."""
+    import io
+
+    from PIL import Image, ImageOps
+
+    from app.ingestion import pdf as pdf_io
+
+    settings = get_settings()
+    if not photos:
+        raise AppError("Add at least one photo.", status_code=422)
+    if len(photos) > MAX_PHOTO_PAGES:
+        raise AppError(f"A report can have at most {MAX_PHOTO_PAGES} pages.", status_code=422)
+    pages = []
+    for name, data in photos:
+        if len(data) > settings.upload_max_mb * 1024 * 1024:
+            raise AppError(f"{name} exceeds the {settings.upload_max_mb} MB limit.", status_code=413)
+        pdf_io.guard_image(data, settings.upload_max_image_pixels)
+        try:
+            im = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
+            im = im.convert("RGB")
+        except Exception as exc:
+            raise AppError(f"{name} could not be read as a photo.", status_code=415) from exc
+        im.thumbnail((PAGE_LONG_EDGE, PAGE_LONG_EDGE))
+        pages.append(im)
+    buf = io.BytesIO()
+    pages[0].save(buf, "PDF", save_all=True, append_images=pages[1:], resolution=200.0, quality=82)
+    return buf.getvalue()
+
+
+async def move(db: Session, user: User, doc: Document, target: Patient, reason: str) -> Document:
+    """A report filed under the wrong patient (M3.5): move it to the right one. Everything read from it is
+    taken off the first chart and the report is read again for the second, with a fresh identity check."""
+    from app.models import Order
+
+    if doc.scope != "patient" or doc.patient_id is None:
+        raise AppError("Only a patient's document can be moved.")
+    if target.id == doc.patient_id:
+        raise AppError("The document is already with this patient.")
+    source_id = doc.patient_id
+    await indexing.remove_document(db, doc)
+    for c in db.scalars(select(Chunk).where(Chunk.document_id == doc.id)):
+        db.delete(c)
+    db.execute(delete(Observation).where(Observation.document_id == doc.id))
+    for o in db.scalars(select(Order).where(Order.result_document_id == doc.id)):
+        o.result_document_id = None
+        if o.status == "result_received":
+            o.status, o.result_at = "ordered", None
+    extraction = {k: v for k, v in (doc.extraction or {}).items() if k in ("kind_auto", "not_read")}
+    extraction["moved_from"] = source_id
+    doc.patient_id = target.id
+    doc.encounter_id = None
+    doc.extraction = extraction
+    doc.identity_status, doc.identity_detail = "unverified", None
+    doc.review_status = "pending"
+    doc.is_active = True
+    doc.status, doc.error = "processing", None
+    db.commit()
+    for pid, words in (
+        (source_id, f"Moved '{doc.title}' to {target.full_name} ({target.mrn})"),
+        (target.id, f"Received '{doc.title}' from another chart"),
+    ):
+        audit.record(
+            db,
+            user,
+            "document.move",
+            words,
+            entity_type="document",
+            entity_id=doc.id,
+            patient_id=pid,
+            details={"from": source_id, "to": target.id, "reason": reason},
+            commit=False,
+        )
+    db.commit()
+    return doc

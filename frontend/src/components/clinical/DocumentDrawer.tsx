@@ -1,6 +1,6 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Download, ExternalLink, FileText, RotateCw, ShieldCheck, Trash2 } from "lucide-react";
+import { ArrowRightLeft, Check, Download, ExternalLink, FileText, RotateCw, ShieldCheck, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useChunks, useDocument, useObservations } from "@/api/hooks";
@@ -9,6 +9,7 @@ import { api, ApiError } from "@/lib/api";
 import { fmtBytes, fmtDate, fmtDateTime, fmtNum, titleCase } from "@/lib/utils";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { DocStatusBadge, FlagBadge, IdentityBadge, ReviewBadge } from "./badges";
+import { MoveDocumentDialog } from "./MoveDocumentDialog";
 
 export function DocumentDrawer({ docId, onClose, canWrite, kinds }: { docId: string | null; onClose: () => void; canWrite: boolean; kinds?: string[] }) {
   const { data: doc } = useDocument(docId);
@@ -16,6 +17,7 @@ export function DocumentDrawer({ docId, onClose, canWrite, kinds }: { docId: str
   const { data: obs } = useObservations(doc?.patient_id ?? "");
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
+  const [moving, setMoving] = useState(false);
   const docObs = (obs ?? []).filter((o) => o.document_id === docId);
 
   const refresh = () => {
@@ -52,7 +54,11 @@ export function DocumentDrawer({ docId, onClose, canWrite, kinds }: { docId: str
               <div className="rounded-lg border border-danger/30 bg-danger-soft p-3.5 text-sm text-danger-foreground">
                 <div className="font-semibold">This document may belong to another patient</div>
                 <p className="mt-1 opacity-90">{doc.identity_detail} It is quarantined: its contents are excluded from AI answers and no values were added to the chart.</p>
-                {canWrite && <Button size="sm" variant="secondary" className="mt-3" loading={busy === "id"} onClick={() => patch({ identity_status: "confirmed" }, "Identity confirmed — re-processing", "id")}><ShieldCheck /> I've verified it belongs to this patient</Button>}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {canWrite && <Button size="sm" variant="secondary" loading={busy === "id"} onClick={() => patch({ identity_status: "confirmed" }, "Identity confirmed — re-processing", "id")}><ShieldCheck /> I've verified it belongs to this patient</Button>}
+                  {doc.patient_id && <Button size="sm" variant="secondary" onClick={() => setMoving(true)}><ArrowRightLeft /> Move to the right patient</Button>}
+                </div>
+                {doc.patient_id && <MoveDocumentDialog open={moving} onOpenChange={setMoving} doc={doc} fromPatientId={doc.patient_id} onMoved={onClose} />}
               </div>
             )}
             {doc.status === "failed" && <div className="rounded-lg border border-danger/30 bg-danger-soft p-3.5 text-sm text-danger-foreground"><div className="font-semibold">Processing failed</div><p className="mt-1">{doc.error}</p></div>}

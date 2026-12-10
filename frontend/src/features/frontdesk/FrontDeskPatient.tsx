@@ -1,9 +1,10 @@
-import { ChevronLeft, FileText, Pencil } from "lucide-react";
+import { ArrowRightLeft, ChevronLeft, FileText, Pencil, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { usePatientDocuments, useSite } from "@/api/hooks";
 import { CustomFieldValues } from "@/components/clinical/CustomFields";
-import type { Patient } from "@/api/types";
+import type { DocumentItem, Patient } from "@/api/types";
+import { MoveDocumentDialog } from "@/components/clinical/MoveDocumentDialog";
 import { DocStatusBadge } from "@/components/clinical/badges";
 import { Avatar, Button, Card, CardHeader, EmptyState, KeyValue, Skeleton } from "@/components/ui";
 import { ConsentCard, ConsentDialog, useConsentParam } from "@/features/consent/ConsentDialog";
@@ -17,6 +18,7 @@ export function FrontDeskPatient({ patient }: { patient: Patient }) {
   const { data: docs, isLoading } = usePatientDocuments(patient.id);
   const [edit, setEdit] = useState(false);
   const [consentOpen, setConsentOpen] = useConsentParam();
+  const [moving, setMoving] = useState<DocumentItem | null>(null);
   return (
     <div className="space-y-[var(--gap)]">
       <div className="flex flex-wrap items-center gap-3">
@@ -50,8 +52,17 @@ export function FrontDeskPatient({ patient }: { patient: Patient }) {
             <CardHeader title="Filed documents" description="Titles and processing status" />
             <div className="card-pad">
               {isLoading ? <Skeleton className="h-24" /> : !docs?.length ? <EmptyState compact icon={<FileText />} title="Nothing filed yet" /> : (
-                <ul className="divide-y divide-border/60">{docs.map((d) => (
-                  <li key={d.id} className="flex items-center gap-3 py-2 text-[0.82rem]"><FileText className="size-4 text-muted-foreground" /><span className="min-w-0 flex-1 truncate font-medium">{d.title}</span><span className="text-xs text-muted-foreground">{fmtDate(d.document_date ?? d.created_at)}</span><DocStatusBadge status={d.status} /></li>
+                <ul className="divide-y divide-border/60" data-testid="filed-docs">{docs.map((d) => (
+                  <li key={d.id} className="py-2 text-[0.82rem]">
+                    <div className="flex items-center gap-3"><FileText className="size-4 text-muted-foreground" /><span className="min-w-0 flex-1 truncate font-medium">{d.title}</span><span className="text-xs text-muted-foreground">{fmtDate(d.document_date ?? d.created_at)}</span><DocStatusBadge status={d.status} /></div>
+                    {d.identity_status === "mismatch" && (
+                      <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger-foreground" data-testid="wrong-patient">
+                        <ShieldAlert className="size-4 shrink-0" />
+                        <span className="min-w-0 flex-1"><b>This may be another patient's report.</b> {d.identity_detail} It is set aside until it is checked.</span>
+                        <Button size="xs" variant="secondary" onClick={() => setMoving(d)}><ArrowRightLeft /> Move to the right patient</Button>
+                      </div>
+                    )}
+                  </li>
                 ))}</ul>
               )}
             </div>
@@ -59,6 +70,7 @@ export function FrontDeskPatient({ patient }: { patient: Patient }) {
         </div>
       </div>
       <PatientFormDialog open={edit} onOpenChange={setEdit} patient={patient} />
+      {moving && <MoveDocumentDialog open onOpenChange={(o) => !o && setMoving(null)} doc={moving} fromPatientId={patient.id} />}
       <ConsentDialog open={consentOpen} onOpenChange={setConsentOpen} patientId={patient.id} patientName={patient.full_name} />
     </div>
   );

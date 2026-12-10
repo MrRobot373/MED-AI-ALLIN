@@ -94,3 +94,25 @@ export async function streamSSE(path: string, body: unknown, onEvent: (event: st
     }
   }
 }
+
+/** POST a form with upload progress (0–1), which fetch cannot report. Errors match `api`. */
+export function uploadWithProgress<T = unknown>(path: string, form: FormData, onProgress: (fraction: number) => void, signal?: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", path);
+    xhr.withCredentials = true;
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    xhr.onload = () => {
+      let data: any = null;
+      try { data = JSON.parse(xhr.responseText); } catch { /* not json */ }
+      if (xhr.status >= 200 && xhr.status < 300) { onProgress(1); resolve(data as T); return; }
+      if (xhr.status === 401) window.dispatchEvent(new CustomEvent("gms:unauthorized"));
+      const message = typeof data?.detail === "string" ? data.detail : Array.isArray(data?.detail) ? data.detail.map((d: any) => d.msg).join("; ") : `Upload failed (${xhr.status})`;
+      reject(new ApiError(xhr.status, message, data?.code));
+    };
+    xhr.onerror = () => reject(new ApiError(0, "Can't reach the server. Check the connection and try again."));
+    xhr.onabort = () => reject(new ApiError(0, "Upload cancelled"));
+    signal?.addEventListener("abort", () => xhr.abort());
+    xhr.send(form);
+  });
+}

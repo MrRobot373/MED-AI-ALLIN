@@ -1,5 +1,13 @@
 # Changelog
 
+## M3.5 — Old reports at the desk (2026-12-10)
+
+- **Upload a report:** drop several files at once and watch each one upload; retry one that failed. On a phone or
+  tablet, **Take a photo** uses the camera.
+- **Photos of one report:** photograph each page in order; they are filed together as one report.
+- **Wrong patient:** when the name or number on a report belongs to someone else, the desk sees it set aside and
+  can **move it to the right patient** (doctors can too, from the report). Both charts record the move.
+
 ## M3.4 — Patient consent (2026-12-10)
 
 - **Consent** (patient menu, desk patient page, and straight after registration): the patient agrees — or not — to

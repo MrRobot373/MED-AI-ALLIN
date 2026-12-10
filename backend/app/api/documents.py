@@ -4,6 +4,7 @@ from datetime import date
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import Response
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from app.api.deps import DB, ClinicalUser, CurrentUser, NotesUser, StaffUser
@@ -80,6 +81,65 @@ async def upload_patient_document(
         db.commit()
     background.add_task(documents.process, doc.id, doc.hospital_id)
     return doc_out(doc, user)
+
+
+@router.post("/patients/{patient_id}/documents/pages", status_code=201)
+async def upload_report_photos(
+    patient_id: str,
+    db: DB,
+    user: StaffUser,
+    background: BackgroundTasks,
+    files: list[UploadFile] = File(...),
+    title: str | None = Form(None),
+    kind: str | None = Form(None),
+    order_id: str | None = Form(None),
+):
+    """Photos of the pages of one paper report, in order, filed as a single PDF (M3.5)."""
+    patient = db.get(Patient, patient_id)
+    if patient is None:
+        raise HTTPException(404, "Patient not found")
+    photos = [(f.filename or f"page {i + 1}", await f.read()) for i, f in enumerate(files)]
+    data = documents.photos_to_pdf(photos)
+    doc = documents.create(
+        db,
+        user,
+        data=data,
+        filename=f"{(title or 'report').strip()[:60] or 'report'}.pdf",
+        declared_mime="application/pdf",
+        scope="patient",
+        patient=patient,
+        title=title or f"Report ({len(photos)} page{'s' if len(photos) != 1 else ''})",
+        kind=kind or None,
+    )
+    if order_id:
+        order = db.get(Order, order_id)
+        if order is None or order.patient_id != patient.id:
+            raise HTTPException(400, "That order does not belong to this patient")
+        orders.attach(db, order, doc)
+        db.commit()
+    background.add_task(documents.process, doc.id, doc.hospital_id)
+    return doc_out(doc, user)
+
+
+class MoveIn(BaseModel):
+    patient_id: str
+    reason: str = Field(min_length=3, max_length=300)
+
+
+@router.post("/documents/{doc_id}/move")
+async def move_document(doc_id: str, body: MoveIn, db: DB, user: StaffUser, background: BackgroundTasks):
+    """File a report under the right patient (e.g. after the name check put it in quarantine)."""
+    from app.services import scope
+
+    d = _get(db, doc_id)
+    # The right patient may not be on this person's list; they found them by exact number or phone.
+    with scope.off(db):
+        target = db.get(Patient, body.patient_id)
+    if target is None:
+        raise HTTPException(404, "Patient not found")
+    await documents.move(db, user, d, target, body.reason.strip())
+    background.add_task(documents.process, d.id, d.hospital_id)
+    return doc_out(d, user)
 
 
 @router.get("/documents/{doc_id}")
