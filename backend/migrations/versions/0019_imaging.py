@@ -41,6 +41,7 @@ def upgrade() -> None:
     op.create_table('imaging_studies',
     sa.Column('id', sa.String(length=32), nullable=False),
     sa.Column('patient_id', sa.String(length=32), nullable=False),
+    sa.Column('number', sa.String(length=40), nullable=True),
     sa.Column('order_id', sa.String(length=32), nullable=True),
     sa.Column('encounter_id', sa.String(length=32), nullable=True),
     sa.Column('department_id', sa.String(length=32), nullable=True),
@@ -80,6 +81,7 @@ def upgrade() -> None:
         batch_op.create_index(batch_op.f('ix_imaging_studies_department_id'), ['department_id'], unique=False)
         batch_op.create_index(batch_op.f('ix_imaging_studies_has_red_flag'), ['has_red_flag'], unique=False)
         batch_op.create_index(batch_op.f('ix_imaging_studies_hospital_id'), ['hospital_id'], unique=False)
+        batch_op.create_index(batch_op.f('ix_imaging_studies_number'), ['number'], unique=False)
         batch_op.create_index(batch_op.f('ix_imaging_studies_order_id'), ['order_id'], unique=False)
         batch_op.create_index(batch_op.f('ix_imaging_studies_patient_id'), ['patient_id'], unique=False)
         batch_op.create_index(batch_op.f('ix_imaging_studies_status'), ['status'], unique=False)
@@ -203,6 +205,7 @@ def downgrade() -> None:
         batch_op.drop_index(batch_op.f('ix_imaging_studies_status'))
         batch_op.drop_index(batch_op.f('ix_imaging_studies_patient_id'))
         batch_op.drop_index(batch_op.f('ix_imaging_studies_order_id'))
+        batch_op.drop_index(batch_op.f('ix_imaging_studies_number'))
         batch_op.drop_index(batch_op.f('ix_imaging_studies_hospital_id'))
         batch_op.drop_index(batch_op.f('ix_imaging_studies_has_red_flag'))
         batch_op.drop_index(batch_op.f('ix_imaging_studies_department_id'))

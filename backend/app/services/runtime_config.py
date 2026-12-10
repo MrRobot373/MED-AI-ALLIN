@@ -232,6 +232,16 @@ class OrdersConfig(BaseModel):
     verify_results: bool = True
 
 
+class ImagingConfig(BaseModel):
+    """Imaging (M5): scans and slides read with an AI draft and signed by a radiologist or pathologist."""
+
+    auto_analyze: bool = True  # draft the report as soon as a study is uploaded
+    max_files: int = Field(40, ge=1, le=300)  # files in one study
+    max_key_frames: int = Field(4, ge=1, le=12)  # frames of a series sent to the vision model
+    ai_image_dimension: int = Field(1024, ge=256, le=2048)  # long edge of each picture sent to the model
+    enhance_for_ai: bool = False  # send the contrast-enhanced view instead of the plain one
+
+
 class ConsentConfig(BaseModel):
     """Patient consent (M3.4). The wording is printed on the consent form and saved with every answer."""
 
@@ -307,6 +317,7 @@ class RuntimeConfig(BaseModel):
     numbering: NumberingConfig = Field(default_factory=NumberingConfig)
     consent: ConsentConfig = Field(default_factory=ConsentConfig)
     orders: OrdersConfig = Field(default_factory=OrdersConfig)
+    imaging: ImagingConfig = Field(default_factory=ImagingConfig)
     # Fingerprint of the embedding setup the vector index was built with. When the
     # current embedding config no longer matches, the UI asks for a re-index.
     index_signature: str | None = None
@@ -331,6 +342,7 @@ SECTIONS = (
     "numbering",
     "consent",
     "orders",
+    "imaging",
 )
 # (section, field) pairs holding secrets.
 SECRET_FIELDS: tuple[tuple[str, str], ...] = (

@@ -758,6 +758,144 @@ def order_slip_pdf(slip: dict, sheet: Sheet) -> bytes:
     return _build(flow, sheet, title=f"Order {slip['number']}", running_label="Investigation order")
 
 
+def imaging_report_pdf(rep: dict, sheet: Sheet) -> bytes:
+    """A signed imaging report (M5.6) on the letterhead, signed by the radiologist or pathologist.
+
+    `rep`: heading, number, patient {name, mrn, age, sex}, rows [(label, value)], question, technique, quality,
+    findings [{area, text}], measurements [{name, value, unit, normal, abnormal}], comparison, impression [str],
+    recommendation, red_flags [str], amendment {reason, when} | None, signed {name, registration, when},
+    ai_assisted, verify_code."""
+    cfg = sheet.cfg
+    st = _styles(cfg)
+    accent = st["_accent"]
+    page = PAPER[cfg.paper]
+    width = page[0] - 2 * (10 if cfg.paper == "A5" else 14) * mm
+    flow: list = _letterhead(sheet, st, width)
+    head = Table(
+        [
+            [
+                Paragraph(f"<b>{escape(rep['heading'].upper())}</b>", st["h"]),
+                Paragraph(f"Report {escape(rep['number'])}", st["right"]),
+            ]
+        ],
+        colWidths=[width * 0.6, width * 0.4],
+    )
+    head.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ]
+        )
+    )
+    flow.append(head)
+    pt = rep["patient"]
+    who = (
+        f"<b>{escape(pt['name'])}</b>  ·  {escape(str(pt['age']) + ' y' if pt.get('age') is not None else '—')}"
+        f"  ·  {escape(pt.get('sex') or '')}  ·  {escape(pt['mrn'])}"
+    )
+    rows = [[Paragraph(who, st["body"]), ""]]
+    for k, v in rep.get("rows") or []:
+        rows.append([Paragraph(escape(k), st["th"]), _p(v, st["body"])])
+    box = Table(rows, colWidths=[34 * mm, width - 34 * mm])
+    box.setStyle(
+        TableStyle(
+            [
+                ("SPAN", (0, 0), (1, 0)),
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F3F6FB")),
+                ("BOX", (0, 0), (-1, -1), 0.5, HAIRLINE),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+            ]
+        )
+    )
+    flow += [Spacer(1, 2 * mm), box]
+    if rep.get("question"):
+        flow += [Paragraph("Clinical question", st["h"]), _p(rep["question"], st["body"])]
+    if rep.get("technique"):
+        flow += [Paragraph("Technique", st["h"]), _p(rep["technique"], st["body"])]
+    if rep.get("quality") and rep["quality"] != "diagnostic":
+        flow.append(_p(f"Image quality: {rep['quality'].replace('_', ' ')}", st["muted"]))
+    if rep.get("findings"):
+        flow.append(Paragraph("Findings", st["h"]))
+        for f in rep["findings"]:
+            area = f.get("area") or ""
+            label = f"<b>{escape(area)}:</b> " if area and area != "General" else ""
+            flow += [Paragraph(label + escape(f["text"]).replace("\n", "<br/>"), st["body"]), Spacer(1, 1 * mm)]
+    if rep.get("measurements"):
+        mrows = [[Paragraph(h, st["th"]) for h in ("Measurement", "Value", "Normal")]]
+        for m in rep["measurements"]:
+            value = f"{m['value']} {m.get('unit') or ''}".strip()
+            mrows.append(
+                [
+                    _p(m["name"], st["body"]),
+                    Paragraph(f"<b>{escape(value)}</b>" if m.get("abnormal") else escape(value), st["body"]),
+                    _p(m.get("normal") or "", st["small"]),
+                ]
+            )
+        t = Table(mrows, colWidths=[width * 0.5, width * 0.22, width * 0.28], repeatRows=1)
+        t.setStyle(
+            TableStyle(
+                [
+                    ("LINEBELOW", (0, 0), (-1, 0), 0.8, accent),
+                    ("LINEBELOW", (0, 1), (-1, -1), 0.4, HAIRLINE),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 2),
+                    ("TOPPADDING", (0, 0), (-1, -1), 2.5),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
+                ]
+            )
+        )
+        flow += [Spacer(1, 2 * mm), t]
+    if rep.get("comparison"):
+        flow += [Paragraph("Comparison", st["h"]), _p(rep["comparison"], st["body"])]
+    flow.append(Paragraph("Impression", st["h"]))
+    imp = rep.get("impression") or ["—"]
+    flow += [Paragraph(f"<b>{i + 1}. {escape(x)}</b>", st["body"]) for i, x in enumerate(imp)]
+    if rep.get("red_flags"):
+        flags = "<br/>".join(escape(x) for x in rep["red_flags"])
+        warn = Table(
+            [[Paragraph(f'<font color="#B42318"><b>Urgent findings</b></font><br/>{flags}', st["body"])]],
+            colWidths=[width],
+        )
+        warn.setStyle(
+            TableStyle(
+                [
+                    ("BOX", (0, 0), (-1, -1), 0.8, colors.HexColor("#B42318")),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                    ("TOPPADDING", (0, 0), (-1, -1), 4),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ]
+            )
+        )
+        flow += [Spacer(1, 3 * mm), warn]
+    if rep.get("recommendation"):
+        flow += [Paragraph("Recommendation", st["h"]), _p(rep["recommendation"], st["body"])]
+    if rep.get("amendment"):
+        a = rep["amendment"]
+        flow += [Spacer(1, 3 * mm), _p(f"Amended {a['when']}: {a['reason']}", st["muted"])]
+    sg = rep["signed"]
+    flow += [
+        Spacer(1, 3 * mm),
+        _p(
+            f"Signed electronically by {sg['name']}"
+            + (f" (Reg. {sg['registration']})" if sg.get("registration") else "")
+            + f" on {sg['when']}."
+            + (
+                " The first draft was prepared with AI assistance and checked by the signing doctor."
+                if rep.get("ai_assisted")
+                else ""
+            ),
+            st["small"],
+        ),
+        Spacer(1, 8 * mm),
+        KeepTogether([_signature_block(sheet, st, width, rep.get("verify_code"), rep["number"], "Report")]),
+    ]
+    return _build(flow, sheet, title=f"{rep['heading']} — {pt['name']}", running_label=rep["heading"])
+
+
 def token_slip_pdf(t: dict) -> bytes:
     """A queue token for a receipt printer (80 mm wide) or any printer: big number, queue, room."""
     from reportlab.pdfgen import canvas as rl_canvas

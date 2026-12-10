@@ -22,6 +22,7 @@ from app.api import (
     consent,
     departments,
     documents,
+    imaging,
     integrations,
     knowledge,
     letters,
@@ -322,6 +323,7 @@ def create_app(*, skip_migrations: bool = False) -> FastAPI:
         plan,
         queue,
         worklist,
+        imaging,
         platform_api,
     ):
         app.include_router(r.router)

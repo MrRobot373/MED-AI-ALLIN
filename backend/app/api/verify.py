@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from app.api.deps import DB, client_ip
 from app.core.config import get_settings
-from app.models import Letter, Prescription, User
+from app.models import ImagingReport, ImagingStudy, Letter, Prescription, User
 from app.services import printing, runtime_config
 from app.services.rate_limit import login_limiter
 from app.tenancy import bind, unscoped
@@ -61,4 +61,28 @@ def verify_letter(letter_id: str, s: str, request: Request, db: DB):
         "organisation": runtime_config.load(db).branding.organization,
         "doctor": doctor.full_name if doctor else None,
         "registration_no": doctor.registration_no if doctor else None,
+    }
+
+
+@router.get("/imaging/{report_id}")
+def verify_imaging_report(report_id: str, s: str, request: Request, db: DB):
+    if not login_limiter.hit(f"verify|{client_ip(request)}", 60, 600):
+        raise HTTPException(429, "Too many checks. Please wait a few minutes.")
+    with unscoped(db):
+        row = db.get(ImagingReport, report_id)
+    if row is not None:
+        bind(db, row.hospital_id)
+    if row is None or not hmac.compare_digest(s, printing.verify_sig(report_id, "imaging")) or row.status == "draft":
+        raise HTTPException(404, "This report could not be verified.")
+    study = db.get(ImagingStudy, row.study_id)
+    signer = db.get(User, row.signed_by) if row.signed_by else None
+    return {
+        "valid": row.status == "signed",
+        "status": "amended later" if row.status == "superseded" else row.status,
+        "number": study.number if study else None,
+        "version": row.version,
+        "issued_on": row.signed_at.date().isoformat() if row.signed_at else None,
+        "organisation": runtime_config.load(db).branding.organization,
+        "doctor": signer.full_name if signer else None,
+        "registration_no": signer.registration_no if signer else None,
     }

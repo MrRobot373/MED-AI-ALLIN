@@ -205,6 +205,26 @@ def seed_big_hospital(db) -> dict[str, str]:
         people[email.split("@")[0]] = u.id
         if dept and not db.get(UserDepartment, (u.id, depts[dept])):
             db.add(UserDepartment(user_id=u.id, department_id=depts[dept]))
+    # The radiologist reads and signs imaging reports (M5): a role made from the built-in template.
+    from app.core.permissions import TEMPLATES
+    from app.models import Role
+
+    tpl = next(t for t in TEMPLATES if t["key"] == "radiologist")
+    radiologist = db.scalars(select(Role).where(Role.name == tpl["name"])).first()
+    if radiologist is None:
+        radiologist = Role(
+            name=tpl["name"],
+            description=tpl["description"],
+            base_role=tpl["base_role"],
+            permissions=list(tpl["permissions"]),
+        )
+        db.add(radiologist)
+        db.flush()
+    farah = db.get(User, people["farah.khan"])
+    if farah.role_id is None:
+        farah.role_id = radiologist.id
+        farah.registration_no = farah.registration_no or "KMC-52790"
+        farah.qualifications = farah.qualifications or "MBBS, MD (Radiodiagnosis)"
     for email, *_, boss in BIG_STAFF:
         me = people[email.split("@")[0]]
         u = db.get(User, me)

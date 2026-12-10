@@ -247,24 +247,29 @@ the department; a separate letterhead per department is not needed so far.
 
 ---
 
-## M5 — Imaging module: backend (L)
+## M5 — Imaging module: backend (L) — ☑ done 2026-12-10
 
 **Source:** `reference/medicalai/backend/app/services/radiology/*`, `services/ai_guardrails.py`,
 `services/prompt_service.py`, `api/v1/endpoints/radiology.py`, `prompt_templates.py`, models `radiology*`.
 
 | ☐ | Task | Detail |
 |---|---|---|
-| ☐ | M5.1 Data model | `imaging_studies` (patient, order, modality, body part, status, uploaded_by), `imaging_images` (file, frame, DICOM metadata), `imaging_reports` (structured findings JSON, impression, red flags, measurements, version, verified_by/at), `imaging_alerts`. All with `hospital_id`. Reuse med-ai's document storage (encrypted) for files. |
-| ☐ | M5.2 Intake | Upload JPG/PNG/PDF/DICOM; magic-byte and size checks; DICOM metadata, windowing, keyframes; CLAHE enhancement; PDF/OCR text; modality detection; link to order. |
-| ☐ | M5.3 AI analysis | Split the 2.5k-line `ai_analyzer.py` into: prompt building (per modality, per hospital/department overrides), model call through med-ai's AI provider layer (vision model setting), response parsing/repair, guardrails (hallucination checks, modality guardrails, discrepancy against history), context builder using the med-ai patient record. |
-| ☐ | M5.4 Prompt templates | Port templates for Radiology, Histopathology, Ophthalmology, Dermatology, General; overrides per hospital and department; dry-run preview. |
-| ☐ | M5.5 Verify and sign | Radiologist edits the draft; sign requires `imaging.verify` + password/2FA re-confirmation (pattern from Cardiotic); versions kept; amend after sign with reason. |
-| ☐ | M5.6 Result and assistant | On sign: PDF report on letterhead, order → result ready, doctor's inbox, and the report written as a patient document so the assistant can retrieve and cite it (MedicalAi `rag_bridge` idea). |
-| ☐ | M5.7 Scan chat | Questions about an open study, grounded in the study and patient record, streamed. |
-| ☐ | M5.8 Tests | Port/write tests: intake, modality detection, report classification, guardrails, isolation (patient and hospital), permissions, sign rules; mock vision model. |
+| ☑ | M5.1 Data model | `imaging_studies` (accession number `IMG-2026-00042`, patient, order, department, discipline, modality, body part, clinical question, status uploaded → processing → draft_ready → signed / failed, how the modality was decided, DICOM header), `imaging_images` (file, kind image / DICOM / report, frames, key frames, stored previews), `imaging_reports` (versions: AI or person, draft / signed / superseded, findings, impression, red flags, measurements, checks, amend reason), `imaging_alerts`, `imaging_prompts`; migration 0019. Files encrypted like every upload, under the hospital's folder. |
+| ☑ | M5.2 Intake | Same checks as any upload (type, magic bytes, size, PDF/image/DICOM limits, virus scan). DICOM header and windowed frames, key frames spread through a series, previews stored once; contrast enhancement (CLAHE, numpy) as a second view; report PDFs read as text, scanned ones by the vision model. Modality, discipline and body part from the person's choice → DICOM header → the order → file names/text, with alerts when the header contradicts the order or choice, and when the DICOM patient name does not match. Linked to the patient's single open imaging order by itself (or the one chosen); the order moves to in progress. |
+| ☑ | M5.3 AI analysis | `app/services/imaging/`: `detect`, `pixels`, `intake`, `prompts`, `analysis`, `guardrails`, `reports`, `scan_chat`. Key frames + record + earlier signed reports + the order's question → vision model (text model when there are no images), one JSON repair retry, normalised. Guardrails: side and size disagreements between findings and impression, serious findings dropped from the impression or not flagged (negation-aware), other-modality words, measurements without a source when there are no images, reassurance removed. Respects AI consent; stored as an AI run. |
+| ☑ | M5.4 Prompt templates | Built-in reading instructions for X-ray, CT, MRI, ultrasound, mammography, fluoroscopy, nuclear, fundus, OCT, slit-lamp, dermoscopy, skin photo, histopathology slide, cytology; hospital rows extend or replace them, for the hospital or one department, one modality or the whole discipline; preview of the full text. The output shape cannot be replaced. |
+| ☑ | M5.5 Verify and sign | Reporting staff save edits as a new version (the AI draft is kept); signing needs `imaging.verify` in the study's department, the password and the authenticator code when 2-step is on, findings + impression, and every critical alert looked at. Amend after signing with a reason: new signed version, the earlier one superseded. |
+| ☑ | M5.6 Result and assistant | On signing: report PDF on the letterhead (signer, registration number, QR checked at `/api/verify/imaging/…`), written as a patient document and indexed, so the assistant cites it; the order becomes verified (into the doctor's inbox); an amendment replaces the document and sends the order back to the inbox. Without an order the report waits in the record for review. |
+| ☑ | M5.7 Scan chat | One conversation per doctor and study, streamed; the model sees the key frames [I], the current report [S] and the record [R]; other citations are removed. Kept out of the main assistant's list. |
+| ☑ | M5.8 Tests | `tests/test_imaging_module.py` (7): the done-when flow, DICOM detection and mismatch/identity alerts, guardrails blocking signing, amendment and public check, reading instructions, scan chat, AI consent, patient scope, delete. Hospital isolation comes from the shared hospital filter (all imaging tables are hospital-scoped). |
 
 **Done when:** with the mock model, an uploaded chest X-ray for an ordered patient yields a structured draft,
 is signed by a radiologist, appears in the doctor's inbox and is cited by the assistant; tests pass.
+
+**M5 done:** the done-when flow is a test (fake model): Dr. ordered "X-ray chest PA view" → the radiology desk
+uploads a PNG → it is linked to the order and drafted → the radiologist edits and signs with the password → the
+order is verified and in the doctor's inbox → the assistant cites the signed report. The demo's mock model answers
+imaging requests too. In the big-hospital demo Dr. Farah Khan has a Radiologist role. Screens follow in M6.
 
 ---
 

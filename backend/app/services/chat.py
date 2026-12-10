@@ -200,7 +200,7 @@ def message_out(m: Message) -> dict:
 
 
 def conversations_for(db: Session, user: User, patient_id: str | None = None) -> list[Conversation]:
-    q = select(Conversation).where(Conversation.user_id == user.id)
+    q = select(Conversation).where(Conversation.user_id == user.id, Conversation.study_id.is_(None))
     if patient_id:
         q = q.where(Conversation.patient_id == patient_id)
     return list(db.scalars(q.order_by(Conversation.pinned.desc(), Conversation.updated_at.desc())))

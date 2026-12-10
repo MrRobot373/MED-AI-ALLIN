@@ -5,7 +5,8 @@ from __future__ import annotations
 
 import re
 
-_LABEL = re.compile(r"\[((?:[PK]\d{1,3}|R)(?:\s*,\s*(?:[PK]\d{1,3}|R))*)\]")
+# P1 patient passage, K1 knowledge passage, R structured record; scan chat adds S (the study's report), I (its images).
+_LABEL = re.compile(r"\[((?:[PK]\d{1,3}|[RSI])(?:\s*,\s*(?:[PK]\d{1,3}|[RSI]))*)\]")
 
 
 def validate(answer: str, allowed: set[str]) -> tuple[str, list[str], list[str]]:

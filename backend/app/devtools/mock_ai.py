@@ -136,7 +136,7 @@ def _answer(messages: list[dict]) -> str:
     if '"scores"' in user:
         n = len(re.findall(r"^\[\d+\]", user, re.M))
         return json.dumps({"scores": [5] * n})
-    if "Respond with a single JSON object" in system or "Return JSON only" in user:
+    if "Respond with a single JSON object" in system + user or "Return JSON only" in user:
         return json.dumps(_structured(system + user))
     labels = _labels(user, question)
     has_record = "PATIENT RECORD [R]" in user
@@ -265,7 +265,58 @@ def _copilot(prompt: str) -> dict | None:
     return None
 
 
+def _imaging(prompt: str) -> dict:
+    """A plausible, cautious imaging draft shaped by the study type (interface testing only)."""
+    modality = _field(prompt, "MODALITY") or "Image"
+    part = _field(prompt, "BODY PART")
+    question = _field(prompt, "CLINICAL QUESTION")
+    chest = "chest" in f"{part} {_field(prompt, 'STUDY')}".lower()
+    if modality == "X-ray" and chest:
+        findings = [
+            {"area": "Lungs", "status": "normal", "text": "Both lung fields are clear. No focal opacity."},
+            {"area": "Pleura", "status": "normal", "text": "Costophrenic angles are sharp. No pleural effusion."},
+            {
+                "area": "Heart and mediastinum",
+                "status": "normal",
+                "text": "Cardiac silhouette is within normal limits.",
+            },
+            {"area": "Bones", "status": "normal", "text": "Visualised bony thorax appears intact."},
+        ]
+        impression = ["No active lung or pleural abnormality on this radiograph."]
+        technique = "Frontal (PA) chest radiograph."
+    else:
+        findings = [
+            {
+                "area": part or "General",
+                "status": "indeterminate",
+                "text": f"Synthetic {modality} description from the mock model.",
+            }
+        ]
+        impression = [f"Mock {modality} reading — configure a real vision model for clinical use."]
+        technique = f"{modality} as submitted."
+    out = {
+        "image_quality": "diagnostic",
+        "technique": technique + TAG,
+        "findings": findings,
+        "impression": impression,
+        "recommendation": "Correlate clinically.",
+        "red_flags": [],
+        "measurements": [],
+        "differentials": [],
+        "comparison": None,
+        "answers_question": (
+            f"{question}: no abnormality to explain it is seen on this study."
+            if question and question != "not stated"
+            else None
+        ),
+        "limitations": ["Mock model — not a real reading."],
+    }
+    return out
+
+
 def _structured(prompt: str) -> dict:
+    if '"image_quality"' in prompt and '"findings"' in prompt:
+        return _imaging(prompt)
     copilot = _copilot(prompt)
     if copilot is not None:
         return copilot

@@ -1,5 +1,28 @@
 # Changelog
 
+## M5 — Imaging, behind the scenes (2026-12-10)
+
+The screens arrive in M6; this is the engine they will use.
+
+- **Upload a study** (X-ray, CT, MRI, ultrasound, fundus photo, skin photo, slide …): photos, DICOM files and the
+  report that came with them. The kind of study and body part are recognised from the DICOM file, the order or the
+  file names, and the study is linked to the patient's open scan order. A warning appears when the file says CT but
+  the order was for an X-ray, or when the name inside the DICOM file is a different patient.
+- **AI draft report:** the important pictures, the patient's record, earlier signed reports and the doctor's question
+  go to the vision model, which drafts technique, findings, impression, recommendation and urgent findings.
+- **Safety checks** on every draft and every edit: left/right or sizes that disagree between findings and
+  impression, a serious finding (pneumothorax, bleed, fracture …) missing from the impression or not flagged, words
+  that belong to another kind of scan, numbers with no source, and reassurance such as "nothing to worry about".
+- **Sign with your password** (and your authenticator code if you use one). Critical alerts must be looked at
+  first. The signed report is printed on the letterhead with a QR check, goes into the patient's record where the
+  assistant can find and cite it, and reaches the ordering doctor's inbox. Changes after signing are amendments with
+  a reason; the earlier version is kept.
+- **Ask about the scan:** a chat beside the study that looks at the pictures and the report and cites them.
+- **Reading instructions:** the hospital (or one department) can add to or replace the built-in instructions per
+  kind of study, with a preview.
+- Hospital settings for imaging (their screen comes in M6): draft automatically on upload, frames sent to the AI,
+  picture size, enhanced view for the AI.
+
 ## M4 — Orders and department worklists (2026-12-10)
 
 - **Order from the hospital's list:** doctors search the tests the hospital offers (X-ray chest, USG abdomen,
