@@ -238,6 +238,16 @@ export interface RxReviewOutput {
   items: { index: number; drug: string; verdict: "appropriate" | "adjust" | "avoid"; dose_assessment: "adequate" | "low" | "high" | "unclear"; comment: string; suggestion: string | null }[];
   diagnosis_fit: string; missing: string[]; monitoring: string[]; counselling: string[];
 }
+export interface RxSuggestion {
+  key: string; drug: string; generic_label: string; dose: string; frequency: string; duration_days: number | null;
+  route: string | null; instructions: string | null; strength_mg: number | null; kind: "continue" | "new" | "change";
+  reason: string; based_on: string[]; status: Severity; findings: Finding[];
+}
+export interface RxSuggestOutput {
+  summary: string; suggestions: RxSuggestion[]; held_back: { drug: string; why: string; findings: Finding[] }[]; notes: string[];
+  considered: { previous_prescriptions: number; on_prescription: number };
+  decisions: Record<string, { decision: "accepted" | "rejected"; by: string; at: string; reason: string | null }>;
+}
 export interface ResultReviewOutput {
   answers_question: string; key_findings: string[]; abnormal: { finding: string; significance: string }[]; change_from_previous: string | null;
   next_steps: string[]; urgency: "routine" | "soon" | "urgent"; patient_explanation: string;
@@ -292,6 +302,7 @@ export interface Order {
 export interface Consultation {
   encounter: Encounter; prescription: Prescription | null; orders: Order[];
   diagnosis_check: CopilotRun<DiagnosisCheckOutput> | null; rx_review: CopilotRun<RxReviewOutput> | null;
+  rx_suggest: CopilotRun<RxSuggestOutput> | null;
 }
 
 export interface FormularyOption { label: string; drug: string; frequency: string; generic: string; generic_label: string; strength: number | null; form: string; brand: string | null; class: string; unit: string }

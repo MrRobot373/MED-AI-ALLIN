@@ -577,6 +577,204 @@ JSON shape:
     )
 
 
+SUGGEST_FREQUENCIES = ("OD", "BD", "TDS", "QID", "HS", "SOS", "STAT", "Weekly", "1-0-1", "1-1-1", "1-0-0", "0-0-1")
+MAX_SUGGESTIONS = 6
+
+
+def _last_prescriptions(db: Session, patient: Patient, limit: int = 3) -> list[Prescription]:
+    return list(
+        db.scalars(
+            select(Prescription)
+            .where(Prescription.patient_id == patient.id, Prescription.status == "final")
+            .order_by(Prescription.finalized_at.desc(), Prescription.created_at.desc())
+            .limit(limit)
+        )
+    )
+
+
+def _int_or_none(v) -> int | None:
+    try:
+        n = int(v)
+    except (TypeError, ValueError):
+        return None
+    return n if 0 < n <= 365 else None
+
+
+def screen_suggestions(db: Session, patient: Patient, current: list[dict], raw: list) -> tuple[list[dict], list[dict]]:
+    """Every line the model proposes goes through the formulary and the deterministic safety engine, together with
+    what is already on the prescription, before the doctor sees it. Returns (shown, held back)."""
+    fm = formulary(db)
+    current_generics = set()
+    for c in current:
+        current_generics |= set(fm.resolve(c.get("drug") or "", c.get("strength_mg")).generic_ids)
+    shown: list[dict] = []
+    held: list[dict] = []
+    seen: set[frozenset] = set()
+    for x in raw:
+        if not isinstance(x, dict) or not str(x.get("drug") or "").strip():
+            continue
+        name = str(x["drug"]).strip()[:120]
+        resolved = fm.resolve(name)
+        if not resolved.matched or not resolved.generics:
+            held.append({"drug": name, "why": "Not in the hospital's medicine list (formulary).", "findings": []})
+            continue
+        gids = set(resolved.generic_ids)
+        if gids & current_generics:
+            held.append({"drug": name, "why": "Already on this prescription.", "findings": []})
+            continue
+        if frozenset(gids) in seen:
+            continue
+        seen.add(frozenset(gids))
+        freq = str(x.get("frequency") or "").strip()
+        product = resolved.product
+        item = {
+            "drug": product.label if product else name,
+            "dose": str(x.get("dose") or "1 tab").strip()[:60],
+            "frequency": freq if freq in SUGGEST_FREQUENCIES else (fm.default_frequency(product) if product else "BD"),
+            "duration_days": _int_or_none(x.get("duration_days")),
+            "route": (str(x.get("route")).strip()[:30] or None) if x.get("route") else None,
+            "instructions": (str(x.get("instructions")).strip()[:200] or None) if x.get("instructions") else None,
+            "strength_mg": None,
+        }
+        checked = run_checks(db, patient, [*current, item])["items"][-1]
+        findings = [f for f in checked["findings"] if f["severity"] != "info"] + [
+            f for f in checked["findings"] if f["severity"] == "info"
+        ]
+        if checked["status"] == "critical":
+            held.append(
+                {
+                    "drug": item["drug"],
+                    "why": "Stopped by the safety check: "
+                    + "; ".join(f["title"] for f in findings if f["severity"] == "critical"),
+                    "findings": findings,
+                }
+            )
+            continue
+        kind = x.get("kind") if x.get("kind") in ("continue", "new", "change") else "new"
+        shown.append(
+            {
+                "key": f"s{len(shown) + 1}",
+                **item,
+                "generic_label": checked["description"],
+                "kind": kind,
+                "reason": str(x.get("reason") or "")[:400],
+                "based_on": [str(b)[:120] for b in (x.get("based_on") or []) if b][:4],
+                "status": checked["status"],
+                "findings": findings,
+            }
+        )
+        if len(shown) >= MAX_SUGGESTIONS:
+            break
+    return shown, held
+
+
+async def suggest_medicines(db: Session, user: User, enc: Encounter, rx: Prescription | None) -> AIRun:
+    """ "Suggest for this visit" (M3.6): what to consider prescribing today, from the last prescriptions, today's
+    diagnosis, results and the formulary. Only lines that pass the safety engine are shown; the doctor adds them."""
+    cfg = runtime_config.load(db)
+    patient = db.get(Patient, enc.patient_id)
+    current = [_item_dict(i) for i in rx.items] if rx else []
+    checks = run_checks(db, patient, current or [], rx.id if rx else None)
+    pf = checks["patient"]
+    egfr = pf["egfr"]
+    key = (
+        f"Age {pf['age']} | sex {pf['sex']} | weight {pf['weight']['value'] if pf['weight'] else 'unknown'} kg | "
+        f"eGFR {egfr['value'] if egfr else 'unknown'} | "
+        f"liver {'impaired' if pf['hepatic'] else 'no documented impairment'} | pregnant {pf['pregnant']} | "
+        f"allergies: {', '.join(a['substance'] for a in pf['allergies']) or 'none recorded'}"
+    )
+    history = []
+    for old in _last_prescriptions(db, patient):
+        when = (old.finalized_at or old.created_at).date().isoformat()
+        lines = "; ".join(item_line(i) for i in old.items) or "no medicines"
+        history.append(f"{when} — diagnosis: {old.diagnosis or 'not recorded'} — {lines}")
+    system = (
+        RULES
+        + f"""
+Suggest what the doctor might prescribe at THIS visit. Use the previous prescriptions (continue what is still
+needed, at the dose that was used), today's diagnosis and notes, the results and the patient's conditions. Prefer
+medicines commonly available in India and give the brand or generic name the doctor would write. Do not repeat
+medicines already on today's prescription. Suggest at most {MAX_SUGGESTIONS}; fewer is better than padding.
+frequency must be one of: {", ".join(SUGGEST_FREQUENCIES)}.
+JSON shape:
+{{"summary": str,
+ "suggestions": [{{"drug": str, "dose": str, "frequency": str, "duration_days": int|null, "route": str|null,
+                  "instructions": str|null, "kind": "continue"|"new"|"change", "reason": str,
+                  "based_on": [str]}}],
+ "notes": [str]}}
+"notes" is for anything to stop or reconsider, or facts that are missing."""
+    )
+    user_msg = (
+        f"KEY FACTS: {key}\n\nTODAY'S CONSULTATION\n{encounter_text(enc)}\n\n"
+        f"ON TODAY'S PRESCRIPTION ALREADY\n{chr(10).join(_item_line_dict(c) for c in current) or 'nothing yet'}\n\n"
+        f"PREVIOUS PRESCRIPTIONS (newest first)\n{chr(10).join(history) or 'none in this system'}\n\n"
+        f"PATIENT RECORD [R]\n{patient_record_text(db, patient, max_encounters=4)}"
+    )
+
+    async def work():
+        out, model = await _clinical_json(cfg, system, user_msg)
+        shown, held = screen_suggestions(db, patient, current, out.get("suggestions") or [])
+        return {
+            "summary": str(out.get("summary") or ""),
+            "suggestions": shown,
+            "held_back": held,
+            "notes": [str(n) for n in (out.get("notes") or []) if n][:6],
+            "considered": {"previous_prescriptions": len(history), "on_prescription": len(current)},
+            "decisions": {},
+        }, model
+
+    return await _run(
+        db,
+        user,
+        "rx_suggest",
+        f"Medicine suggestions for {patient.full_name}",
+        patient_id=patient.id,
+        encounter_id=enc.id,
+        params={"prescription_id": rx.id if rx else None, "on_prescription": [_item_line_dict(c) for c in current]},
+        work=work,
+    )
+
+
+def _item_line_dict(c: dict) -> str:
+    parts = [c.get("drug"), c.get("dose"), c.get("frequency")]
+    if c.get("duration_days"):
+        parts.append(f"× {c['duration_days']} days")
+    return " ".join(str(p) for p in parts if p)
+
+
+def decide_suggestion(db: Session, user: User, row: AIRun, key: str, decision: str, reason: str | None) -> AIRun:
+    """The doctor added a suggested medicine, or turned it down. Kept on the AI run and in the audit log."""
+    if row.tool != "rx_suggest" or row.status == "error":
+        raise NotFound("Suggestion not found")
+    out = dict(row.output or {})
+    item = next((s for s in out.get("suggestions") or [] if s.get("key") == key), None)
+    if item is None:
+        raise NotFound("Suggestion not found")
+    if decision not in ("accepted", "rejected"):
+        raise AppError("Decision must be accepted or rejected.", status_code=422)
+    decisions = dict(out.get("decisions") or {})
+    decisions[key] = {
+        "decision": decision,
+        "by": user.id,
+        "at": utcnow().isoformat(),
+        "reason": (reason or "")[:300] or None,
+    }
+    out["decisions"] = decisions
+    row.output = out
+    db.commit()
+    audit.record(
+        db,
+        user,
+        f"ai.rx_suggest.{decision}",
+        f"{'Added' if decision == 'accepted' else 'Turned down'} suggested {item['drug']}",
+        entity_type="ai_run",
+        entity_id=row.id,
+        patient_id=row.patient_id,
+        details={"key": key, "drug": item["drug"], "reason": reason},
+    )
+    return row
+
+
 def _item_dict(i) -> dict:
     return {
         "drug": i.drug,

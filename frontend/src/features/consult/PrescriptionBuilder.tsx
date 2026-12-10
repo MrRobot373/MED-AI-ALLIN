@@ -4,12 +4,13 @@ import { hasModule } from "@/lib/modules";
 import { CalendarPlus, Check, FileSignature, Plus, Printer, ShieldAlert, ShieldCheck, Sparkles, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { CheckItem, CheckResult, CopilotRun, Prescription, RxItem, RxReviewOutput, Severity } from "@/api/types";
+import type { CheckItem, CheckResult, CopilotRun, Prescription, RxItem, RxReviewOutput, RxSuggestOutput, Severity } from "@/api/types";
 import { Badge, Button, Card, CardHeader, Dialog, DialogContent, Field, Input, Select, Spinner, Textarea } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { cn, fmtDate } from "@/lib/utils";
 import { MedicineInput, MedicineThumb } from "./MedicineInput";
 import { FavouriteStar, RxShortcuts, type ShortItem } from "./RxShortcuts";
+import { SuggestionsPanel } from "./SuggestionsPanel";
 import { AIEmpty, Bullets, FindingList, MiniHeading, RunError, RunMeta, SEVERITY_META, SeverityBadge } from "./parts";
 
 const FREQUENCIES = ["OD", "BD", "TDS", "QID", "HS", "1-0-1", "1-1-1", "1-0-0", "0-0-1", "SOS", "STAT", "Weekly", "q8h", "q12h"];
@@ -22,8 +23,8 @@ const newRow = (): Row => ({ key: crypto.randomUUID(), drug: "", dose: "1 tab", 
 const toRows = (items: RxItem[]): Row[] => items.map((i) => ({ ...i, key: i.id ?? crypto.randomUUID(), instructions: i.instructions ?? "" }));
 const plusDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
-export function PrescriptionBuilder({ rx, review, canWrite, onFinalised }: {
-  rx: Prescription; review: CopilotRun<RxReviewOutput> | null; canWrite: boolean; onFinalised?: () => void;
+export function PrescriptionBuilder({ rx, review, suggest = null, canWrite, onFinalised }: {
+  rx: Prescription; review: CopilotRun<RxReviewOutput> | null; suggest?: CopilotRun<RxSuggestOutput> | null; canWrite: boolean; onFinalised?: () => void;
 }) {
   const qc = useQueryClient();
   const { data: me } = useMe();
@@ -211,6 +212,11 @@ export function PrescriptionBuilder({ rx, review, canWrite, onFinalised }: {
           })}
           {editable && <Button size="sm" variant="secondary" className="rounded-full" onClick={() => setRows((rs) => [...rs, newRow()])}><Plus /> Add medicine</Button>}
         </div>
+
+        {editable && rx.encounter_id && hasModule(me, "medicine_ai") && (
+          <SuggestionsPanel encounterId={rx.encounter_id} run={suggest} beforeRun={save}
+            onAdd={(s) => applyShortcut([{ drug: s.drug, dose: s.dose, frequency: s.frequency, duration_days: s.duration_days, instructions: s.instructions, route: s.route, strength_mg: s.strength_mg }])} />
+        )}
 
         <div className="grid gap-3 md:grid-cols-[1fr_auto]">
           <Field label="Advice">

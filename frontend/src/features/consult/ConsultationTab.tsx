@@ -140,7 +140,7 @@ function Consultation({ encounterId, writer }: { encounterId: string; writer: bo
         </div>
         <div className="min-w-0 space-y-[var(--gap)]">
           {data.prescription ? (
-            <PrescriptionBuilder key={data.prescription.id + data.prescription.status} rx={data.prescription} review={data.rx_review} canWrite={writer && can(me, "prescriptions.write")} />
+            <PrescriptionBuilder key={data.prescription.id + data.prescription.status} rx={data.prescription} review={data.rx_review} suggest={data.rx_suggest} canWrite={writer && can(me, "prescriptions.write")} />
           ) : (
             <Card>
               <EmptyState icon={<ClipboardPen />} title="No prescription yet" description="Medicines are checked live against age, weight, kidney and liver function, allergies, problems and current medicines."

@@ -1,5 +1,16 @@
 # Changelog
 
+## M3.6 — Medicine suggestions (2026-12-10) · M3 complete
+
+- **Suggest for this visit** (under the prescription, when medicine AI is on): what to consider prescribing today,
+  from the last prescriptions, today's diagnosis, results and the hospital's medicine list. Each suggestion says why.
+- Every suggested medicine is checked for this patient — together with what is already on the prescription —
+  before it is shown. Medicines that are not in the medicine list, are already prescribed or fail a safety check are
+  held back, with the reason.
+- **Add** puts the medicine on the prescription (it is checked again with the rest); **Not now** turns it down.
+  Both are recorded.
+- Switching medicine AI off — for the hospital or for one doctor — removes the panel.
+
 ## M3.5 — Old reports at the desk (2026-12-10)
 
 - **Upload a report:** drop several files at once and watch each one upload; retry one that failed. On a phone or

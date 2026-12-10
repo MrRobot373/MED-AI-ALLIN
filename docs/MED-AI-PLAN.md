@@ -147,12 +147,12 @@ M2.10 adds:
 |---|---|
 | ☑ | Hospital-wide **defaults and locks** for personal appearance: Settings → Branding sets default theme, accent, density, corners, text size, typeface, and which of theme / accent / density / corners / typeface everyone shares. **Text size, high contrast and reduced motion are never locked** (accessibility). The server ignores a locked preference. |
 | ☑ | Browser-tab / home-screen icon (blank → logo) and a sign-in picture (Settings → Branding). |
-| ☐ | Email/SMS/WhatsApp sender name and message templates — **moved to M3** (there is no messaging yet; it arrives with tokens and reminders). |
+| — | Email/SMS/WhatsApp sender name and message templates — **later**: there is still no messaging gateway (M3 did tokens without messages). Goes with OTP consent and reminders once a gateway is chosen. |
 | ☑ | Menu names and hidden menu items (Settings → Customization). Home, Administration, Audit log and Settings can be renamed, never hidden. Hiding removes the menu item only; roles and modules still decide access. |
 | ☑ | Own fields on registration (e.g. ABHA ID, insurance no.) and on the visit: text, number, date, choice, yes/no; required (registration: on the form; visit: to complete it); printed on the prescription if chosen; switched off fields keep their answers. Imports and partner APIs that send no answers are not checked. |
 | ☑ | Numbering: MRN prefix (blank → organisation initials), separator, digits, with a preview of the next number; a prefix before every letter number. Token and order numbers come with M3/M4. |
-| ☐ | Letterheads per department; print layouts for imaging and ECG reports, token slips, order slips, patient ID card — **moved to** M3 (token slip, ID card), M4 (order slips, department letterhead), M6 (imaging report), M8 (ECG report). Per-branch letterhead details already exist. |
-| ☐ | Waiting-room display branding — **moved to M3** (the display arrives with tokens). |
+| ☐ | Letterheads per department; print layouts for imaging and ECG reports, token slips, order slips, patient ID card — **moved to** M3 (token slip, ID card — ☑ done), M4 (order slips, department letterhead), M6 (imaging report), M8 (ECG report). Per-branch letterhead details already exist. |
+| ☑ | Waiting-room display branding — done in M3.2 (logo, accent colour, message line). |
 | ☐ | Hosted mode: hospital subdomain and optional custom domain — **moved to D** (deployment). |
 | ☑ | The package decides what a hospital may customize (`white_label`, `menus`, `custom_fields`; console → Packages). Without white-label the product name stays MED-AI and the sign-in page and printed footer say "Powered by MED-AI". Logo, colours, letterhead and numbering are always the hospital's own. A hospital without a package may customize everything. |
 
@@ -202,7 +202,7 @@ only its own patients.
 
 ---
 
-## M3 — OPD flow: tokens, consent, medicine AI (M)
+## M3 — OPD flow: tokens, consent, medicine AI (M) — ☑ done 2026-12-10
 
 | ☐ | Task | Detail |
 |---|---|---|
@@ -211,11 +211,18 @@ only its own patients.
 | ☑ | M3.3 Doctor's queue | Doctor's dashboard shows their token list; opening a patient starts the consultation. **Done 2026-12-10:** "My queue" on the doctor's home with Call next; starting the consultation marks the token "with doctor", finishing it marks it done; doctor's room number in the profile. |
 | ☑ | M3.4 Consent | Record patient consent for record use and AI (who, when, how: signature/OTP/paper scan); AI features refuse patients without consent where the hospital requires it. **Done 2026-12-10:** sign on screen, signed paper form (scan/photo kept with the patient's files, never read by AI) or spoken with a witness; a parent or guardian can answer; every answer kept with its wording (withdrawal is a new answer) and audited; printable blank form and signed copy. Settings → Consent: ask at registration, the ways allowed, the wording, and "AI needs the patient's agreement" — then every AI path (brief, checks, tools, patient chat, image questions, retrieval test, reading of scanned reports) refuses that patient. **OTP** waits for messaging. |
 | ☑ | M3.5 Old reports at the desk | Existing upload flow, tuned for the desk: multi-file drop, phone-camera capture, progress, wrong-patient quarantine. **Done 2026-12-10:** several files at once, each with its own progress and retry; "Take a photo"; "Photos of one report" files the pages (in order, turned upright, shrunk) as one PDF; a report whose name or number belongs to someone else is shown to the desk as set aside, and the desk or doctor can move it to the right patient (reason required, audited on both charts; everything read from it leaves the first chart and it is read again for the second). |
-| ☐ | M3.6 Medicine AI suggestions | "Suggest for this visit": uses last prescriptions, diagnosis, labs and the formulary; every suggested line passes the deterministic safety engine before display; shown as a suggestion with reasons; doctor clicks to add; accept/reject logged. Switches: package → hospital → doctor (default **off**). |
+| ☑ | M3.6 Medicine AI suggestions | "Suggest for this visit": uses last prescriptions, diagnosis, labs and the formulary; every suggested line passes the deterministic safety engine before display; shown as a suggestion with reasons; doctor clicks to add; accept/reject logged. Switches: package → hospital → doctor (default **off**). **Done 2026-12-10:** panel under the prescription; each line is resolved in the formulary and checked by the safety engine together with what is already prescribed — lines not in the formulary, already prescribed or stopped by a critical check are held back (listed, with why) and never offered; warnings are shown with the line. Add / Not now kept on the AI run and audited (`ai.rx_suggest.*`). Switches were already in place (M1.3: new hospitals start with medicine AI off; each doctor can switch it off). |
 | — | M3.7 Patient self-upload — **later** (owner: desk now, phone link later) | Time-limited link/QR sent to the patient to upload reports before the visit. |
 
 **Done when:** a full OPD day can be run in the demo: register → token → call → consult with AI brief and
 medicine suggestions (when on) → print → done; switching medicine AI off removes it everywhere.
+
+**M3 done 2026-12-10.** Checked in the browser on the larger-hospital demo (with a stand-in local model): the desk
+registers a patient and the consent form opens, the patient signs on screen, the desk gives a token, the doctor
+calls next and opens the patient, prepares the AI brief, writes the prescription with two suggested medicines (one
+added, one turned down), finalises and prints it and completes the visit; with medicine AI switched off the panel is
+gone and the API refuses. Carried to later: OTP consent and message templates / sender name (need a messaging
+gateway), patient self-upload link (M3.7).
 
 ---
 

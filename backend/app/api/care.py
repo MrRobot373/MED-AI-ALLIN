@@ -26,6 +26,7 @@ from app.core.config import get_settings
 from app.db import utcnow
 from app.formulary import dosing, images
 from app.models import (
+    AIRun,
     Appointment,
     Condition,
     Department,
@@ -345,6 +346,7 @@ def consultation(encounter_id: str, db: DB, _: ClinicalUser):
         "rx_review": consult.run_out(consult.latest_run(db, "rx_review", key=("prescription_id", rx.id)))
         if rx
         else None,
+        "rx_suggest": consult.run_out(consult.latest_run(db, "rx_suggest", encounter_id=enc.id)),
     }
 
 
@@ -363,6 +365,29 @@ def update_consultation(encounter_id: str, body: ConsultUpdate, db: DB, user: No
         setattr(enc, k, v)
     db.commit()
     return encounter_out(enc)
+
+
+class SuggestionDecision(BaseModel):
+    decision: Literal["accepted", "rejected"]
+    reason: str | None = Field(None, max_length=300)
+
+
+@router.post(
+    "/consultations/{encounter_id}/medicine-suggestions", dependencies=[needs("consult"), needs("medicine_ai")]
+)
+async def medicine_suggestions(encounter_id: str, db: DB, user: AIUser):
+    if not user.can("prescriptions.write"):
+        raise HTTPException(403, "You don't have permission to do this")
+    enc = _encounter(db, encounter_id)
+    return consult.run_out(await consult.suggest_medicines(db, user, enc, _draft_for(db, enc)))
+
+
+@router.post("/ai-runs/{run_id}/suggestions/{key}", dependencies=[needs("consult"), needs("medicine_ai")])
+def decide_suggestion(run_id: str, key: str, body: SuggestionDecision, db: DB, user: RxUser):
+    row = db.get(AIRun, run_id)
+    if row is None:
+        raise HTTPException(404, "Suggestion not found")
+    return consult.run_out(consult.decide_suggestion(db, user, row, key, body.decision, body.reason))
 
 
 @router.post("/consultations/{encounter_id}/diagnosis-check", dependencies=[needs("consult"), needs("ai_consult")])
