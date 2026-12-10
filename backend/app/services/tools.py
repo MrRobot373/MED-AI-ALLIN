@@ -18,7 +18,7 @@ from app.clinical.prompts import INSUFFICIENT, evidence_block
 from app.core.errors import AppError, NotFound, ServiceUnavailable
 from app.models import AIRun, Document, Encounter, Medication, Observation, Patient, User
 from app.rag.retrieve import retrieve
-from app.services import audit, documents, runtime_config
+from app.services import audit, consent, documents, runtime_config
 
 TOOLS = {
     "summary": {
@@ -109,6 +109,7 @@ async def run(db: Session, user: User, tool: str, params: dict) -> AIRun:
     from app.services import entitlements
 
     entitlements.require(db, user, TOOLS[tool]["module"])
+    consent.require_ai(db, params.get("patient_id"))
     cfg = runtime_config.load(db)
     started = time.perf_counter()
     run_row = AIRun(

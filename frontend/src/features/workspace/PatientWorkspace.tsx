@@ -1,10 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Activity, AlertTriangle, Archive, ArchiveRestore, CalendarClock, ChevronLeft, Download, IdCard, Eye, FileText, FlaskConical, LayoutDashboard,
-  Mail, MessagesSquare, MoreHorizontal, Pill, Pencil, Stethoscope, Trash2, Wand2, HeartPulse, ClipboardPen, Microscope, FileSignature,
+  Mail, MessagesSquare, MoreHorizontal, Pill, Pencil, Stethoscope, Trash2, Wand2, HeartPulse, ClipboardPen, Microscope, FileSignature, ShieldCheck,
 } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router";
+import { ConsentBadge, ConsentDialog, useConsentParam } from "@/features/consent/ConsentDialog";
 import { toast } from "sonner";
 import { useMe, useOverview, usePatient, useSite, useToday } from "@/api/hooks";
 import { answerText } from "@/components/clinical/CustomFields";
@@ -46,6 +47,7 @@ export default function PatientWorkspace() {
   const { data: today } = useToday();
   const [editOpen, setEditOpen] = useState(false);
   const [accessOpen, setAccessOpen] = useState(false);
+  const [consentOpen, setConsentOpen] = useConsentParam();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const canManage = canChart(me?.role);
@@ -84,6 +86,7 @@ export default function PatientWorkspace() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="truncate text-[1.35rem] font-semibold tracking-tight">{patient.full_name}</h1>
               {patient.status === "archived" && <Badge tone="warning"><Archive /> Archived</Badge>}
+              <ConsentBadge patientId={patient.id} onClick={() => setConsentOpen(true)} />
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8rem] text-muted-foreground">
               <span className="font-semibold text-foreground/80">{patient.mrn}</span>
@@ -109,6 +112,7 @@ export default function PatientWorkspace() {
             <DropdownMenuContent>
               {canManage && <DropdownMenuItem onSelect={() => setEditOpen(true)}><Pencil /> Edit demographics</DropdownMenuItem>}
               {hasModule(me, TOOL_MODULES) && <DropdownMenuItem onSelect={() => navigate("tools")}><Wand2 /> Clinical tools</DropdownMenuItem>}
+              {can(me, "patients.register") && <DropdownMenuItem onSelect={() => setConsentOpen(true)}><ShieldCheck /> Consent</DropdownMenuItem>}
               <DropdownMenuItem onSelect={exportSummary}><Download /> Export summary (.md)</DropdownMenuItem>
               {canManage && <DropdownMenuItem onSelect={() => window.open(`/api/patients/${patient.id}/card`, "_blank", "noopener")}><IdCard /> Print patient card</DropdownMenuItem>}
               {canManage && (patient.status === "active"
@@ -146,6 +150,7 @@ export default function PatientWorkspace() {
       <Outlet context={{ patient, canWrite, can: (p: string) => can(me, p) }} />
       {me?.role === "admin" && <ChartAccessDialog patientId={patient.id} open={accessOpen} onOpenChange={setAccessOpen} />}
       <PatientFormDialog open={editOpen} onOpenChange={setEditOpen} patient={patient} />
+      <ConsentDialog open={consentOpen} onOpenChange={setConsentOpen} patientId={patient.id} patientName={patient.full_name} />
     </div>
   );
 }

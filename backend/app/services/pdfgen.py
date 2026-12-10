@@ -561,6 +561,104 @@ def _ref_line(doc: dict) -> str:
     return "<br/>".join(bits)
 
 
+def consent_pdf(doc: dict, sheet: Sheet) -> bytes:
+    """The consent form (M3.4). Blank to print and sign, or a copy of what was recorded.
+
+    `doc`: patient {name, mrn, age, sex}, sections [{heading, wording, decision}] (decision None → tick boxes),
+    method, given_by, relation, witness, signature_png, recorded_by, date."""
+    cfg = sheet.cfg
+    st = _styles(cfg)
+    page = PAPER[cfg.paper]
+    width = page[0] - 2 * (10 if cfg.paper == "A5" else 14) * mm
+    flow: list = _letterhead(sheet, st, width)
+    flow += [Paragraph("<b>CONSENT</b>", st["h"]), Spacer(1, 2 * mm)]
+    pt = doc["patient"]
+    who = (
+        f"<b>{escape(pt['name'])}</b>  ·  {escape(str(pt['age']) + ' y' if pt.get('age') is not None else '—')}"
+        f"  ·  {escape(pt.get('sex') or '')}  ·  {escape(pt['mrn'])}"
+    )
+    box = Table([[Paragraph(who, st["body"])]], colWidths=[width])
+    box.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F3F6FB")),
+                ("BOX", (0, 0), (-1, -1), 0.5, HAIRLINE),
+                ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ]
+        )
+    )
+    flow += [box, Spacer(1, 3 * mm)]
+    answers = {"given": "I agree", "refused": "I do not agree", "withdrawn": "I withdraw my agreement"}
+    for sec in doc["sections"]:
+        flow.append(Paragraph(escape(sec["heading"]), st["h"]))
+        flow.append(_p(sec["wording"], st["body"]))
+        flow.append(Spacer(1, 2 * mm))
+        if sec.get("decision"):
+            flow.append(
+                Paragraph(f"<b>Answer:</b> {escape(answers.get(sec['decision'], sec['decision']))}", st["body"])
+            )
+        else:
+            tick = Table(
+                [["", _p("I agree", st["body"]), "", _p("I do not agree", st["body"])]],
+                colWidths=[4 * mm, 30 * mm, 4 * mm, 40 * mm],
+                rowHeights=[4 * mm],
+                hAlign="LEFT",
+            )
+            tick.setStyle(
+                TableStyle(
+                    [
+                        ("BOX", (0, 0), (0, 0), 0.8, MUTED),
+                        ("BOX", (2, 0), (2, 0), 0.8, MUTED),
+                        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                        ("LEFTPADDING", (1, 0), (1, 0), 6),
+                        ("LEFTPADDING", (3, 0), (3, 0), 6),
+                        ("TOPPADDING", (0, 0), (-1, -1), 0),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                    ]
+                )
+            )
+            flow.append(tick)
+        flow.append(Spacer(1, 2 * mm))
+    flow.append(Spacer(1, 6 * mm))
+
+    def line(label: str, value: str | None = None, img: bytes | None = None) -> list:
+        if img:
+            im = Image(io.BytesIO(img))
+            h = 14 * mm
+            im.drawHeight, im.drawWidth = h, min(h * im.imageWidth / im.imageHeight, 70 * mm)
+            im.hAlign = "LEFT"
+            cell = im
+        else:
+            cell = _p(value or "", st["body"]) if value else Spacer(1, 9 * mm)
+        return [_p(label, st["small"]), cell]
+
+    rows = [
+        line("Signature of patient or guardian", img=doc.get("signature_png")),
+        line("Name (if not the patient)", doc.get("given_by")),
+        line("Relation to the patient", doc.get("relation")),
+        line("Witness", doc.get("witness")),
+        line("Date", doc.get("date")),
+    ]
+    if doc.get("method"):
+        rows.append(line("Recorded", doc["method"]))
+    t = Table(rows, colWidths=[52 * mm, width - 52 * mm])
+    t.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
+                ("LINEBELOW", (1, 0), (1, -1), 0.5, HAIRLINE),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+            ]
+        )
+    )
+    flow.append(t)
+    return _build(flow, sheet, title=f"Consent — {pt['name']}", running_label="Consent")
+
+
 def token_slip_pdf(t: dict) -> bytes:
     """A queue token for a receipt printer (80 mm wide) or any printer: big number, queue, room."""
     from reportlab.pdfgen import canvas as rl_canvas

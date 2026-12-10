@@ -1,4 +1,4 @@
-import { Activity, Blocks, Binary, Building2, BadgeCheck, ClipboardCheck, DatabaseBackup, Plug, GitBranch, Printer, Cpu, Database, Lock, MonitorPlay, Palette, SlidersHorizontal, ShieldCheck, SwatchBook, UserRound, Users, Workflow, type LucideIcon } from "lucide-react";
+import { Activity, Blocks, FileSignature, Binary, Building2, BadgeCheck, ClipboardCheck, DatabaseBackup, Plug, GitBranch, Printer, Cpu, Database, Lock, MonitorPlay, Palette, SlidersHorizontal, ShieldCheck, SwatchBook, UserRound, Users, Workflow, type LucideIcon } from "lucide-react";
 import { Navigate, NavLink, useParams } from "react-router";
 import { useBranding, useMe } from "@/api/hooks";
 import { PageHeader } from "@/components/ui";
@@ -12,6 +12,7 @@ import { BranchesSection, PrintSection } from "./sections/PrintSections";
 import { ClinicalContentSection } from "./sections/ClinicalContentSection";
 import { CustomizationSection } from "./sections/CustomizationSection";
 import { DepartmentsSection } from "./sections/DepartmentsSection";
+import { ConsentSection } from "./sections/ConsentSection";
 import { DisplaysSection } from "./sections/DisplaysSection";
 import { RolesSection } from "./sections/RolesSection";
 import { IntegrationsSection } from "./sections/IntegrationsSection";
@@ -40,6 +41,7 @@ const GROUPS: { group: string; items: Item[] }[] = [
     { id: "print", label: "Letterhead & print", icon: Printer, admin: true, render: () => <PrintSection />, description: "How prescriptions and letters look on paper." },
     { id: "branches", label: "Branches", icon: GitBranch, admin: true, render: () => <BranchesSection />, description: "Sites, their contact details and who works where." },
     { id: "departments", label: "Departments", icon: Workflow, admin: true, render: () => <DepartmentsSection />, description: "OPD, radiology, lab and other desks: who works there, where orders go, and modules they use." },
+    { id: "consent", label: "Consent", icon: FileSignature, admin: true, render: () => <ConsentSection />, description: "What patients are asked to agree to, how it is recorded, and whether AI needs it." },
     { id: "displays", label: "Waiting-room screens", icon: MonitorPlay, admin: true, module: "tokens", render: () => <DisplaysSection />, description: "Screens in the waiting area that show the tokens being called." },
     { id: "users", label: "Users", icon: Users, admin: true, render: () => <UsersSection />, description: "Accounts, their role and where they work." },
     { id: "roles", label: "Roles", icon: ShieldCheck, admin: true, render: () => <RolesSection />, description: "What each role may do: built-in roles, templates and your own." },

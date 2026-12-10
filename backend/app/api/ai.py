@@ -22,7 +22,7 @@ from app.schemas.common import (
     ReviewIn,
     ToolRunIn,
 )
-from app.services import audit, chat, documents, entitlements, runtime_config, tools, vision
+from app.services import audit, chat, consent, documents, entitlements, runtime_config, tools, vision
 
 router = APIRouter(prefix="/api", tags=["ai"])
 logger = get_logger(__name__)
@@ -44,6 +44,7 @@ def list_conversations(db: DB, user: ClinicalUser, patient_id: str | None = None
 def create_conversation(body: ConversationIn, db: DB, user: AIUser):
     if body.patient_id and db.get(Patient, body.patient_id) is None:
         raise HTTPException(404, "Patient not found")
+    consent.require_ai(db, body.patient_id)
     c = Conversation(
         user_id=user.id,
         patient_id=body.patient_id,
@@ -83,7 +84,7 @@ def delete_conversation(conv_id: str, db: DB, user: ClinicalUser):
 
 @router.post("/conversations/{conv_id}/messages", dependencies=[needs("ai_assistant")])
 async def ask(conv_id: str, body: AskIn, request: Request, db: DB, user: AIUser):
-    _conv(db, user, conv_id)
+    consent.require_ai(db, _conv(db, user, conv_id).patient_id)
     user_id, hospital_id = user.id, user.hospital_id
 
     async def events():
@@ -192,6 +193,7 @@ async def analyze_image(
     patient = db.get(Patient, patient_id) if patient_id else None
     if patient_id and patient is None:
         raise HTTPException(404, "Patient not found")
+    consent.require_ai(db, patient_id)
     cfg = runtime_config.load(db)
     started = time.perf_counter()
     run_row = AIRun(

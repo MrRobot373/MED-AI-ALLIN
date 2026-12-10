@@ -70,7 +70,8 @@ export function PatientFormDialog({ open, onOpenChange, patient }: { open: boole
       qc.invalidateQueries({ queryKey: ["patient", saved.id] });
       toast.success(patient ? "Patient updated" : `${saved.full_name} registered`);
       onOpenChange(false);
-      if (!patient) navigate(`/patients/${saved.id}`);
+      // A new patient is asked for consent next, when the hospital wants it asked at registration.
+      if (!patient) navigate(`/patients/${saved.id}${site?.consent?.ask_at_registration ? "?consent=1" : ""}`);
     } catch (err) {
       setBlocked(err instanceof ApiError && err.code === "possible_duplicate");
       setError(err instanceof ApiError ? err.message : "Could not save");

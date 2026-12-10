@@ -13,7 +13,7 @@ from app.models.library import (
     WebhookDelivery,
 )
 from app.models.org import Branch, Department, UserBranch, UserDepartment, UserDoctor
-from app.models.patient import Allergy, Condition, Encounter, Medication, Observation, Patient
+from app.models.patient import Allergy, Condition, Consent, Encounter, Medication, Observation, Patient
 from app.models.platform import Package, PlatformAudit, PlatformSession, PlatformUser
 from app.models.rbac import Role
 from app.models.system import AppSetting, AuditLog
@@ -35,6 +35,7 @@ __all__ = [
     "Prescription",
     "PrescriptionItem",
     "Allergy",
+    "Consent",
     "AppSetting",
     "Branch",
     "AuditLog",

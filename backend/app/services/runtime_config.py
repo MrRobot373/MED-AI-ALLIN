@@ -213,6 +213,27 @@ class NumberingConfig(BaseModel):
     letter_prefix: str = Field("", max_length=12, pattern=r"^[A-Za-z0-9/-]*$")  # put before every letter number
 
 
+DEFAULT_RECORDS_WORDING = (
+    "I agree that this hospital may keep my medical records, reports and images, and that the doctors and staff "
+    "caring for me may see them."
+)
+DEFAULT_AI_WORDING = (
+    "I agree that computer assistance (AI) may read my records to help my doctor, for example to summarise my "
+    "history or check my medicines. My doctor makes every decision and checks everything the AI suggests."
+)
+
+
+class ConsentConfig(BaseModel):
+    """Patient consent (M3.4). The wording is printed on the consent form and saved with every answer."""
+
+    ask_at_registration: bool = True  # the registration form asks both questions
+    require_for_ai: bool = False  # AI features refuse patients who have not agreed
+    methods: list[Literal["signature", "paper", "verbal"]] = ["signature", "paper", "verbal"]
+    witness_for_verbal: bool = True  # a spoken "yes" needs a witness's name
+    records_wording: str = Field(DEFAULT_RECORDS_WORDING, max_length=2000)
+    ai_wording: str = Field(DEFAULT_AI_WORDING, max_length=2000)
+
+
 class SecurityConfig(BaseModel):
     session_timeout_minutes: int = Field(480, ge=5, le=60 * 24 * 30)  # idle timeout, extended while in use
     session_absolute_hours: int = Field(24, ge=1, le=24 * 30)  # hard limit however active the person is
@@ -275,6 +296,7 @@ class RuntimeConfig(BaseModel):
     menus: MenusConfig = Field(default_factory=MenusConfig)
     fields: FieldsConfig = Field(default_factory=FieldsConfig)
     numbering: NumberingConfig = Field(default_factory=NumberingConfig)
+    consent: ConsentConfig = Field(default_factory=ConsentConfig)
     # Fingerprint of the embedding setup the vector index was built with. When the
     # current embedding config no longer matches, the UI asks for a re-index.
     index_signature: str | None = None
@@ -297,6 +319,7 @@ SECTIONS = (
     "menus",
     "fields",
     "numbering",
+    "consent",
 )
 # (section, field) pairs holding secrets.
 SECRET_FIELDS: tuple[tuple[str, str], ...] = (

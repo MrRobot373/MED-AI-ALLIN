@@ -79,6 +79,25 @@ export interface Site {
   labels: Record<string, string>; hidden: string[];
   fields: { patient: CustomField[]; visit: CustomField[] };
   customization: CustomizationKey[];
+  consent: ConsentSettings;
+}
+
+export type ConsentMethod = "signature" | "paper" | "verbal";
+export type ConsentPurpose = "records" | "ai";
+export type ConsentDecision = "given" | "refused" | "withdrawn";
+export interface ConsentSettings {
+  ask_at_registration: boolean; require_for_ai: boolean; methods: ConsentMethod[]; witness_for_verbal: boolean;
+  records_wording: string; ai_wording: string;
+}
+export interface ConsentEntry {
+  id: string; purpose: ConsentPurpose; decision: ConsentDecision; method: ConsentMethod;
+  given_by: string | null; relation: string | null; witness: string | null; has_signature: boolean;
+  document_id: string | null; wording: string | null; note: string | null;
+  recorded_by: string | null; recorded_by_name: string | null; recorded_at: string | null;
+}
+export interface ConsentView {
+  records: ConsentDecision | "not_asked"; ai: ConsentDecision | "not_asked"; ai_allowed: boolean; require_for_ai: boolean;
+  history: ConsentEntry[];
 }
 
 export interface Patient {

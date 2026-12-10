@@ -112,6 +112,7 @@ def public(db: Session) -> dict:
             "visit": [f.model_dump() for f in fields.visit if f.active],
         },
         "customization": sorted(ok),
+        "consent": cfg.consent.model_dump(),
     }
 
 

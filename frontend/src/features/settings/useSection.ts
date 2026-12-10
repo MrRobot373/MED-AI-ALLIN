@@ -53,8 +53,9 @@ export function useSection(section: string) {
       qc.setQueryData(["settings"], (old: SettingsView | undefined) => ({ ...(old ?? {}), ...view, profiles: old?.profiles ?? {} }));
       qc.invalidateQueries({ queryKey: ["health"] });
       if (section === "branding") qc.invalidateQueries({ queryKey: ["branding"] });
-      if (section === "menus" || section === "fields") qc.invalidateQueries({ queryKey: ["site"] });
+      if (section === "menus" || section === "fields" || section === "consent") qc.invalidateQueries({ queryKey: ["site"] });
       if (section === "numbering") qc.invalidateQueries({ queryKey: ["settings"] });
+      if (section === "consent") qc.invalidateQueries({ queryKey: ["patient"] });
       toast.success("Settings saved", { description: "Changes apply to the next request — no restart needed." });
       return view;
     } catch (e) {

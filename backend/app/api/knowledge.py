@@ -10,7 +10,7 @@ from app.api.documents import doc_out
 from app.models import Document
 from app.rag.retrieve import retrieve
 from app.schemas.common import RetrievalTestIn
-from app.services import audit, documents, runtime_config
+from app.services import audit, consent, documents, runtime_config
 from app.services.knowledge_domains import DOMAINS
 
 router = APIRouter(prefix="/api/knowledge", tags=["knowledge"], dependencies=[needs("knowledge")])
@@ -99,6 +99,7 @@ async def upload(
 @router.post("/search")
 async def retrieval_playground(body: RetrievalTestIn, db: DB, user: AIUser):
     """Runs the real retrieval pipeline without generation — for tuning and debugging."""
+    consent.require_ai(db, body.patient_id)
     cfg = runtime_config.load(db)
     res = await retrieve(
         db, cfg, body.query, patient_id=body.patient_id, include_knowledge=body.include_knowledge, domains=body.domains

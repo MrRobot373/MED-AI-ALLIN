@@ -1,5 +1,16 @@
 # Changelog
 
+## M3.4 — Patient consent (2026-12-10)
+
+- **Consent** (patient menu, desk patient page, and straight after registration): the patient agrees — or not — to
+  the hospital keeping their records and to AI helping with their care. They sign on the screen, sign a paper
+  form (attach a scan or photo), or say yes in front of a witness. A parent or guardian can answer for them.
+- Every answer is kept with the words the patient agreed to; withdrawing is a new answer. Each answer can be
+  printed, and a blank form can be printed to sign on paper.
+- **Settings → Consent:** your own wording, which ways are allowed, and whether AI needs the patient's agreement.
+  When it does, AI does not brief, check, summarise or answer questions about a patient who has not agreed, and
+  does not read their scanned reports. The chart shows “No AI consent”.
+
 ## M3.1–M3.3 — Tokens, waiting-room screens, doctor's queue (2026-12-10)
 
 - **Tokens:** when a patient arrives, the desk gives a token number for the doctor (numbers start at 1 each day).

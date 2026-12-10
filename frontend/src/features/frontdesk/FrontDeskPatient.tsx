@@ -6,6 +6,7 @@ import { CustomFieldValues } from "@/components/clinical/CustomFields";
 import type { Patient } from "@/api/types";
 import { DocStatusBadge } from "@/components/clinical/badges";
 import { Avatar, Button, Card, CardHeader, EmptyState, KeyValue, Skeleton } from "@/components/ui";
+import { ConsentCard, ConsentDialog, useConsentParam } from "@/features/consent/ConsentDialog";
 import { PatientFormDialog } from "@/features/patients/PatientFormDialog";
 import { fmtDate, sexLabel } from "@/lib/utils";
 import { ReportUpload } from "./ReportUpload";
@@ -15,6 +16,7 @@ export function FrontDeskPatient({ patient }: { patient: Patient }) {
   const { data: site } = useSite();
   const { data: docs, isLoading } = usePatientDocuments(patient.id);
   const [edit, setEdit] = useState(false);
+  const [consentOpen, setConsentOpen] = useConsentParam();
   return (
     <div className="space-y-[var(--gap)]">
       <div className="flex flex-wrap items-center gap-3">
@@ -39,6 +41,7 @@ export function FrontDeskPatient({ patient }: { patient: Patient }) {
           </div>
         </Card>
         <div className="min-w-0 space-y-[var(--gap)]">
+          <ConsentCard patientId={patient.id} onRecord={() => setConsentOpen(true)} />
           <Card>
             <CardHeader title="Upload a report" description="Goes to the doctor for review" />
             <div className="card-pad"><ReportUpload patientId={patient.id} /></div>
@@ -56,6 +59,7 @@ export function FrontDeskPatient({ patient }: { patient: Patient }) {
         </div>
       </div>
       <PatientFormDialog open={edit} onOpenChange={setEdit} patient={patient} />
+      <ConsentDialog open={consentOpen} onOpenChange={setConsentOpen} patientId={patient.id} patientName={patient.full_name} />
     </div>
   );
 }

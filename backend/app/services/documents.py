@@ -21,7 +21,7 @@ from app.db import hospital_session, system_session, utcnow
 from app.ingestion import chunking, identity, labs, parsers
 from app.models import Chunk, Document, Observation, Patient, User
 from app.rag import indexing
-from app.services import audit, entitlements, hospitals, runtime_config, vision
+from app.services import audit, consent, entitlements, hospitals, runtime_config, vision
 
 logger = get_logger(__name__)
 
@@ -236,8 +236,24 @@ async def _process(db: Session, doc: Document) -> None:
     parsed = parsers.parse(data, doc.mime_type)
     pages = parsed.pages
     methods: dict[int, str] = {p["page"]: "text" for p in pages}
+    # A signed consent form is kept as it is; and where the hospital requires AI consent, AI does not read the
+    # files of a patient who has not agreed (M3.4). The file is stored either way.
+    no_ai = None
+    if doc.kind == "consent":
+        no_ai = "Consent forms are kept as they are, not read by AI."
+    elif doc.patient_id and not consent.ai_allowed(db, doc.patient_id):
+        no_ai = "Not read by AI: the patient has not agreed to AI help."
+    if no_ai and parsed.kind in ("image", "dicom", "pdf") and not "".join(p["text"] for p in pages).strip():
+        extraction = dict(doc.extraction)
+        extraction["not_read"] = no_ai
+        doc.extraction = extraction
+        doc.status, doc.error, doc.page_count, doc.chunk_count = "ready", None, len(pages), 0
+        db.commit()
+        return
 
-    if parsed.kind == "image":
+    if no_ai:
+        pass
+    elif parsed.kind == "image":
         text = await vision.transcribe(cfg, data)
         pages = [{"page": 1, "text": text}]
         methods = {1: "vision"}

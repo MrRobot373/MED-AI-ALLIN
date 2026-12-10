@@ -151,3 +151,24 @@ class Observation(HospitalScoped, Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
 
     patient: Mapped[Patient] = relationship(back_populates="observations")
+
+
+class Consent(HospitalScoped, TimestampMixin, Base):
+    """One entry in a patient's consent history (M3.4). The latest entry for a purpose is the patient's current
+    answer; entries are never edited, a withdrawal is a new entry."""
+
+    __tablename__ = "consents"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    patient_id: Mapped[str] = mapped_column(ForeignKey("patients.id", ondelete="CASCADE"), index=True)
+    purpose: Mapped[str] = mapped_column(String(16))  # records | ai
+    decision: Mapped[str] = mapped_column(String(16))  # given | refused | withdrawn
+    method: Mapped[str] = mapped_column(String(16))  # signature | paper | verbal
+    given_by: Mapped[str | None] = mapped_column(String(120))  # blank → the patient
+    relation: Mapped[str | None] = mapped_column(String(40))  # e.g. mother, guardian
+    witness: Mapped[str | None] = mapped_column(String(120))
+    signature: Mapped[str | None] = mapped_column(Text)  # PNG data URL
+    document_id: Mapped[str | None] = mapped_column(ForeignKey("documents.id", ondelete="SET NULL"))
+    wording: Mapped[str | None] = mapped_column(Text)  # the text the patient agreed to, as it was then
+    note: Mapped[str | None] = mapped_column(String(300))
+    recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
