@@ -1,5 +1,23 @@
 # Changelog
 
+## M6 — Imaging screens (2026-12-10)
+
+- **Imaging** in the menu for people who read, sign or upload scans: a reading list of studies to read, signed and
+  ones where the AI draft failed, with urgent findings marked.
+- **Study page:** the images on the left — zoom, move, brightness and contrast, invert, rotate, an enhanced view for
+  faint films, and scrolling through CT and MRI series — and on the right the report, questions about the scan, and
+  the details (files, DICOM header, the report that came with it).
+- **Report editor:** the AI's draft as structured findings, measurements, urgent findings and impression. Edit,
+  save, redo the AI draft, then **sign with your password**. After signing: the report PDF, and amendments with a
+  reason.
+- **Upload a scan** from the radiology worklist (the row shows "Upload scan" for a scan order, then "Read scan"),
+  from the reading list, from the patient's new **Scans** tab, or at the front desk. Photos, DICOM files or a whole
+  DICOM folder.
+- The doctor sees a link to the images on the order, and the signed report in the inbox as before.
+- **Settings → Imaging:** whether the AI drafts as soon as a study is uploaded, and the hospital's own reading
+  instructions per kind of scan, with a preview of exactly what the AI is told.
+- The old MedicalAi copy is removed from the repository.
+
 ## M5 — Imaging, behind the scenes (2026-12-10)
 
 The screens arrive in M6; this is the engine they will use.

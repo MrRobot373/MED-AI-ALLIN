@@ -306,6 +306,7 @@ def reading_list(
     rows = db.scalars(stmt.limit(min(max(limit, 1), 300))).all()
     names = _names(db, [x for s in rows for x in (s.uploaded_by, s.signed_by)])
     counts = dict(db.execute(select(ImagingStudy.status, func.count()).group_by(ImagingStudy.status)).all())
+    counts["to_read"] = sum(counts.get(k, 0) for k in ("uploaded", "processing", "draft_ready"))
     return {"studies": [study_row(db, s, names=names) for s in rows], "counts": counts}
 
 

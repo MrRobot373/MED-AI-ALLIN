@@ -136,6 +136,7 @@ def test_chest_xray_from_order_to_signed_report_inbox_and_assistant(client, ai):
     login(client, "rad@test.local", PW)
     listed = client.get("/api/imaging/studies").json()
     assert [s["id"] for s in listed["studies"]] == [study["id"]]
+    assert listed["counts"]["to_read"] == 1
     png = client.get(f"/api/imaging/images/{d['files'][0]['id']}/preview")
     assert png.status_code == 200 and png.content.startswith(b"\x89PNG")
     enhanced = client.get(f"/api/imaging/images/{d['files'][0]['id']}/preview", params={"enhanced": True})

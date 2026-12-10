@@ -2,12 +2,13 @@ import { FolderOpen, ImagePlus, ScanLine, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { useOrders } from "@/api/hooks";
+import { useMe, useOrders } from "@/api/hooks";
 import type { ImagingStudyRow } from "@/api/types";
 import { Dropzone } from "@/components/clinical/Dropzone";
 import { PatientPicker } from "@/components/clinical/PatientPicker";
 import { Button, Dialog, DialogContent, Field, Input, Select, SwitchRow, Textarea } from "@/components/ui";
 import { ApiError, uploadWithProgress } from "@/lib/api";
+import { can } from "@/lib/roles";
 import { fmtDate } from "@/lib/utils";
 import { MODALITIES, useImagingRefresh } from "./imagingMeta";
 
@@ -40,6 +41,7 @@ export function UploadStudyDialog({ open, onOpenChange, patient: fixed, orderId,
   const folder = useRef<HTMLInputElement>(null);
   const refresh = useImagingRefresh();
   const navigate = useNavigate();
+  const { data: me } = useMe();
 
   const add = (more: File[]) => {
     // A DICOM folder brings DICOMDIR and other index files along; keep the pictures and reports.
@@ -71,7 +73,7 @@ export function UploadStudyDialog({ open, onOpenChange, patient: fixed, orderId,
       refresh();
       reset();
       onOpenChange(false);
-      if (openAfter) navigate(`/imaging/${s.id}`);
+      if (openAfter && can(me, "imaging.view")) navigate(`/imaging/${s.id}`);
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : "Upload failed");
       setProgress(null);

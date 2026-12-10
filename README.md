@@ -29,7 +29,6 @@ per-hospital modules, roles and customization.
 | `scripts/` | `setup.sh`, `dev.sh`, `demo.sh`, `make-bundle.sh` |
 | `knowledge-packs/`, `patient-files/` | Reference library packs and fictional demo patients |
 | `tools/` | Vendor tools (licence issuing, load test) |
-| `reference/medicalai` | **Read-only** imaging source (from `TeamAI-work/MedicalAi` @ `5727967`), ported in M5–M6, then deleted |
 | `reference/cardiotic-ai` | **Read-only** ECG source (from `MrRobot373/Cardiotic-AI` @ `63b6b2f`), ported in M7–M8, then deleted (its `ml/` research code is kept separately) |
 | `docs/history/` | The original med-ai README and build brief |
 
@@ -53,5 +52,5 @@ cd frontend && npm run typecheck && npm run lint && npm test
 
 ## Security note
 
-`reference/medicalai` had a hard-coded AI API key, a private server address and a default token secret; they were
+The imaging source (`TeamAI-work/MedicalAi` @ `5727967`, ported in M5–M6 and then deleted from this repository) had a hard-coded AI API key, a private server address and a default token secret; they were
 removed on import. The key is still in the public source repository's history and must be rotated.

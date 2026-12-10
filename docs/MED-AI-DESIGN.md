@@ -1,7 +1,7 @@
 # MED-AI — product design (decisions and build status)
 
 Product: **MED-AI**, one platform for hospitals, clinics and doctors containing every feature of the three source
-projects (med-ai clinic core + RAG — now the repository root; MedicalAi imaging and Cardiotic ECG — in `reference/` until ported) plus a management layer.
+projects (med-ai clinic core + RAG — now the repository root; MedicalAi imaging — ported in M5–M6; Cardiotic ECG — in `reference/` until ported) plus a management layer.
 Analysis of the sources: [ANALYSIS.md](ANALYSIS.md).
 
 ## Decisions (agreed with the owner)

@@ -269,23 +269,23 @@ is signed by a radiologist, appears in the doctor's inbox and is cited by the as
 **M5 done:** the done-when flow is a test (fake model): Dr. ordered "X-ray chest PA view" → the radiology desk
 uploads a PNG → it is linked to the order and drafted → the radiologist edits and signs with the password → the
 order is verified and in the doctor's inbox → the assistant cites the signed report. The demo's mock model answers
-imaging requests too. In the big-hospital demo Dr. Farah Khan has a Radiologist role. Screens follow in M6.
+imaging requests too. In the big-hospital demo Dr. Farah Khan has a Radiologist role. Screens followed in M6.
 
 ---
 
-## M6 — Imaging module: screens (L)
+## M6 — Imaging module: screens (L) — ☑ done 2026-12-10
 
-| ☐ | Task | Detail |
+| ☑ | Task | Detail |
 |---|---|---|
-| ☐ | M6.1 Radiology worklist | Built on the M4 worklist: studies waiting for upload, AI draft, verification. |
-| ☐ | M6.2 Viewer | Rebuilt in the med-ai design (rule 10), behaviour from MedicalAi's viewer: zoom, pan, brightness, contrast, invert, rotate, CLAHE, DICOM series scrolling, full screen. |
-| ☐ | M6.3 Upload | Study upload dialog (drag/drop, DICOM folders), linked to order/patient. |
-| ☐ | M6.4 Report editor | Structured findings, red flags, measurements, impression; AI draft vs. edited view; sign dialog. |
-| ☐ | M6.5 Scan chat panel | Beside the viewer. |
-| ☐ | M6.6 Prompt template manager | Admin screen for templates and overrides. |
-| ☐ | M6.7 Patient chart tab | Imaging tab in the patient workspace. |
-| ☐ | M6.8 Browser tests | End-to-end: order → upload → draft → sign → doctor sees result. |
-| ☐ | M6.9 Retire MedicalAi | Delete `reference/medicalai` once nothing useful is left. |
+| ☑ | M6.1 Radiology worklist | Built on the M4 worklist: a scan order shows **Upload scan** until images arrive, then **Read scan** with the study's state; verification of a scan order happens by signing the report. The doctor's order list links to the images. `/imaging` is the reading list (to read · signed · AI failed · all) for people who read, sign or upload scans. |
+| ☑ | M6.2 Viewer | Rebuilt in the med-ai design: zoom, pan, wheel through a series (Ctrl+wheel zooms), brightness, contrast, invert, rotate, mirror, server-side CLAHE ("enhanced"), frame slider with key frames, thumbnails, full screen, keyboard shortcuts. |
+| ☑ | M6.3 Upload | Dialog with drag and drop, several files or a whole DICOM folder (index files left out), the patient's open scan order (linked by itself when there is only one), kind of study and body part (or Detect), question, "draft with AI now". From the worklist row, the reading list, the chart and the front desk. |
+| ☑ | M6.4 Report editor | Structured findings (normal/abnormal/uncertain), measurements, urgent findings, impression, answer to the question, recommendation, comparison, differentials. Versions with the AI draft shown beside the edit; checks listed; save, redo AI draft, sign with password (and code), amend with reason, report PDF. |
+| ☑ | M6.5 Scan chat panel | "Ask" tab beside the viewer; answers cite images [I], study [S], report [R] and the record. |
+| ☑ | M6.6 Prompt template manager | Settings → Imaging: AI draft switches and limits; reading instructions per speciality, kind of scan and department (add to / replace), with "See what the AI is told". |
+| ☑ | M6.7 Patient chart tab | "Scans" tab (the documents tab is now "Reports"); front desk can upload scans for a patient. |
+| ☑ | M6.8 Browser tests | `frontend/e2e/imaging.spec.ts` (upload from the chart → AI draft → sign → PDF). The full hospital flow (doctor orders → radiology desk uploads from the worklist → radiologist signs → doctor sees the images and asks about them → admin adds reading instructions) was run in the big-hospital demo. |
+| ☑ | M6.9 Retire MedicalAi | `reference/medicalai` deleted: analyzer, context builder, DICOM, enhancer, modality detection, OCR, guardrails and prompts all live in `backend/app/services/imaging/`. Its sample scans were not kept (unknown licence). |
 
 ---
 
