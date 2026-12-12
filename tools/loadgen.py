@@ -20,8 +20,41 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 
-FIRST = "Aarav Ananya Arjun Diya Ishaan Kavya Meera Nikhil Pooja Rahul Riya Rohan Sneha Tanvi Vikram Zara".split()
-LAST = "Bose Desai Gupta Iyer Joshi Khan Kulkarni Menon Nair Patil Rao Reddy Shah Singh Verma".split()
+FIRST = [
+    "Aarav",
+    "Ananya",
+    "Arjun",
+    "Diya",
+    "Ishaan",
+    "Kavya",
+    "Meera",
+    "Nikhil",
+    "Pooja",
+    "Rahul",
+    "Riya",
+    "Rohan",
+    "Sneha",
+    "Tanvi",
+    "Vikram",
+    "Zara",
+]
+LAST = [
+    "Bose",
+    "Desai",
+    "Gupta",
+    "Iyer",
+    "Joshi",
+    "Khan",
+    "Kulkarni",
+    "Menon",
+    "Nair",
+    "Patil",
+    "Rao",
+    "Reddy",
+    "Shah",
+    "Singh",
+    "Verma",
+]
 LABS = [
     ("Haemoglobin", "718-7", "g/dL", 12.0, 16.0),
     ("HbA1c", "4548-4", "%", 4.0, 5.6),
@@ -83,7 +116,7 @@ def main() -> int:
             )  # fmt: skip
             db.add(p)
             db.flush()
-            for v in range(rnd.randint(1, 4)):
+            for _visit in range(rnd.randint(1, 4)):
                 at = datetime.now(UTC) - timedelta(days=rnd.randint(0, 720), hours=rnd.randint(0, 8))
                 db.add(Encounter(patient_id=p.id, clinician_id=doc.id, type="outpatient", status="completed",
                                  started_at=at, ended_at=at + timedelta(minutes=15), reason="Follow-up"))  # fmt: skip

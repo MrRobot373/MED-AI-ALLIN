@@ -57,7 +57,10 @@ async def user(n: int, a, stop: float, stats: dict) -> None:
             elif roll < 0.93:
                 await timed("inbox", c.get("/api/inbox"))
             else:
-                await timed("write", c.post(f"/api/patients/{pid}/conditions", json={"name": f"Load test {random.randint(1, 99999)}"}))
+                await timed(
+                    "write",
+                    c.post(f"/api/patients/{pid}/conditions", json={"name": f"Load test {random.randint(1, 99999)}"}),
+                )
             await asyncio.sleep(random.uniform(0.2, 1.0))  # a person reads between clicks
 
 
@@ -71,7 +74,9 @@ async def main() -> int:
     ap.add_argument("--users", type=int, default=10)
     ap.add_argument("--seconds", type=int, default=30)
     ap.add_argument("--email-pattern", default="load{n}@test.local", help="{n}: person, {h}: hospital")
-    ap.add_argument("--hospitals", type=int, default=1, help="spread users over this many hospitals ({h} in the pattern)")
+    ap.add_argument(
+        "--hospitals", type=int, default=1, help="spread users over this many hospitals ({h} in the pattern)"
+    )
     ap.add_argument("--password", required=True)
     a = ap.parse_args()
     stats: dict = {}
@@ -89,7 +94,7 @@ async def main() -> int:
         times = [t for t, _ in rows]
         bad = sum(1 for _, ok in rows if not ok)
         total, errors = total + len(rows), errors + bad
-        print(f"{name:14}{len(rows):>7}{bad:>8}{pct(times, .5):>9.0f}{pct(times, .95):>9.0f}{pct(times, .99):>9.0f}")
+        print(f"{name:14}{len(rows):>7}{bad:>8}{pct(times, 0.5):>9.0f}{pct(times, 0.95):>9.0f}{pct(times, 0.99):>9.0f}")
     allt = [t for k, rows in stats.items() if k != "login_failed" for t, _ in rows]
     print(f"\n{total} requests, {errors} errors, {total / wall:.1f} req/s, mean {statistics.mean(allt) * 1000:.0f} ms")
     return 1 if errors else 0
