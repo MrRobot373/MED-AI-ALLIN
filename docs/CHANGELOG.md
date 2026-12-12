@@ -1,5 +1,25 @@
 # Changelog
 
+## M9 — One patient timeline, cross-module inbox and the hospital dashboard (2026-12-12)
+
+- **Timeline** (patient → Timeline): visits, prescriptions, orders and results, lab values, documents, scans, ECGs,
+  letters, diagnoses, medicines and accepted AI work in one list, newest first. Filter by any mix of kinds, search
+  the titles, and pick a date range. A signed scan or ECG shows once, as the scan or ECG, not again as its report
+  document. People only see what their modules and permissions allow (no ECGs without ECG access, nothing from a
+  module that is switched off).
+- **Pre-visit brief:** "Before you see the patient" now lists scans and ECGs since the last visit (signed impression
+  or findings; "not reported yet" for drafts and pre-reads) and any critical scan or ECG finding nobody has
+  acknowledged. The AI brief is told which results are signed and which are only a draft or the engine's pre-read.
+- **Inbox from every department:** results to verify (for members of the department), scan reports to sign,
+  ECGs to read, critical scan findings, and prescriptions or letters you started on an earlier day and never
+  finished. New filter "Department work".
+- **Hospital dashboard** (Administration → Hospital dashboard): patients seen today and per day, tokens waiting and
+  the longest wait now, each department's open work and its usual order-to-result and result-to-verified times,
+  scan and ECG reading turnaround (critical ECGs separately), and AI use per day and per tool. 7, 30 or 90 days, all
+  branches or one. Medians, with the slowest tenth on hover, so one forgotten report does not hide the usual pace.
+- API: `GET /api/patients/{id}/timeline?kinds=&from=&to=&q=`, `GET /api/patients/{id}/timeline/kinds`,
+  `GET /api/admin/dashboard?days=7|30|90&branch_id=`.
+
 ## M7b — ECG machine feeds, Live Assist and alert e-mails (2026-12-12)
 
 - **ECGs arrive by themselves.** Settings → ECG → **Folder feeds**: name a feed and MED-AI shows the folder an ECG

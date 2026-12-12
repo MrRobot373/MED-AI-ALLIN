@@ -161,3 +161,14 @@ def overview(db: DB, admin: AdminUser):
         "recent": [{"at": r.at, "user_email": r.user_email, "action": r.action, "summary": r.summary} for r in recent],
         "setup": setup_state(db),
     }
+
+
+@router.get("/dashboard")
+def hospital_dashboard(db: DB, _: AdminUser, days: int = 7, branch_id: str | None = None):
+    """The hospital dashboard (M9.4): patients seen, tokens, department workloads, turnaround and AI use."""
+    from app.core.errors import AppError
+    from app.services import hospital_stats
+
+    if days not in hospital_stats.PERIODS:
+        raise AppError("Choose 7, 30 or 90 days.", status_code=422)
+    return hospital_stats.build(db, days, branch_id or None)

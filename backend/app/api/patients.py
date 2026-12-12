@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
@@ -587,88 +587,28 @@ def delete_observation(patient_id: str, obs_id: str, db: DB, user: VitalsUser):
 
 # ---- Timeline & export ------------------------------------------------------
 @router.get("/{patient_id}/timeline")
-def timeline(patient_id: str, db: DB, _: ClinicalUser):
+def timeline(
+    patient_id: str,
+    db: DB,
+    user: ClinicalUser,
+    kinds: str | None = None,
+    since: date | None = Query(None, alias="from"),
+    until: date | None = Query(None, alias="to"),
+    q: str | None = None,
+):
+    from app.services import timeline as tl
+
     p = get_patient(db, patient_id)
-    events = []
+    wanted = {k.strip() for k in kinds.split(",") if k.strip()} if kinds else None
+    return tl.build(db, user, p, kinds=wanted, since=since, until=until, q=q)
 
-    def add(at, kind, title, detail=None, ref=None, tone="neutral"):
-        if at is None:
-            return
-        if not isinstance(at, datetime):
-            at = datetime.combine(at, datetime.min.time(), tzinfo=UTC)
-        events.append(
-            {
-                "at": at if at.tzinfo else at.replace(tzinfo=UTC),
-                "kind": kind,
-                "title": title,
-                "detail": detail,
-                "ref": ref,
-                "tone": tone,
-            }
-        )
 
-    for e in db.scalars(select(Encounter).where(Encounter.patient_id == p.id)):
-        add(
-            e.started_at,
-            "encounter",
-            f"{e.type.replace('_', ' ').title()} visit",
-            e.reason,
-            {"encounter_id": e.id},
-            "primary",
-        )
-    for d in db.scalars(select(Document).where(Document.patient_id == p.id)):
-        add(
-            d.document_date or d.created_at,
-            "document",
-            d.title,
-            d.kind.replace("_", " "),
-            {"document_id": d.id},
-            "danger" if d.identity_status == "mismatch" else "info",
-        )
-    for c in db.scalars(select(Condition).where(Condition.patient_id == p.id)):
-        add(
-            c.onset_date or c.created_at,
-            "condition",
-            f"Diagnosis: {c.name}",
-            c.status,
-            {"condition_id": c.id},
-            "warning" if c.status == "active" else "neutral",
-        )
-    for m in db.scalars(select(Medication).where(Medication.patient_id == p.id)):
-        add(
-            m.start_date or m.created_at,
-            "medication",
-            f"Started {m.name}",
-            " ".join(filter(None, [m.dose, m.frequency])),
-            {"medication_id": m.id},
-            "success",
-        )
-        if m.end_date:
-            add(m.end_date, "medication", f"Stopped {m.name}", m.notes, {"medication_id": m.id}, "neutral")
-    obs_by_day: dict = {}
-    for o in db.scalars(select(Observation).where(Observation.patient_id == p.id)):
-        obs_by_day.setdefault((o.observed_at.date(), o.document_id), []).append(o)
-    for (day, doc_id), items in obs_by_day.items():
-        abnormal = [o for o in items if o.flag in ("high", "low", "abnormal")]
-        add(
-            day,
-            "labs",
-            f"{len(items)} results recorded",
-            f"{len(abnormal)} outside reference range" if abnormal else "all within stated ranges",
-            {"document_id": doc_id},
-            "warning" if abnormal else "success",
-        )
-    for r in db.scalars(select(AIRun).where(AIRun.patient_id == p.id, AIRun.status == "accepted")):
-        add(
-            r.reviewed_at or r.created_at,
-            "ai",
-            f"Accepted AI {r.tool.replace('_', ' ')}",
-            None,
-            {"run_id": r.id},
-            "primary",
-        )
-    events.sort(key=lambda e: e["at"], reverse=True)
-    return events
+@router.get("/{patient_id}/timeline/kinds")
+def timeline_kinds(patient_id: str, db: DB, user: ClinicalUser):
+    from app.services import timeline as tl
+
+    p = get_patient(db, patient_id)
+    return {"kinds": tl.allowed_kinds(db, user), "counts": tl.counts(tl.build(db, user, p))}
 
 
 @router.get("/{patient_id}/export", response_class=PlainTextResponse)

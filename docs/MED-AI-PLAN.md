@@ -340,10 +340,10 @@ and sign its report; the report says "Reported by the treating doctor, not by a 
 
 | ☐ | Task | Detail |
 |---|---|---|
-| ☐ | M9.1 Timeline | One chronological view per patient: visits, prescriptions, labs, documents, scans, ECGs, letters; filters. |
-| ☐ | M9.2 Pre-visit brief v2 | Includes new imaging and ECG results since the last visit. |
-| ☐ | M9.3 Cross-module inbox | Results from all departments, critical notifications, drafts awaiting review. |
-| ☐ | M9.4 Hospital dashboard | Patients seen, tokens waiting, department workloads, turnaround times, AI usage. |
+| ☑ | M9.1 Timeline | One chronological view per patient: visits, prescriptions, labs, documents, scans, ECGs, letters; filters. **Done:** `services/timeline.py`; kind chips with counts, search, date range; module- and permission-aware; scan/ECG result documents shown once. |
+| ☑ | M9.2 Pre-visit brief v2 | Includes new imaging and ECG results since the last visit. **Done:** `new_imaging`, `new_ecgs`, `critical_alerts` in the facts and the AI prompt (signed vs draft/pre-read said plainly). |
+| ☑ | M9.3 Cross-module inbox | Results from all departments, critical notifications, drafts awaiting review. **Done:** results to verify, scans to sign, ECGs to read (department members), critical scan findings, unfinished prescriptions and letters; "Department work" filter. |
+| ☑ | M9.4 Hospital dashboard | Patients seen, tokens waiting, department workloads, turnaround times, AI usage. **Done:** `/admin/dashboard`, `services/hospital_stats.py`; 7/30/90 days, per branch; medians with p90. |
 
 ---
 

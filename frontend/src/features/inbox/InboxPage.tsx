@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Activity, CalendarClock, Check, FileCheck2, Microscope, FileWarning, FlaskConical, Inbox, RotateCw, ShieldAlert, Sparkles } from "lucide-react";
+import { Check, Inbox, RotateCw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -9,17 +9,7 @@ import { Badge, Button, Card, EmptyState, PageHeader, Segmented, Skeleton } from
 import { api, ApiError } from "@/lib/api";
 import { can } from "@/lib/roles";
 import { cn, fmtRelative } from "@/lib/utils";
-
-const META: Record<InboxItem["type"], { icon: typeof Inbox; label: string; tone: string }> = {
-  identity: { icon: ShieldAlert, label: "Identity", tone: "bg-danger-soft text-danger-foreground" },
-  ingestion: { icon: FileWarning, label: "Processing", tone: "bg-danger-soft text-danger-foreground" },
-  lab: { icon: FlaskConical, label: "Result", tone: "bg-warning-soft text-warning-foreground" },
-  review: { icon: FileCheck2, label: "Document", tone: "bg-info-soft text-info-foreground" },
-  draft: { icon: Sparkles, label: "AI draft", tone: "bg-primary-soft text-primary-soft-foreground" },
-  result: { icon: Microscope, label: "Result back", tone: "bg-warning-soft text-warning-foreground" },
-  ecg_alert: { icon: Activity, label: "ECG", tone: "bg-danger-soft text-danger-foreground" },
-  follow_up: { icon: CalendarClock, label: "Follow-up", tone: "bg-info-soft text-info-foreground" },
-};
+import { INBOX_META, inboxLink } from "./meta";
 
 function useAct() {
   const qc = useQueryClient();
@@ -37,20 +27,13 @@ function useAct() {
 }
 
 export function InboxRow({ item, compact }: { item: InboxItem; compact?: boolean }) {
-  const meta = META[item.type];
+  const meta = INBOX_META[item.type];
   const act = useAct();
   const { data: me } = useMe();
   const canWrite = can(me, "results.review");
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<unknown>, msg: string) => { setBusy(true); await act(fn, msg); setBusy(false); };
-  const openTo = item.patient_id
-    ? item.type === "lab" ? `/patients/${item.patient_id}/results`
-    : item.type === "draft" ? `/patients/${item.patient_id}/tools?run=${item.ref_id}`
-    : item.type === "result" ? `/patients/${item.patient_id}/orders`
-    : item.type === "ecg_alert" ? `/ecg/${item.ref_id}`
-    : item.type === "follow_up" ? `/patients/${item.patient_id}/prescriptions`
-    : `/patients/${item.patient_id}/documents?doc=${item.ref_id}${item.type === "identity" || item.type === "ingestion" ? "&details=1" : ""}`
-    : "/library";
+  const openTo = inboxLink(item);
 
   return (
     <div className={cn("group flex items-start gap-3 px-5 transition-colors hover:bg-subtle", compact ? "py-3" : "py-3.5")}>
@@ -79,22 +62,27 @@ export function InboxRow({ item, compact }: { item: InboxItem; compact?: boolean
   );
 }
 
-type Filter = "all" | "urgent" | "lab" | "result" | "review" | "draft";
+type Filter = "all" | "urgent" | "department" | "lab" | "result" | "review" | "draft";
+const GROUP: Record<Exclude<Filter, "all" | "urgent">, InboxItem["type"][]> = {
+  department: ["to_verify", "to_sign", "imaging_alert", "ecg_alert"],
+  lab: ["lab"],
+  result: ["result"],
+  review: ["review", "identity", "ingestion"],
+  draft: ["draft", "unfinished"],
+};
+const matches = (f: Filter, i: InboxItem) => (f === "all" ? true : f === "urgent" ? i.priority === "high" : GROUP[f].includes(i.type));
 
 export default function InboxPage() {
   const { data, isLoading } = useInbox();
   const [filter, setFilter] = useState<Filter>("all");
   const items = useMemo(() => {
-    const all = data ?? [];
-    if (filter === "urgent") return all.filter((i) => i.priority === "high");
-    if (filter === "all") return all;
-    return all.filter((i) => i.type === filter);
+    return (data ?? []).filter((i) => matches(filter, i));
   }, [data, filter]);
-  const count = (f: Filter) => (data ?? []).filter((i) => (f === "urgent" ? i.priority === "high" : f === "all" ? true : i.type === f)).length;
+  const count = (f: Filter) => (data ?? []).filter((i) => matches(f, i)).length;
 
   return (
     <div>
-      <PageHeader title="Inbox" description="Everything that needs a doctor's decision: results back for tests you ordered, suspected wrong-patient documents, abnormal values, follow-ups due and AI drafts." />
+      <PageHeader title="Inbox" description="Everything that needs your decision, from every department: results back for tests you ordered, critical scan and ECG findings, reports and results waiting for your signature, suspected wrong-patient documents, abnormal values, follow-ups due and unfinished drafts." />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
           <Segmented<Filter>
@@ -102,10 +90,11 @@ export default function InboxPage() {
             options={[
               { value: "all", label: <>All <span className="text-muted-foreground num">{count("all")}</span></> },
               { value: "urgent", label: <>Urgent <span className="text-muted-foreground num">{count("urgent")}</span></> },
+              ...(count("department") > 0 || filter === "department" ? [{ value: "department" as const, label: <>Department work <span className="text-muted-foreground num">{count("department")}</span></> }] : []),
               { value: "lab", label: <>Abnormal labs <span className="text-muted-foreground num">{count("lab")}</span></> },
               { value: "result", label: <>Results back <span className="text-muted-foreground num">{count("result")}</span></> },
               { value: "review", label: <>Documents <span className="text-muted-foreground num">{count("review")}</span></> },
-              { value: "draft", label: <>AI drafts <span className="text-muted-foreground num">{count("draft")}</span></> },
+              { value: "draft", label: <>Drafts <span className="text-muted-foreground num">{count("draft")}</span></> },
             ]}
           />
           <span className="text-xs text-muted-foreground">Sorted by priority, then most recent</span>

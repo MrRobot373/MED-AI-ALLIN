@@ -563,6 +563,8 @@ def inbox(db: DB, user: ClinicalUser):
                     "at": a.created_at,
                 }
             )
+    items += _department_work(db, user, pname)
+    items += _unfinished(db, user, pname)
     today = datetime.now(UTC).date()
     for rx in db.scalars(
         select(Prescription).where(
@@ -602,6 +604,130 @@ def inbox(db: DB, user: ClinicalUser):
 
     items.sort(key=lambda i: (order[i["priority"]], -ts(i["at"]).timestamp()))
     return items
+
+
+def _item(type_, key, priority, title, detail, patient_id, pname, ref_id, at, module=None) -> dict:
+    n, m = pname(patient_id)
+    return {
+        "id": f"{type_}-{key}",
+        "type": type_,
+        "priority": priority,
+        "title": title,
+        "detail": detail or None,
+        "patient_id": patient_id,
+        "patient_name": n,
+        "mrn": m,
+        "ref_id": ref_id,
+        "at": at,
+        "module": module,
+    }
+
+
+def _department_work(db, user, pname) -> list[dict]:
+    """M9.3: what the person's departments are waiting on them for — results to verify, scan reports to sign,
+    ECGs to read, and critical scan findings. Department members only: administrators step in from the worklist,
+    the reading lists, not from their inbox."""
+    from app.models import EcgRecording, ImagingAlert, ImagingStudy, Order, UserDepartment
+    from app.services import entitlements
+
+    mine = set(db.scalars(select(UserDepartment.department_id).where(UserDepartment.user_id == user.id)))
+    out: list[dict] = []
+    if mine and user.can("results.verify") and entitlements.is_on(db, user, "orders"):
+        for o in db.scalars(
+            select(Order)
+            .where(Order.status == "result_ready", Order.department_id.in_(mine))
+            .order_by(Order.result_at)
+            .limit(50)
+        ):
+            dept = db.get(Department, o.department_id)
+            out.append(
+                _item(
+                    "to_verify", o.id, "high" if o.urgency in ("urgent", "stat") else "medium",
+                    f"Result to verify: {o.test_name}", " · ".join(x for x in (o.number, dept.name if dept else None) if x),
+                    o.patient_id, pname, o.id, o.result_at or o.updated_at, "orders",
+                )
+            )  # fmt: skip
+    imaging_on = user.can("imaging.view") and entitlements.is_on(db, user, "imaging")
+    if imaging_on:
+        for a in db.scalars(
+            select(ImagingAlert)
+            .where(ImagingAlert.severity == "critical", ImagingAlert.acknowledged_at.is_(None))
+            .order_by(ImagingAlert.created_at.desc())
+            .limit(50)
+        ):
+            st = db.get(ImagingStudy, a.study_id)
+            if st is None or st.status == "signed":
+                continue
+            out.append(
+                _item("imaging_alert", a.id, "high", f"Critical scan finding: {a.title}", st.number or st.title,
+                      a.patient_id, pname, st.id, a.created_at, "imaging")
+            )  # fmt: skip
+    if imaging_on and mine and user.can("imaging.verify"):
+        for st in db.scalars(
+            select(ImagingStudy)
+            .where(ImagingStudy.status == "draft_ready", ImagingStudy.department_id.in_(mine))
+            .order_by(ImagingStudy.created_at)
+            .limit(50)
+        ):
+            out.append(
+                _item(
+                    "to_sign", st.id, "high" if st.has_red_flag else "medium", f"Scan report to sign: {st.title}",
+                    " · ".join(x for x in (st.number, (st.modality or "").upper() or None) if x),
+                    st.patient_id, pname, st.id, st.updated_at or st.created_at, "imaging",
+                )
+            )  # fmt: skip
+    if mine and user.can("ecg.sign") and user.can("ecg.view") and entitlements.is_on(db, user, "ecg"):
+        for rec in db.scalars(
+            select(EcgRecording)
+            .where(EcgRecording.status.in_(("new", "in_review")), EcgRecording.department_id.in_(mine))
+            .order_by(EcgRecording.created_at)
+            .limit(50)
+        ):
+            label = "Holter" if rec.kind == "holter" else "ECG"
+            out.append(
+                _item(
+                    "to_sign", rec.id, "high" if rec.priority in ("critical", "urgent") else "medium",
+                    f"{label} to read: {rec.number}", rec.priority_reason, rec.patient_id, pname, rec.id,
+                    rec.recorded_at or rec.created_at, "ecg",
+                )
+            )  # fmt: skip
+    return out
+
+
+def _unfinished(db, user, pname) -> list[dict]:
+    """Prescriptions and letters the person started on an earlier day and never finished."""
+    from app.models import Letter, Prescription
+    from app.services import entitlements
+
+    start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    out: list[dict] = []
+    if entitlements.is_on(db, user, "consult"):
+        for rx in db.scalars(
+            select(Prescription)
+            .where(
+                Prescription.clinician_id == user.id, Prescription.status == "draft", Prescription.created_at < start
+            )
+            .limit(30)
+        ):
+            if not rx.items:
+                continue
+            out.append(
+                _item("unfinished", rx.id, "low", "Prescription not finalised", rx.diagnosis, rx.patient_id, pname,
+                      rx.id, rx.created_at, "consult")
+            )  # fmt: skip
+    if entitlements.is_on(db, user, "letters"):
+        from app.services.letters import KINDS
+
+        for lt in db.scalars(
+            select(Letter)
+            .where(Letter.author_id == user.id, Letter.status == "draft", Letter.created_at < start)
+            .limit(30)
+        ):
+            out.append(
+                _item("unfinished", lt.id, "low", f"{KINDS.get(lt.kind, (lt.kind,))[0]} not issued", None,
+                      lt.patient_id, pname, lt.id, lt.created_at, "letters")
+            )  # fmt: skip
+    return out
 
 
 @router.get("/dashboard/review-queue")

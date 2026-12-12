@@ -3,6 +3,9 @@
 *Two pages. Print it and keep it at the desk.*
 
 ## Your day
+The **Inbox** gathers what needs you from every department: results back for your orders, critical scan and ECG
+findings, and — if you belong to Radiology, Cardiology or the lab — reports to sign and results to verify. A
+prescription or letter you started on an earlier day and never finished shows there too.
 1. **Sign in** (password, then the 6-digit code from your authenticator app). Your first screen is **Today's patients** — who is waiting, who has new results.
 2. Click a patient. The **header** always shows name, age, sex and MRN — check it matches the person in front of you.
 3. **Overview** shows allergies (red), active problems, current medicines, latest results with trends, and what changed since the last visit.
@@ -22,6 +25,11 @@
 
 ## Letters (patient → Letters → New letter)
 **Medical certificate**, **fitness certificate**, **referral letter** (pre-filled from the chart: problems, medicines, allergies) and **visit summary** (plain language for the patient). Edit, **Issue** (it gets a number like MC-2026-0007 and can no longer be changed), **Print**. A mistake is **voided with a reason** and rewritten — never edited.
+
+## Timeline (patient → Timeline)
+Everything about the patient in one list, newest first: visits, prescriptions, orders and results, lab values,
+documents, scans, ECGs, letters, diagnoses and medicines. Tap the kinds you want (several at once), search, or set a
+date range; **Clear** shows everything again. Tap an entry to open it.
 
 ## Reports and results
 Reports uploaded by the front desk are read automatically. New values appear in **Results** with a flag and the source page. **Always glance at the source** for a result that will change a decision. A report that does not match the patient's name/DOB is **quarantined** and shows in your Inbox.

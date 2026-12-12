@@ -58,7 +58,11 @@ export function usePatients(params: { q?: string; status?: string; tag?: string;
 export const usePatient = (id: string) => useQuery({ queryKey: qk.patient(id), queryFn: () => api<Patient>(`/api/patients/${id}`) });
 export const useOverview = (id: string, enabled = true) => useQuery({ queryKey: qk.overview(id), enabled, queryFn: () => api<PatientOverview>(`/api/patients/${id}/overview`) });
 export const useScores = (id: string) => useQuery({ queryKey: qk.sub(id, "scores"), queryFn: () => api<ClinicalScore[]>(`/api/patients/${id}/scores`) });
-export const useTimeline = (id: string) => useQuery({ queryKey: qk.sub(id, "timeline"), queryFn: () => api<TimelineEvent[]>(`/api/patients/${id}/timeline`) });
+export type TimelineFilter = { kinds?: string; from?: string; to?: string; q?: string };
+export const useTimeline = (id: string, filter: TimelineFilter = {}) =>
+  useQuery({ queryKey: [...qk.sub(id, "timeline"), filter], placeholderData: keepPreviousData, queryFn: () => api<TimelineEvent[]>(`/api/patients/${id}/timeline`, { query: filter }) });
+export const useTimelineKinds = (id: string) =>
+  useQuery({ queryKey: [...qk.sub(id, "timeline"), "kinds"], queryFn: () => api<{ kinds: string[]; counts: Record<string, number> }>(`/api/patients/${id}/timeline/kinds`) });
 export const useTrends = (id: string) => useQuery({ queryKey: qk.sub(id, "trends"), queryFn: () => api<TrendSeries[]>(`/api/patients/${id}/trends`) });
 export const useObservations = (id: string) => useQuery({ queryKey: qk.sub(id, "observations"), enabled: !!id, queryFn: () => api<Observation[]>(`/api/patients/${id}/observations`) });
 export function useSubList<T>(id: string, kind: "conditions" | "allergies" | "medications" | "encounters") {

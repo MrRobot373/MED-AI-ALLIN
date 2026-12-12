@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Activity, ArrowUpRight, CalendarClock, Check, Microscope, ChevronRight, Clock, FileClock, FileWarning, FlaskConical, Inbox, LayoutDashboard, MessagesSquare,
+  Activity, ArrowUpRight, Check, ChevronRight, Clock, Inbox, LayoutDashboard, MessagesSquare,
   ShieldAlert, Sparkles, Stethoscope, UserPlus, Users,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -9,6 +9,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTool
 import { toast } from "sonner";
 import { useDashboard, useHealth, useInbox, useMe } from "@/api/hooks";
 import type { AttentionPatient, InboxItem, QueueDocument } from "@/api/types";
+import { INBOX_META, inboxLink } from "@/features/inbox/meta";
 import { Avatar, Badge, Button, Card, CardHeader, Dot, EmptyState, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { PlanItem, Stack } from "@/components/clinical/DashboardParts";
 import { DocumentDrawer } from "@/components/clinical/DocumentDrawer";
@@ -23,18 +24,8 @@ import { can } from "@/lib/roles";
 import { cn, fmtDate, fmtNum, fmtRelative, greeting, sexLabel } from "@/lib/utils";
 
 const TONE_TEXT = { danger: "text-danger-foreground", warning: "text-warning-foreground", success: "text-success-foreground", neutral: "text-muted-foreground" };
-const INBOX_ICON: Record<InboxItem["type"], typeof Inbox> = { identity: ShieldAlert, ingestion: FileWarning, lab: FlaskConical, review: FileClock, draft: Sparkles, result: Microscope, follow_up: CalendarClock, ecg_alert: Activity };
 const INBOX_TONE: Record<InboxItem["priority"], "danger" | "warning" | "primary"> = { high: "danger", medium: "warning", low: "primary" };
 
-function inboxLink(i: InboxItem) {
-  if (!i.patient_id) return "/library";
-  if (i.type === "lab") return `/patients/${i.patient_id}/results`;
-  if (i.type === "draft") return `/patients/${i.patient_id}/tools?run=${i.ref_id}`;
-  if (i.type === "result") return `/patients/${i.patient_id}/orders`;
-  if (i.type === "follow_up") return `/patients/${i.patient_id}/prescriptions`;
-  if (i.type === "ecg_alert") return `/ecg/${i.ref_id}`;
-  return `/patients/${i.patient_id}/documents?doc=${i.ref_id}${["identity", "ingestion"].includes(i.type) ? "&details=1" : ""}`;
-}
 
 /* Reference "risk score" header → today's workload, from real queue counts */
 function WorkloadHeader({ open, urgent, docs, name }: { open: number; urgent: number; docs: number; name: string }) {
@@ -238,7 +229,7 @@ export default function HomePage() {
                 <TabsContent value="inbox" className="mt-0">
                   {!inbox ? <Skeleton className="h-32" /> : items.length === 0 ? <EmptyState compact icon={<Inbox />} title="All caught up" /> : (
                     <div className="grid gap-2.5 sm:grid-cols-2">
-                      {items.slice(0, 6).map((i) => { const Icon = INBOX_ICON[i.type]; return <Link key={i.id} to={inboxLink(i)} className="transition hover:-translate-y-0.5"><PlanItem icon={<Icon />} title={i.title} text={[i.patient_name, i.detail].filter(Boolean).join(" · ")} tone={INBOX_TONE[i.priority]} /></Link>; })}
+                      {items.slice(0, 6).map((i) => { const Icon = INBOX_META[i.type].icon; return <Link key={i.id} to={inboxLink(i)} className="transition hover:-translate-y-0.5"><PlanItem icon={<Icon />} title={i.title} text={[i.patient_name, i.detail].filter(Boolean).join(" · ")} tone={INBOX_TONE[i.priority]} /></Link>; })}
                     </div>
                   )}
                   {items.length > 6 && <Button variant="link" size="sm" className="mt-3" asChild><Link to="/inbox">View all {items.length} items</Link></Button>}

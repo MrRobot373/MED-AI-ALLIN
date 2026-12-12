@@ -105,8 +105,9 @@ def latest_run(
 # ---------------------------------------------------------------------------------------------
 
 
-def previsit_facts(db: Session, patient: Patient) -> dict:
-    """What changed since the last completed visit, computed from the chart."""
+def previsit_facts(db: Session, patient: Patient, user: User | None = None) -> dict:
+    """What changed since the last completed visit, computed from the chart. Scans and ECGs (M9.2) are included when
+    the module is on and, for ``user``, when they may view it."""
     last = db.scalar(
         select(Encounter)
         .where(Encounter.patient_id == patient.id, Encounter.status == "completed")
@@ -143,6 +144,7 @@ def previsit_facts(db: Session, patient: Patient) -> dict:
         .where(Prescription.patient_id == patient.id, Prescription.status == "final")
         .order_by(Prescription.finalized_at.desc())
     )
+    imaging, ecgs, critical = _new_results(db, patient, user, since)
     followup = None
     if last_rx and last_rx.follow_up_date:
         followup = {
@@ -186,14 +188,92 @@ def previsit_facts(db: Session, patient: Patient) -> dict:
             }
             for o in orders_open
         ],
+        "new_imaging": imaging,
+        "new_ecgs": ecgs,
+        "critical_alerts": critical,
         "last_prescription": prescription_out(last_rx, brief=True) if last_rx else None,
         "follow_up": followup,
     }
 
 
+def _new_results(db: Session, patient: Patient, user: User | None, since) -> tuple[list, list, list]:
+    """Scans and ECGs reported (or still waiting) since the last visit, and alerts nobody has acknowledged yet."""
+    from app.models import EcgAlert, EcgRecording, ImagingAlert, ImagingReport, ImagingStudy
+    from app.services import entitlements
+    from app.services.ecg import engine as ecg_engine
+    from app.services.ecg import review as ecg_review
+
+    def allowed(module: str, perm: str) -> bool:
+        return entitlements.is_on(db, user, module) and (user is None or user.can(perm))
+
+    imaging, ecgs, critical = [], [], []
+    if allowed("imaging", "imaging.view"):
+        for st in db.scalars(
+            select(ImagingStudy)
+            .where(ImagingStudy.patient_id == patient.id, *([ImagingStudy.created_at > since] if since else []))
+            .order_by(ImagingStudy.created_at.desc())
+            .limit(6)
+        ):
+            rep = db.scalar(
+                select(ImagingReport)
+                .where(ImagingReport.study_id == st.id, ImagingReport.status == "signed")
+                .order_by(ImagingReport.version.desc())
+            )
+            imaging.append(
+                {
+                    "id": st.id,
+                    "title": st.title,
+                    "modality": st.modality,
+                    "date": (st.study_date or st.created_at.date()).isoformat(),
+                    "status": "signed" if rep else st.status,
+                    "impression": (rep.impression or "")[:300] if rep else None,
+                    "red_flag": bool(st.has_red_flag),
+                }
+            )
+        for a in db.scalars(
+            select(ImagingAlert).where(
+                ImagingAlert.patient_id == patient.id,
+                ImagingAlert.severity == "critical",
+                ImagingAlert.acknowledged_at.is_(None),
+            )
+        ):
+            critical.append({"kind": "imaging", "ref_id": a.study_id, "text": a.title})
+    if allowed("ecg", "ecg.view"):
+        for rec in db.scalars(
+            select(EcgRecording)
+            .where(EcgRecording.patient_id == patient.id, *([EcgRecording.created_at > since] if since else []))
+            .order_by(EcgRecording.created_at.desc())
+            .limit(6)
+        ):
+            signed = rec.status == "signed" and rec.review is not None
+            codes = ecg_review.final_statements(rec, rec.review) if signed else ecg_review.ai_statements(rec)
+            ecgs.append(
+                {
+                    "id": rec.id,
+                    "number": rec.number,
+                    "kind": rec.kind,
+                    "date": (rec.recorded_at or rec.created_at).date().isoformat(),
+                    "status": rec.status,
+                    "priority": rec.priority,
+                    "priority_reason": rec.priority_reason,
+                    "findings": [ecg_engine.statement_name(c) for c in codes[:6]],
+                    "signed": signed,
+                }
+            )
+        for a in db.scalars(
+            select(EcgAlert).where(
+                EcgAlert.patient_id == patient.id,
+                EcgAlert.level == "critical",
+                EcgAlert.acknowledged_at.is_(None),
+            )
+        ):
+            critical.append({"kind": "ecg", "ref_id": a.recording_id, "text": a.reason})
+    return imaging, ecgs, critical
+
+
 async def previsit_brief(db: Session, user: User, patient: Patient) -> AIRun:
     cfg = runtime_config.load(db)
-    f = previsit_facts(db, patient)
+    f = previsit_facts(db, patient, user)
     record = patient_record_text(db, patient, max_encounters=6)
     doc_lines = []
     for d in f["new_documents"][:5]:
@@ -264,6 +344,23 @@ def _facts_text(f: dict) -> str:
         lines.append(f"Order {o['test_name']} ({o['status']}, ordered {o['ordered_at']}): {o['reason'] or ''}")
     for r in f["abnormal_results"]:
         lines.append(f"Abnormal: {r['name']} {r['value']} {r['unit'] or ''} ({r['flag']}, {r['date']})")
+    for s in f.get("new_imaging") or []:
+        what = f"Scan {s['title']} ({s['date']})"
+        if s["status"] == "signed":
+            lines.append(
+                f"{what}, reported: {s['impression'] or 'no impression'}" + (" [red flag]" if s["red_flag"] else "")
+            )
+        else:
+            lines.append(f"{what}: not reported yet (an unsigned AI draft is not a result)")
+    for e in f.get("new_ecgs") or []:
+        label = "Holter" if e["kind"] == "holter" else "ECG"
+        found = ", ".join(e["findings"]) or "no findings listed"
+        if e["signed"]:
+            lines.append(f"{label} {e['date']}, signed by the cardiologist: {found}")
+        else:
+            lines.append(f"{label} {e['date']}, not yet signed (engine pre-read: {found})")
+    for a in f.get("critical_alerts") or []:
+        lines.append(f"UNACKNOWLEDGED CRITICAL {a['kind'].upper()} ALERT: {a['text']}")
     if f["last_prescription"]:
         rx = f["last_prescription"]
         lines.append(f"Last prescription {rx['date']}: " + "; ".join(i["line"] for i in rx["items"]))

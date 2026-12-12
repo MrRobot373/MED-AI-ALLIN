@@ -244,10 +244,10 @@ def delete_appointment(appointment_id: str, db: DB, user: StaffUser):
 
 
 @router.get("/patients/{patient_id}/previsit")
-def previsit(patient_id: str, db: DB, _: ClinicalUser):
+def previsit(patient_id: str, db: DB, user: ClinicalUser):
     p = consult.patient_or_404(db, patient_id)
     return {
-        "facts": consult.previsit_facts(db, p),
+        "facts": consult.previsit_facts(db, p, user),
         "brief": consult.run_out(consult.latest_run(db, "previsit_brief", patient_id=p.id)),
     }
 

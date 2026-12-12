@@ -155,7 +155,7 @@ export interface PatientOverview {
   counts: { documents: number; encounters: number; observations: number };
 }
 
-export interface TimelineEvent { at: string; kind: string; title: string; detail: string | null; ref: Record<string, string> | null; tone: string }
+export interface TimelineEvent { id: string; at: string; kind: string; title: string; detail: string | null; ref: Record<string, string> | null; tone: string }
 
 export interface Source {
   label: string; scope: "patient" | "knowledge" | "record"; document_title: string; document_id?: string;
@@ -183,7 +183,11 @@ export interface ConversationDetail extends Conversation { patient: { id: string
 export interface HealthComponent { component: string; status: "online" | "offline" | "degraded" | "disabled"; detail?: string; error?: string; latency_ms: number; model?: string; stats?: any }
 export interface Health { status: "online" | "offline" | "degraded"; checked_at: string; components: HealthComponent[] }
 
-export interface InboxItem { id: string; type: "identity" | "ingestion" | "lab" | "review" | "draft" | "result" | "follow_up" | "ecg_alert"; priority: "high" | "medium" | "low"; title: string; detail: string | null; patient_id: string | null; patient_name: string | null; mrn: string | null; ref_id: string; at: string }
+export interface InboxItem {
+  id: string; type: "identity" | "ingestion" | "lab" | "review" | "draft" | "result" | "follow_up" | "ecg_alert" | "imaging_alert" | "to_verify" | "to_sign" | "unfinished";
+  priority: "high" | "medium" | "low"; title: string; detail: string | null; patient_id: string | null; patient_name: string | null; mrn: string | null; ref_id: string; at: string;
+  module?: string | null;
+}
 
 export interface Domain { id: string; name: string; group: string; count: number }
 
@@ -259,6 +263,9 @@ export interface PrevisitFacts {
   new_documents: { id: string; title: string; kind: string; date: string }[];
   abnormal_results: { id: string; name: string; value: number | string | null; unit: string | null; flag: string | null; date: string }[];
   orders: { id: string; test_name: string; status: string; ordered_at: string; reason: string | null }[];
+  new_imaging?: { id: string; title: string; modality: string | null; date: string; status: string; impression: string | null; red_flag: boolean }[];
+  new_ecgs?: { id: string; number: string; kind: string; date: string; status: string; priority: string | null; priority_reason: string | null; findings: string[]; signed: boolean }[];
+  critical_alerts?: { kind: "imaging" | "ecg"; ref_id: string; text: string }[];
   last_prescription: Prescription | null;
   follow_up: { date: string; overdue_days: number } | null;
 }

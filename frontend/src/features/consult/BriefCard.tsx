@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { hasModule } from "@/lib/modules";
-import { CalendarClock, ClipboardList, FileText, FlaskConical, HelpCircle, Pill, ShieldAlert, Sparkles } from "lucide-react";
+import { CalendarClock, ClipboardList, FileText, FlaskConical, HelpCircle, Pill, ScanLine, ShieldAlert, Sparkles, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -62,6 +62,16 @@ export function BriefCard({ patientId, canRun: canRunProp, className }: { patien
               </div>
             )}
 
+            {!!f.critical_alerts?.length && (
+              <div role="alert" className="space-y-1 rounded-xl border border-danger/40 bg-danger-soft p-3 text-[0.82rem] text-danger-foreground">
+                {f.critical_alerts.map((a) => (
+                  <Link key={a.kind + a.ref_id + a.text} to={a.kind === "ecg" ? `/ecg/${a.ref_id}` : `/imaging/${a.ref_id}`} className="flex items-start gap-2 font-medium hover:underline">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0" />Critical {a.kind === "ecg" ? "ECG" : "scan"} finding not yet acknowledged: {a.text}
+                  </Link>
+                ))}
+              </div>
+            )}
+
             <div className="grid gap-3 sm:grid-cols-2">
               <FactList icon={<FlaskConical />} title="Results since then" empty="No new abnormal results"
                 items={f.abnormal_results.map((r) => ({ key: r.id, text: <><b>{r.name}</b> {String(r.value)} {r.unit} <span className={cn("font-medium", r.flag === "low" ? "text-info-foreground" : "text-danger-foreground")}>{r.flag}</span></>, sub: fmtDate(r.date) }))} />
@@ -70,6 +80,23 @@ export function BriefCard({ patientId, canRun: canRunProp, className }: { patien
                   ...f.orders.map((o) => ({ key: o.id, text: <><b>{o.test_name}</b> — {o.status === "verified" ? <span className="font-medium text-warning-foreground">result back, not reviewed</span> : o.status === "result_ready" ? "result being checked" : "awaiting result"}</>, sub: `Ordered ${fmtDate(o.ordered_at)}` })),
                   ...f.new_documents.slice(0, 3).map((d) => ({ key: d.id, text: <Link to={`/patients/${patientId}/documents?doc=${d.id}`} className="hover:underline">{d.title}</Link>, sub: fmtDate(d.date) })),
                 ]} />
+              {f.new_imaging?.length || f.new_ecgs?.length ? (
+                <div className="sm:col-span-2">
+                  <FactList icon={<ScanLine />} title="Scans & ECGs since then" empty="None"
+                    items={[
+                      ...(f.new_imaging ?? []).map((s) => ({
+                        key: s.id,
+                        text: <><Link to={`/imaging/${s.id}`} className="font-semibold hover:underline">{s.title}</Link>{" — "}{s.status === "signed" ? <span className={cn(s.red_flag && "font-medium text-danger-foreground")}>{s.impression || "reported"}</span> : <span className="text-muted-foreground">not reported yet</span>}</>,
+                        sub: fmtDate(s.date),
+                      })),
+                      ...(f.new_ecgs ?? []).map((e) => ({
+                        key: e.id,
+                        text: <><Link to={`/ecg/${e.id}`} className="font-semibold hover:underline">{e.kind === "holter" ? "Holter" : "ECG"} {e.number}</Link>{" — "}{e.signed ? e.findings.join(", ") || "reported" : <span className="text-muted-foreground">not signed yet{e.findings.length ? ` · pre-read: ${e.findings.slice(0, 3).join(", ")}` : ""}</span>}{(e.priority === "critical" || e.priority === "urgent") && <Badge tone={e.priority === "critical" ? "danger" : "warning"} className="ml-1.5">{e.priority}</Badge>}</>,
+                        sub: fmtDate(e.date),
+                      })),
+                    ]} />
+                </div>
+              ) : null}
             </div>
 
             <RunError run={brief} />

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Blocks, Building2, CheckCircle2, Circle, GitBranch, ScrollText, ShieldCheck, Sparkles, Users, Workflow, type LucideIcon } from "lucide-react";
+import { AlertTriangle, BarChart3, Blocks, Building2, CheckCircle2, Circle, GitBranch, ScrollText, ShieldCheck, Sparkles, Users, Workflow, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Link, Navigate } from "react-router";
 import { useMe } from "@/api/hooks";
@@ -52,7 +52,7 @@ export default function AdminHomePage() {
   return (
     <div className="space-y-[var(--gap)]">
       <PageHeader title="Administration" description={o.hospital ? `${o.hospital.name} · ${o.hospital.code} · on MED-AI since ${fmtDate(o.hospital.since)}` : undefined}
-        actions={<Button variant="secondary" onClick={() => setWizard(true)}><Sparkles /> Setup guide</Button>} />
+        actions={<div className="flex gap-2"><Button variant="secondary" asChild><Link to="/admin/dashboard"><BarChart3 /> Hospital dashboard</Link></Button><Button variant="secondary" onClick={() => setWizard(true)}><Sparkles /> Setup guide</Button></div>} />
 
       {!o.setup.finished && todo.length > 0 && (
         <Card className="card-pad flex flex-wrap items-center gap-3 border-primary/30 bg-primary-soft/40">
