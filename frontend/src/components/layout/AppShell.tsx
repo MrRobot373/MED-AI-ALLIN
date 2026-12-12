@@ -14,7 +14,7 @@ import { SupportBanner } from "./SupportBanner";
 import { BrandMark } from "./BrandMark";
 import { CommandPaletteProvider, usePalette } from "./CommandPalette";
 import { hasModule } from "@/lib/modules";
-import { NAV, PRIMARY_NAV, RAIL_NAV, visibleFor } from "./nav";
+import { coveredByLonger, NAV, PRIMARY_NAV, RAIL_NAV, visibleFor } from "./nav";
 import { canSeeClinical } from "@/lib/roles";
 import { StatusIndicator } from "./StatusIndicator";
 import { UserMenu } from "./UserMenu";
@@ -73,7 +73,7 @@ function TopBar() {
                 <div key={g.group}>
                   <div className="text-label mb-1 px-2">{g.group}</div>
                   {visibleFor(g.items, me, site).map((i) => (
-                    <NavLink key={i.to} to={i.to} end={i.to === "/"} onClick={() => setMobileOpen(false)} className={({ isActive }) => cn("flex items-center gap-2.5 rounded-full px-3 py-2 text-sm font-medium", isActive ? "bg-strong text-strong-foreground" : "hover:bg-muted")}>
+                    <NavLink key={i.to} to={i.to} end={i.to === "/"} onClick={() => setMobileOpen(false)} className={({ isActive }) => cn("flex items-center gap-2.5 rounded-full px-3 py-2 text-sm font-medium", isActive && !coveredByLonger(i.to, window.location.pathname) ? "bg-strong text-strong-foreground" : "hover:bg-muted")}>
                       <i.icon className="size-4" /> {i.label}
                     </NavLink>
                   ))}
@@ -91,7 +91,7 @@ function TopBar() {
               key={item.to} to={item.to} end={item.to === "/"}
               className={({ isActive }) => cn(
                 "relative flex items-center gap-2 rounded-full px-4 py-2 text-[0.84rem] font-medium transition-all",
-                isActive ? "bg-strong text-strong-foreground shadow-card" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground",
+                isActive && !coveredByLonger(item.to, window.location.pathname) ? "bg-strong text-strong-foreground shadow-card" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground",
               )}
             >
               <item.icon className="size-4" strokeWidth={1.9} />
@@ -134,7 +134,7 @@ function TopBar() {
       </div>
       <nav className="mt-3 flex gap-1 overflow-x-auto md:hidden">
         {primary.map((item) => (
-          <NavLink key={item.to} to={item.to} end={item.to === "/"} className={({ isActive }) => cn("flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium", isActive ? "bg-strong text-strong-foreground" : "glass border text-muted-foreground")}>
+          <NavLink key={item.to} to={item.to} end={item.to === "/"} className={({ isActive }) => cn("flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium", isActive && !coveredByLonger(item.to, window.location.pathname) ? "bg-strong text-strong-foreground" : "glass border text-muted-foreground")}>
             <item.icon className="size-3.5" /> {item.label}
           </NavLink>
         ))}
@@ -157,7 +157,7 @@ function Rail() {
               to={item.to}
               className={({ isActive }) => cn(
                 "flex size-10 items-center justify-center rounded-full transition-all",
-                isActive ? "bg-strong text-strong-foreground shadow-card" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                isActive && !coveredByLonger(item.to, window.location.pathname) ? "bg-strong text-strong-foreground shadow-card" : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
               aria-label={item.label}
             >

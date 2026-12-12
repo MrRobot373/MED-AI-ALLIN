@@ -1,4 +1,4 @@
-import { Activity, BookOpenText, Building2, ClipboardList, Home, Inbox, MessagesSquare, ScanLine, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
+import { Activity, BookOpenText, Building2, ClipboardList, HeartPulse, Home, Inbox, MessagesSquare, ScanLine, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
 import type { Role, Site, User } from "@/api/types";
 import { hasModule, TOOL_MODULES, type ModuleKey } from "@/lib/modules";
 
@@ -27,6 +27,9 @@ const readsImaging = (me: NavPerson) => ["imaging.report", "imaging.verify", "im
 /** ECG is a reading list for the cardiology team and whoever uploads ECGs. */
 const readsEcg = (me: NavPerson) => ["ecg.review", "ecg.sign", "ecg.upload"].some((p) => me.permissions?.includes(p)) && !!me.permissions?.includes("ecg.view");
 
+/** Live Assist is a board for the people who watch the beds (or set them up). */
+const watchesBeds = (me: NavPerson) => ["ecg.live.view", "ecg.live.manage"].some((p) => me.permissions?.includes(p));
+
 const CLINICAL: Role[] = ["admin", "clinician", "viewer"];
 
 /** Centre pill navigation — the clinical workspace. */
@@ -36,6 +39,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { to: "/worklist", label: "Worklist", icon: ClipboardList, module: "orders", when: worksInDepartment },
   { to: "/imaging", label: "Imaging", icon: ScanLine, module: "imaging", when: readsImaging },
   { to: "/ecg", label: "ECG", icon: Activity, module: "ecg", when: readsEcg },
+  { to: "/ecg/live", label: "Live Assist", icon: HeartPulse, module: "ecg_live", when: watchesBeds },
   { to: "/assistant", label: "Assistant", icon: MessagesSquare, shortcut: "G A", roles: CLINICAL, module: "ai_assistant" },
   { to: "/inbox", label: "Inbox", icon: Inbox, badge: "inbox", shortcut: "G I", roles: CLINICAL },
 ];
@@ -59,3 +63,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
   { group: "Workspace", items: PRIMARY_NAV },
   { group: "Tools & administration", items: RAIL_NAV },
 ];
+
+/** A menu item whose address is the start of another item's (ECG and Live Assist) is not lit on that other page. */
+export const coveredByLonger = (to: string, pathname: string) =>
+  to !== "/" && [...PRIMARY_NAV, ...RAIL_NAV].some((i) => i.to !== to && i.to.startsWith(`${to}/`) && pathname.startsWith(i.to));

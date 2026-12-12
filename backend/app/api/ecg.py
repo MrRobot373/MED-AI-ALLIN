@@ -600,6 +600,28 @@ def site_out(s: EcgSiteConfig, names: dict[str, str]) -> dict:
     }
 
 
+@router.get("/ecg/feeds")
+def feed_status(db: DB, _: AdminUser):
+    """What each machine feed has received, the folders carts export into, and whether the receivers listen."""
+    from app.services.ecg import feeds
+
+    cfg = runtime_config.load(db).ecg
+    out = feeds.status(db)
+    out["folders"] = [
+        {"name": f.name, "enabled": f.enabled, "location": f.location, "path": str(feeds.folder_path(db, f.name))}
+        for f in cfg.folder_feeds
+    ]
+    pending = db.scalar(select(func.count()).select_from(EcgAlert).where(EcgAlert.email_status == "pending")) or 0
+    failed = db.scalars(
+        select(EcgAlert).where(EcgAlert.email_status == "failed").order_by(EcgAlert.created_at.desc()).limit(5)
+    ).all()
+    out["email"] = {
+        "pending": pending,
+        "failed": [{"recording_id": a.recording_id, "at": a.created_at, "error": a.email_error} for a in failed],
+    }
+    return out
+
+
 @router.get("/ecg/site-configs")
 def list_site_configs(db: DB, _: AdminUser):
     rows = db.scalars(select(EcgSiteConfig).order_by(EcgSiteConfig.created_at.desc())).all()

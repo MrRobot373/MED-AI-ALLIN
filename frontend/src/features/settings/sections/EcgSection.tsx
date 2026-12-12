@@ -8,6 +8,7 @@ import { useEcgMeta } from "@/features/ecg/ecgMeta";
 import { api, ApiError } from "@/lib/api";
 import { fmtRelative } from "@/lib/utils";
 import { SaveBar, SettingsCard } from "../parts";
+import { EcgFeedsSection } from "./EcgFeedsSection";
 import { useSection } from "../useSection";
 
 const KEY = ["ecg-site-configs"];
@@ -46,6 +47,7 @@ export function EcgSection() {
         </SettingsCard>
       )}
       <SiteThresholds />
+      <EcgFeedsSection s={s} />
     </div>
   );
 }

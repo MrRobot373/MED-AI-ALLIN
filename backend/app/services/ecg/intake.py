@@ -188,7 +188,7 @@ def find_patient(db: Session, mrn: str | None) -> Patient | None:
 
 def create_recording(
     db: Session,
-    user: User,
+    user: User | None,
     data: bytes,
     filename: str,
     declared_mime: str | None,
@@ -200,7 +200,9 @@ def create_recording(
     clinical_question: str | None = None,
     fs: float | None = None,
     units: str | None = None,
+    source: str = "",
 ) -> EcgRecording:
+    """Store one recording. ``user`` is None for a machine feed; ``source`` then names the feed."""
     if not data:
         raise AppError("Choose the ECG file to upload.")
     if len(data) > MAX_BYTES:
@@ -226,6 +228,14 @@ def create_recording(
             )
 
     order, link = _pick_order(db, patient, order_id, kind)
+    his = None
+    if order is None:
+        from app.services.ecg import hl7in
+
+        his = hl7in.take_order(db, patient)
+        if his is not None:
+            location = location or his.location
+            clinical_question = clinical_question or his.reason
     department_id = (order.department_id if order else None) or departments.route_order(
         db, "cardiology", patient.registered_branch_id
     )
@@ -249,12 +259,24 @@ def create_recording(
         location=(location or "").strip()[:120],
         clinical_question=((clinical_question or "").strip() or (order.reason if order else None) or None),
         file_patient=file_patient,
-        summary={"order_link": link, "leads": sorted(parsed.leads), "seconds": info.get("seconds")},
+        summary={
+            "order_link": link,
+            "leads": sorted(parsed.leads),
+            "seconds": info.get("seconds"),
+            **({"source": source[:80]} if source else {}),
+            **(
+                {"his_order": {"placer": his.placer_number, "doctor": his.doctor, "sender": his.sender}}
+                if his is not None
+                else {}
+            ),
+        },
         duration_s=float(info.get("seconds") or 0) or None,
-        uploaded_by=user.id,
+        uploaded_by=user.id if user else None,
     )
     db.add(rec)
     db.flush()
+    if his is not None:
+        his.recording_id = rec.id
     folder = hospitals.uploads_root(db) / "ecg" / patient.id
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{rec.id}_{_safe(rec.filename)}"
@@ -272,11 +294,12 @@ def create_recording(
         db,
         user,
         "ecg.upload",
-        f"Uploaded {'Holter recording' if kind == 'holter' else '12-lead ECG'} {rec.number} ({rec.source_format})",
+        f"{'Received' if source else 'Uploaded'} {'Holter recording' if kind == 'holter' else '12-lead ECG'} "
+        f"{rec.number} ({rec.source_format}){f' from {source}' if source else ''}",
         entity_type="ecg_recording",
         entity_id=rec.id,
         patient_id=patient.id,
-        details={"format": rec.source_format, "order_id": rec.order_id, "kind": kind},
+        details={"format": rec.source_format, "order_id": rec.order_id, "kind": kind, "source": source or None},
     )
     return rec
 
@@ -407,6 +430,10 @@ def raise_alert(db: Session, rec: EcgRecording) -> EcgAlert | None:
         reason=rec.priority_reason or "",
         location=rec.location or "",
     )
+    from app.services.ecg import notify
+
+    if notify.wanted(db, alert.level):
+        alert.email_status = "pending"
     db.add(alert)
     return alert
 

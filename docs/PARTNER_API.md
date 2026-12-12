@@ -10,6 +10,8 @@ in **Settings → Integrations**. All requests use HTTPS and the header `Authori
 | `POST /api/integration/v1/prescriptions/{id}/dispensed` `{"dispensed_by": "City Pharmacy", "note": "…"}` | `prescriptions:dispense` | The prescription with its dispensed record. A second call returns **409** |
 | `GET /api/integration/v1/visits?since=<ISO time>&limit=100` | `visits:read` | Completed visits with the services given |
 | `GET /api/integration/v1/patients/{mrn}` | `patients:read` | Name, age, sex, date of birth, phone |
+| `POST /api/integration/v1/ecg/recordings` (multipart: `file`, optional `location`) | `ecg:upload` | `201 {"received": "ECG-2026-00042"}`. The patient is found by the MRN in the file; the same ECG sent again is answered with "already uploaded". `422` with the reason when the file cannot be read or names no registered MRN. Needs the hospital's ECG module |
+| `POST /api/integration/v1/hl7` (body: one HL7 v2 message) | `hl7:send` | The HL7 ACK (`MSA|AA`, or `AE`/`AR` with the reason). ADT A01/A04/A05/A08/A28/A31 register or update the patient, A40 merges (MRG-1 into PID-3), ORM O01 / OMG O19 give the patient's next ECG its ordering doctor, ward and question (ORC-1 `CA` cancels) |
 
 Errors: `401` key missing/invalid/expired/revoked · `403` the key lacks the scope · `404` not found · `409` already dispensed · `422` invalid input.
 

@@ -18,6 +18,7 @@ python-docx>=1.1
 openpyxl>=3.1
 pillow>=10.4
 pydicom>=2.4
+pynetdicom>=2.1
 numpy>=1.26
 # ECG engine
 scipy>=1.11

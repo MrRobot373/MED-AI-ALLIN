@@ -29,7 +29,7 @@ per-hospital modules, roles and customization.
 | `scripts/` | `setup.sh`, `dev.sh`, `demo.sh`, `make-bundle.sh` |
 | `knowledge-packs/`, `patient-files/` | Reference library packs and fictional demo patients |
 | `tools/` | Vendor tools (licence issuing, load test) |
-| `reference/cardiotic-ai` | What is left of the ECG source (`MrRobot373/Cardiotic-AI` @ `63b6b2f`, ported in M7–M8): `ml/` (research code, kept for retraining) and `server/` (source for M7b, deleted after it) |
+| `reference/cardiotic-ai` | What is left of the ECG source (`MrRobot373/Cardiotic-AI` @ `63b6b2f`, ported in M7–M8 and M7b): `ml/` (research code, kept for retraining) |
 | `docs/history/` | The original med-ai README and build brief |
 
 The product itself grew from `MrRobot373/med-ai` @ `710ece1`.

@@ -32,7 +32,11 @@ CATALOG: tuple[Module, ...] = (
         "Scans and slides with an AI draft report, radiologist sign-off and scan chat.",
     ),
     Module("ecg", "ECG", "12-lead ECG and Holter: AI analysis, critical-result alerts and cardiologist sign-off."),
-    Module("ecg_live", "Live ECG monitoring", "Bedside ECG streams and alarms (larger hospitals).", planned=True),
+    Module(
+        "ecg_live",
+        "Live Assist (bedside ECG)",
+        "Advisory flags from bedside-monitor ECG streams in OT / ICU (larger hospitals). Never replaces monitor alarms.",
+    ),
     Module("letters", "Certificates and letters", "Medical certificates, fitness certificates, referrals."),
     Module("knowledge", "Knowledge library", "The hospital's own guidelines and protocols, searchable by AI."),
     Module("integrations", "Integrations", "Partner API keys, webhooks and data exports."),

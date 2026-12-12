@@ -302,16 +302,17 @@ imaging requests too. In the big-hospital demo Dr. Farah Khan has a Radiologist 
 | ☑ | M7.4 Review and sign | Triage, findings edit with versions, sign with password/2FA re-confirmation, amend rules (port from `store.py`). |
 | ☑ | M7.5 Outputs | Report PDF; HL7 ORU and FHIR export; result to ordering doctor; report written as a patient document for the assistant. |
 | ☑ | M7.6 Holter | 24 h analysis in chunks (the engine's own), signal kept as int16 for paging (`/signal?start=&seconds=`), beat relabelling with counts and burden, Holter report PDF/HL7/FHIR. |
-| ◐ | M7.7 Notifications | In-app: `ecg_alerts` raised on analysis (levels set in Settings → `ecg.alert_levels`), shown in the inbox until acknowledged or signed. Email waits for the messaging gateway. |
-| ☐ | M7.8 Feeds (big hospitals) | Watched folder and DICOM receiver for ECG carts; HL7 ADT/orders in. **Split to M7b.** Carts can already post to `POST /api/ecg/recordings` (patient by MRN in the file). |
-| ☐ | M7.9 Live Assist | Bed streams, advisory flags, acknowledgement; module `ecg_live`, off by default. **Split to M7b.** |
+| ☑ | M7.7 Notifications | In-app: `ecg_alerts` raised on analysis (levels set in Settings → `ecg.alert_levels`), shown in the inbox until acknowledged or signed. **M7b:** e-mail to ward / on-call addresses through the hospital's own mail server (Settings → E-mail, `app/services/mail.py`); the alert row is the outbox, retried 1, 2, 4… min, six tries; no patient name or MRN in the e-mail. |
+| ☑ | M7.8 Feeds (big hospitals) | **M7b** (`app/services/ecg/feeds.py`, `hl7in.py`): folder feeds under `ECG_FEEDS_DIR/<hospital code>/<feed>` (processed / failed + reason), DICOM C-STORE receiver per hospital (AE title, port, allowed AE titles and networks), HL7 MLLP listener (ADT A01/A04/A05/A08/A28/A31 register / update, A40 merge, ORM O01 / OMG O19 → `ecg_his_orders` used by the next ECG within 24 h, ORC-1 CA cancels). Partner API `POST /api/integration/v1/ecg/recordings` (`ecg:upload`) and `/hl7` (`hl7:send`). Status per feed in Settings → ECG. `ECG_FEED_LISTENERS=false` keeps ports closed. |
+| ☑ | M7.9 Live Assist | **M7b** (`app/services/ecg/live.py`, `app/api/ecg_live.py`): module `ecg_live`; beds with device keys (hash only), `POST /api/ecg/live/ingest`, 5-minute memory buffer, last minute analysed every 5 s, flags AF / ventricular run / pause / slow / fast stored in `ecg_live_flags` and audit-logged, the same ongoing finding kept as one flag; paused on noise; silent mode per hospital (on by default) or bed; permissions `ecg.live.view` / `ecg.live.manage`; `python -m app.cli live-simulator`. |
 | ☑ | M7.10 Tests | `tests/test_ecg_module.py`: order → upload → pre-read → review → sign → inbox/document/PDF/HL7/FHIR/QR check → amend; Holter relabel; unreadable files, wrong leads, upload by MRN; alerts; site thresholds; isolation. The route-wide isolation test covers every ECG route. |
 
 **Done when:** an uploaded 12-lead ECG for an ordered patient is analysed, reviewed and signed by a cardiologist,
 exported as PDF/HL7/FHIR, and appears in the doctor's inbox and the assistant's sources.
 
-**Status (2026-12-10):** done for the "done when" above. Still open, as **M7b** (after M8): cart feeds (watched
-folder, DICOM receiver, HL7 ADT/orders in), Live Assist, and email for critical ECGs once the messaging gateway exists.
+**Status (2026-12-12):** done, including M7b (cart feeds, DICOM receiver, HL7 ADT / orders in, Live Assist, alert
+e-mails). Not done: DICOM and HL7 over TLS on the listeners (put them on the hospital network or behind a VPN; the
+partner API is HTTPS), and SMS / WhatsApp alerts (the rest of the messaging gateway).
 The ECG analysis runs on the hospital's server like an ECG cart's built-in reading, so it does not wait for the
 patient's AI consent; a cardiologist confirms every report.
 
@@ -324,10 +325,10 @@ patient's AI consent; a cardiologist confirms every report.
 | ☑ | M8.1 ECG worklist | `/ecg` reading list (critical first, to read / repeat / signed / unreadable, 12-lead or Holter, search); the M4 worklist row shows "Upload ECG" for an ECG order and then "Read ECG"; the order links to the ECG; patient "ECG" tab; front-desk "ECG" upload; ECG alerts in the inbox. |
 | ☑ | M8.2 12-lead review | `/ecg/:id`: the tracing on ECG paper (3×4 with rhythm strip, 12×1, median beats; 5/10/20 mm/mV); accept/reject every finding, add findings, correct measurements (QTc worked out again), comment, send for reading, ask for a repeat, sign and amend with the password; history and details; PDF, HL7, FHIR and the original file. |
 | ☑ | M8.3 Holter screens | Ten-second pages with a slider, jump to the next/previous abnormal beat, list of abnormal beats, relabel a beat from its letter on the strip; counts and findings; report as for 12-lead. |
-| ☐ | M8.4 Live Assist board | Beds, flags, acknowledge (when module on). **Moved to M7b** with Live Assist itself. |
+| ☑ | M8.4 Live Assist board | **M7b:** `/ecg/live` — beds by unit with the last 8 s strip, heart rate, rhythm, SpO2 / BP from the monitor, flags with "Reviewed"; beds, keys and silent mode in Settings → ECG. |
 | ☑ | M8.5 Site thresholds and integration settings | Settings → ECG: which priorities raise an alert, "decide on every finding", the AF setting, and the hospital's thresholds (upload, use, back to the model's own). Integration settings come with the M7b feeds. |
 | ☑ | M8.6 Browser tests | `frontend/e2e/ecg.spec.ts`: order → upload from the chart → pre-read → reject/accept, edit QT, comment → sign → PDF/HL7 → order verified and linked; Holter page, next abnormal beat, relabel. Fixtures in `frontend/e2e/fixtures` (PTB-XL, MIT-BIH excerpts). |
-| ☑ | M8.7 Retire Cardiotic copy | Deleted except `ml/` (research) and `server/` (source for M7b, delete after). Regulatory drafts moved to `docs/compliance/ecg/`; engine licences and training-data terms in `THIRD_PARTY_NOTICES.md`. |
+| ☑ | M8.7 Retire Cardiotic copy | Deleted except `ml/` (research); `server/` removed after M7b. Regulatory drafts moved to `docs/compliance/ecg/`; engine licences and training-data terms in `THIRD_PARTY_NOTICES.md`. |
 
 Also in this step (answer to the open question on scan sign-off): **Settings → Imaging → "Doctors may sign their
 own scan reports"**, off by default. When on, the doctor who ordered a scan (or uploaded it, with no order) can edit

@@ -78,6 +78,8 @@ CATALOG: tuple[Permission, ...] = (
     Permission("ecg.upload", "ECG", "Upload or receive ECG recordings"),
     Permission("ecg.review", "ECG", "Review ECG findings, relabel Holter beats, send for reading or repeat"),
     Permission("ecg.sign", "ECG", "Sign and amend ECG reports (with password re-entry)"),
+    Permission("ecg.live.view", "ECG", "See the Live Assist board and review its advisory flags"),
+    Permission("ecg.live.manage", "ECG", "Set up Live Assist beds and device keys; see silent-mode flags"),
     Permission("nursing.vitals", "Nursing", "Record vitals and nursing notes", planned=True),
     Permission("reception.queue", "Reception", "Run the live queue", planned=True),
 )
@@ -128,7 +130,14 @@ TEMPLATES: tuple[dict, ...] = (
         "name": "Nurse",
         "base_role": "viewer",
         "description": "Reads charts, records vitals, registers patients and uses AI tools. Cannot prescribe.",
-        "permissions": ["clinical.read", "patients.register", "ai.use", "vitals.write", "nursing.vitals"],
+        "permissions": [
+            "clinical.read",
+            "patients.register",
+            "ai.use",
+            "vitals.write",
+            "nursing.vitals",
+            "ecg.live.view",
+        ],
     },
     {
         "key": "doctor",
@@ -180,6 +189,7 @@ TEMPLATES: tuple[dict, ...] = (
             "ecg.upload",
             "ecg.review",
             "ecg.sign",
+            "ecg.live.view",
             "worklist.work",
             "results.verify",
         ],

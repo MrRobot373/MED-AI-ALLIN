@@ -19,6 +19,7 @@ Runtime dependencies and their licences. Versions are those resolved in the lock
 | qdrant-client | Apache-2.0 |
 | pypdfium2 (PDFium) | Apache-2.0 / BSD-3-Clause |
 | reportlab | BSD-3-Clause |
+| pynetdicom (ECG DICOM receiver) | MIT |
 | python-docx | MIT |
 | openpyxl | MIT |
 | Pillow | MIT-CMU |

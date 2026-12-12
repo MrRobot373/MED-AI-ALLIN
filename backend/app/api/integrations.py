@@ -7,7 +7,7 @@ import io
 import json
 from datetime import date, datetime, timedelta
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -492,3 +492,32 @@ def export_prescriptions(db: DB, user: WriteUser, start: date, end: date):
         ],
         f"prescriptions-{start}-{end}.csv",
     )
+
+
+# ------------------------------------------------------------------------------------------------ ECG machines (M7b)
+@partner.post("/ecg/recordings", status_code=201)
+async def partner_ecg_upload(request: Request, db: DB, file: UploadFile = File(...), location: str | None = Form(None)):
+    """An ECG from a cart or an ECG management system. The patient is found by the MRN in the file. Needs a key with
+    the `ecg:upload` scope and the hospital's ECG module. The same ECG sent twice is answered 200 with its number."""
+    from app.services import entitlements
+    from app.services.ecg import feeds
+
+    token = integration.authenticate(db, request, "ecg:upload")
+    entitlements.require(db, None, "ecg")
+    ok, msg = feeds.import_bytes(db, f"API key {token.name}", await file.read(), file.filename or "ecg", location or "")
+    if not ok:
+        raise HTTPException(422, msg)
+    return {"received": msg}
+
+
+@partner.post("/hl7")
+async def partner_hl7(request: Request, db: DB):
+    """One HL7 v2 message (ADT or an ECG order) in the body; the answer is the HL7 ACK. Needs `hl7:send`."""
+    from app.services import entitlements
+    from app.services.ecg import feeds
+
+    integration.authenticate(db, request, "hl7:send")
+    entitlements.require(db, None, "ecg")
+    body = (await request.body())[:2_000_000].decode("utf-8", "replace")
+    ack = feeds.receive_hl7(db.info["hospital_id"], body.strip("\x0b\x1c\r\n ") + "\r")
+    return Response(ack, media_type="x-application/hl7-v2+er7")

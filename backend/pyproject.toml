@@ -21,6 +21,7 @@ dependencies = [
   "openpyxl>=3.1",
   "pillow>=10.4",
   "pydicom>=2.4",
+  "pynetdicom>=2.1",
   "numpy>=1.26",
   # ECG engine (ecg_engine/, vendored from Cardiotic AI): ONNX models on the CPU, ECG file readers
   "scipy>=1.11",

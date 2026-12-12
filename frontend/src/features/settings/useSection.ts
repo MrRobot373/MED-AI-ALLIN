@@ -7,7 +7,7 @@ export type SettingsView = Record<string, any> & { index_status: { reindex_requi
 
 export const useSettingsView = () => useQuery({ queryKey: ["settings"], queryFn: () => api<SettingsView>("/api/settings") });
 
-const SECRET_KEYS = ["api_key", "pubmed_api_key"];
+const SECRET_KEYS = ["api_key", "pubmed_api_key", "password"];
 
 /** Draft state for one admin settings section with dirty tracking, save and test. */
 export function useSection(section: string) {

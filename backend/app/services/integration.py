@@ -52,6 +52,8 @@ SCOPES = {
     "visits:read": "Read completed visits and the services given (for billing)",
     "prescriptions:dispense": "Tell the clinic a prescription was dispensed",
     "metrics:read": "Read health counters (no patient data) for monitoring",
+    "ecg:upload": "Send ECG recordings from carts or an ECG management system (patient by MRN in the file)",
+    "hl7:send": "Send HL7 v2 patients (ADT) and ECG orders (ORM / OMG) from the hospital system",
 }
 EVENTS = {
     "prescription.finalized": "A doctor issued a prescription",

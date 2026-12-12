@@ -23,6 +23,7 @@ from app.api import (
     departments,
     documents,
     ecg,
+    ecg_live,
     imaging,
     integrations,
     knowledge,
@@ -172,6 +173,30 @@ async def _webhook_worker() -> None:
             logger.warning("Webhook delivery pass failed", exc_info=True)
 
 
+async def _ecg_worker() -> None:
+    """ECG machine feeds (folders, DICOM and HL7 receivers) every 3 s, Live Assist analysis every 5 s and alert
+    e-mails every 10 s (M7b)."""
+    from app.services.ecg import feeds, live, notify
+
+    n = 0
+    while True:
+        await asyncio.sleep(1)
+        n += 1
+        for every, job, what in (
+            (3, feeds.tick, "ECG feeds"),
+            (5, live.tick, "Live Assist"),
+            (10, notify.deliver_due, "alert e-mail"),
+        ):
+            if n % every:
+                continue
+            try:
+                await asyncio.to_thread(job)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.warning("%s pass failed", what, exc_info=True)
+
+
 async def _backup_scheduler() -> None:
     """Takes the daily backup at the clinic's configured time. Checked once a minute."""
     from zoneinfo import ZoneInfo
@@ -261,11 +286,15 @@ async def lifespan(app: FastAPI):
         tasks.append(asyncio.create_task(_backup_scheduler()))
         tasks.append(asyncio.create_task(_webhook_worker()))
         tasks.append(asyncio.create_task(_maintenance_loop()))
+        tasks.append(asyncio.create_task(_ecg_worker()))
     try:
         yield
     finally:
         for t in tasks:
             t.cancel()
+        from app.services.ecg import feeds
+
+        feeds.stop_all()
 
 
 def create_app(*, skip_migrations: bool = False) -> FastAPI:
@@ -326,9 +355,11 @@ def create_app(*, skip_migrations: bool = False) -> FastAPI:
         worklist,
         imaging,
         ecg,
+        ecg_live,
         platform_api,
     ):
         app.include_router(r.router)
+    app.include_router(ecg_live.ingest_router)
     for sub in (integrations.admin, integrations.partner, integrations.exports):
         app.include_router(sub)
 

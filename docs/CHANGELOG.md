@@ -1,5 +1,30 @@
 # Changelog
 
+## M7b — ECG machine feeds, Live Assist and alert e-mails (2026-12-12)
+
+- **ECGs arrive by themselves.** Settings → ECG → **Folder feeds**: name a feed and MED-AI shows the folder an ECG
+  cart or ECG management system (MUSE, TraceMaster, SEMA…) should export into. Finished files are read, analysed and
+  moved to "processed", or to "failed" with the reason beside them. Each feed shows what it received and its last
+  problem.
+- **DICOM receiver** for carts that send ECGs over the network (12-lead, general and ambulatory ECG), with its own
+  AE title and port, and optionally only listed machines and addresses.
+- **HL7 from the hospital system** (MLLP): ADT registers and updates patients, A40 merges two charts, and an ECG
+  order (ORM / OMG) gives the next ECG of that patient its ordering doctor, ward and question.
+- **Partner API** for interface engines without a network port: send ECG files (`ecg:upload`) and HL7 messages
+  (`hl7:send`) over HTTPS with an API key.
+- **Settings → E-mail:** your own mail server, with a test button. **Settings → ECG → Alert e-mails:** each ECG alert
+  is also e-mailed to a ward or on-call address. The e-mail carries no patient name or number, so it is safe on a
+  pager gateway. Failed sends are retried six times over about half an hour.
+- **Live Assist** (module "Live Assist (bedside ECG)"): add a bed in Settings → ECG and give its monitor gateway the
+  device key (shown once). The **Live Assist** board shows each bed's last seconds of ECG, heart rate, rhythm and
+  the monitor's SpO2 / blood pressure, with advisory flags (possible AF, ventricular run, pause, slow or fast rate)
+  to mark as reviewed. While the signal is noisy the analysis pauses and says so. **Silent mode** (on by default)
+  records flags but shows them only to whoever manages Live Assist, until the hospital's silent-mode study is done.
+  Flags never replace, delay or silence the monitor's alarms.
+- `python -m app.cli live-simulator` streams an ECG file as a monitor gateway would, for testing and training.
+- Installations that must not open network ports set `ECG_FEED_LISTENERS=false`; `ECG_FEEDS_DIR` moves the feeds
+  folder.
+
 ## M8 — ECG screens (2026-12-10)
 
 - **ECG** in the menu for the cardiology team and whoever uploads ECGs: a reading list with critical ECGs on top

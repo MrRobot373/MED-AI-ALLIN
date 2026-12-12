@@ -80,6 +80,32 @@ def update_section(section: str, body: dict, db: DB, admin: AdminUser):
     return out
 
 
+class MailTestIn(BaseModel):
+    to: str
+    overrides: dict = {}
+
+
+@router.post("/mail/test")
+def test_mail(body: MailTestIn, db: DB, admin: AdminUser):
+    """Send a test e-mail with the saved (or the form's unsaved) mail settings."""
+    from app.services import mail
+
+    try:
+        cfg = _with_overrides(db, "mail", {**body.overrides, "enabled": True}).mail
+        to = runtime_config._addresses([body.to])
+    except (ValidationError, ValueError) as exc:
+        raise HTTPException(422, str(exc).split("\n")[-1][:200]) from exc
+    msg = mail.message(cfg, to, "MED-AI test e-mail", "This is a test e-mail from MED-AI. Mail settings work.\n")
+    try:
+        mail.sender(cfg, msg)
+    except mail.MailError as exc:
+        return {"ok": False, "error": str(exc)}
+    audit.record(
+        db, admin, "settings.mail_test", f"Sent a test e-mail to {to[0]}", entity_type="settings", entity_id="mail"
+    )
+    return {"ok": True}
+
+
 class TestIn(BaseModel):
     # Unsaved values from the form; secrets omitted fall back to the stored ones.
     overrides: dict = {}

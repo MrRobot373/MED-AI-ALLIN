@@ -39,6 +39,7 @@ const ReadingListPage = lazy(() => import("@/features/imaging/ReadingListPage"))
 const StudyPage = lazy(() => import("@/features/imaging/StudyPage"));
 const EcgListPage = lazy(() => import("@/features/ecg/EcgListPage"));
 const EcgPage = lazy(() => import("@/features/ecg/EcgPage"));
+const LiveBoardPage = lazy(() => import("@/features/ecg/LiveBoardPage"));
 const EcgTab = lazy(() => import("@/features/workspace/EcgTab"));
 const WorklistPage = lazy(() => import("@/features/worklist/WorklistPage"));
 // The MED-AI provider's console: its own sign-in, never mixed with a hospital's.
@@ -114,6 +115,7 @@ export const router = createBrowserRouter([
       { path: "imaging", element: mod("imaging", <ReadingListPage />) },
       { path: "imaging/:studyId", element: mod("imaging", <StudyPage />) },
       { path: "ecg", element: mod("ecg", <EcgListPage />) },
+      { path: "ecg/live", element: mod("ecg_live", <LiveBoardPage />) },
       { path: "ecg/:recordingId", element: mod("ecg", <EcgPage />) },
       {
         path: "patients/:patientId",

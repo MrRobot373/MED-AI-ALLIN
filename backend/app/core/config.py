@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     clamav_port: int = Field(default=3310, alias="CLAMAV_PORT")
     clamav_fail_closed: bool = Field(default=True, alias="CLAMAV_FAIL_CLOSED")
 
+    # ECG machine feeds (M7b). Each hospital's watched folders live under ECG_FEEDS_DIR/<hospital code>/<feed>;
+    # the network receivers (DICOM, HL7 MLLP) open the ports a hospital's administrator chooses. An installation that
+    # must not open ports (shared hosting) sets ECG_FEED_LISTENERS=false.
+    ecg_feeds_dir_override: Path | None = Field(default=None, alias="ECG_FEEDS_DIR")
+    ecg_feed_listeners: bool = Field(default=True, alias="ECG_FEED_LISTENERS")
+
     # First-run administrator. Created only when the users table is empty.
     bootstrap_admin_email: str = Field(default="admin@demo-clinic.example", alias="BOOTSTRAP_ADMIN_EMAIL")
     bootstrap_admin_password: str = Field(default="Admin@2026", alias="BOOTSTRAP_ADMIN_PASSWORD")
@@ -100,6 +106,10 @@ class Settings(BaseSettings):
     @property
     def backup_dir(self) -> Path:
         return self.backup_dir_override or (self.data_dir / "backups")
+
+    @property
+    def ecg_feeds_dir(self) -> Path:
+        return self.ecg_feeds_dir_override or (self.data_dir / "feeds")
 
     @property
     def vector_dir(self) -> Path:

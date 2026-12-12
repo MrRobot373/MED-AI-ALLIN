@@ -46,3 +46,9 @@ Open the prescription or letter → note the time → tell your administrator. A
   comment and sign with your password. A change after signing is an amendment with a reason; the earlier report is
   kept.
 - Clinics without a radiologist: an administrator can let doctors sign their own scan reports (Settings → Imaging).
+- ECGs from carts connected to MED-AI (a shared folder, DICOM or the hospital system) arrive by themselves, with the
+  ward and ordering doctor from the hospital system's order when there is one.
+- **Live Assist** (OT / ICU, where the hospital has it): the board shows each bed's ECG, heart rate and rhythm, with
+  advisory flags (possible AF, ventricular run, pause, slow or fast rate). Mark a flag **Reviewed** once you have
+  looked at the patient. Flags never replace the monitor's alarms: always follow the monitor and the patient. While
+  the hospital runs its silent-mode study you will not see flags yet.

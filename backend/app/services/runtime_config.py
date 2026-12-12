@@ -11,12 +11,13 @@ document can evolve without migrations.
 
 from __future__ import annotations
 
+import ipaddress
 import threading
 import time
 from dataclasses import dataclass
 from typing import Literal
 
-from pydantic import BaseModel, Field, PrivateAttr
+from pydantic import BaseModel, Field, PrivateAttr, field_validator, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -245,6 +246,83 @@ class ImagingConfig(BaseModel):
     doctors_may_sign: bool = False
 
 
+def _networks(values: list[str]) -> list[str]:
+    out = []
+    for v in values:
+        v = str(v).strip()
+        if not v:
+            continue
+        try:
+            out.append(str(ipaddress.ip_network(v, strict=False)))
+        except ValueError:
+            raise ValueError(f"not an IP address or network: {v}") from None
+    return out
+
+
+def _addresses(values: list[str]) -> list[str]:
+    out = [str(v).strip() for v in values if str(v).strip()]
+    bad = next((a for a in out if "@" not in a or " " in a or len(a) > 200), None)
+    if bad:
+        raise ValueError(f"not an e-mail address: {bad}")
+    return out
+
+
+class MailConfig(BaseModel):
+    """Outgoing e-mail through the hospital's own mail server (used for critical ECG e-mails)."""
+
+    enabled: bool = False
+    host: str = Field("", max_length=200)
+    port: int = Field(587, ge=1, le=65535)
+    security: Literal["starttls", "ssl", "none"] = "starttls"
+    username: str = Field("", max_length=200)
+    password: str | None = None
+    sender: str = Field("", max_length=200)
+
+    @model_validator(mode="after")
+    def _complete(self):
+        if self.enabled:
+            if not self.host.strip():
+                raise ValueError("e-mail needs the mail server's address")
+            _addresses([self.sender] if self.sender else ["(no sender)"])
+        return self
+
+
+class EcgFolderFeed(BaseModel):
+    """A folder an ECG cart or ECG management system exports files into (under the hospital's feeds folder)."""
+
+    name: str = Field(..., pattern=r"^[A-Za-z0-9][A-Za-z0-9 _-]{0,39}$")
+    enabled: bool = True
+    location: str = Field("", max_length=120)
+
+
+class EcgDicomFeed(BaseModel):
+    """DICOM C-STORE receiver for ECG waveform objects."""
+
+    enabled: bool = False
+    port: int = Field(11112, ge=1024, le=65535)
+    ae_title: str = Field("MEDAI", pattern=r"^[A-Z0-9_ ]{1,16}$")
+    allowed_ae_titles: list[str] = []  # empty: any calling machine
+    allowed_hosts: list[str] = []  # IP addresses / networks; empty: any
+    location: str = Field("", max_length=120)
+
+    _hosts = field_validator("allowed_hosts")(classmethod(lambda cls, v: _networks(v)))
+
+    @field_validator("allowed_ae_titles")
+    @classmethod
+    def _aets(cls, v: list[str]) -> list[str]:
+        return [a.strip().upper()[:16] for a in v if a.strip()]
+
+
+class EcgHl7Feed(BaseModel):
+    """HL7 v2 over MLLP from the hospital system: patients (ADT) and ECG orders (ORM / OMG)."""
+
+    enabled: bool = False
+    port: int = Field(2576, ge=1024, le=65535)
+    allowed_hosts: list[str] = []
+
+    _hosts = field_validator("allowed_hosts")(classmethod(lambda cls, v: _networks(v)))
+
+
 class EcgConfig(BaseModel):
     """ECG (M7): 12-lead ECGs and Holter recordings analysed by the ECG engine and signed by a cardiologist."""
 
@@ -255,6 +333,29 @@ class EcgConfig(BaseModel):
     af_mode: str = Field("balanced", max_length=30)
     # A signature needs a decision (accept / reject) on every statement the engine made.
     decide_every_statement: bool = True
+    # E-mail for each alert to a ward or on-call address (through Settings → E-mail). The e-mail carries no patient
+    # name or MRN: the recording number, location, reason and a link, so it is safe on a pager gateway.
+    email_alerts: bool = False
+    email_to: list[str] = Field(default_factory=list, max_length=10)
+    # Machine feeds (M7b).
+    folder_feeds: list[EcgFolderFeed] = Field(default_factory=list, max_length=20)
+    dicom: EcgDicomFeed = Field(default_factory=EcgDicomFeed)
+    hl7: EcgHl7Feed = Field(default_factory=EcgHl7Feed)
+    # Live Assist: flags are recorded but shown only to its managers until the hospital's silent-mode study is done.
+    live_silent: bool = True
+
+    _to = field_validator("email_to")(classmethod(lambda cls, v: _addresses(v)))
+
+    @model_validator(mode="after")
+    def _feeds(self):
+        names = [f.name.lower() for f in self.folder_feeds]
+        if len(set(names)) != len(names):
+            raise ValueError("two folder feeds have the same name")
+        if self.email_alerts and not self.email_to:
+            raise ValueError("alert e-mails need at least one address")
+        if self.dicom.enabled and self.hl7.enabled and self.dicom.port == self.hl7.port:
+            raise ValueError("the DICOM and HL7 receivers need different ports")
+        return self
 
 
 class ConsentConfig(BaseModel):
@@ -334,6 +435,7 @@ class RuntimeConfig(BaseModel):
     orders: OrdersConfig = Field(default_factory=OrdersConfig)
     imaging: ImagingConfig = Field(default_factory=ImagingConfig)
     ecg: EcgConfig = Field(default_factory=EcgConfig)
+    mail: MailConfig = Field(default_factory=MailConfig)
     # Fingerprint of the embedding setup the vector index was built with. When the
     # current embedding config no longer matches, the UI asks for a re-index.
     index_signature: str | None = None
@@ -360,6 +462,7 @@ SECTIONS = (
     "orders",
     "imaging",
     "ecg",
+    "mail",
 )
 # (section, field) pairs holding secrets.
 SECRET_FIELDS: tuple[tuple[str, str], ...] = (
@@ -369,6 +472,7 @@ SECRET_FIELDS: tuple[tuple[str, str], ...] = (
     ("embeddings", "api_key"),
     ("reranker", "api_key"),
     ("vector_store", "api_key"),
+    ("mail", "password"),
 )
 
 _KEY = "runtime"
