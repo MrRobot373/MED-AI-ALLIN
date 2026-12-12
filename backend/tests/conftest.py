@@ -100,6 +100,10 @@ def _env(monkeypatch, ai):
     import shutil
 
     shutil.rmtree(_TMP / "vectors", ignore_errors=True)
+    # A session a test left open holds a lock on PostgreSQL that would block dropping the tables.
+    from sqlalchemy.orm import close_all_sessions
+
+    close_all_sessions()
     app_db.Base.metadata.drop_all(app_db.engine)
     with app_db.engine.begin() as conn:
         conn.execute(text("DROP TABLE IF EXISTS chunks_fts"))

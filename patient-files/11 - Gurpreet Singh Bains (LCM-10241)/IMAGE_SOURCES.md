@@ -17,6 +17,6 @@ The pictures in this folder are real, de-identified medical images from openly l
 
 ## ECG & cardiology/2026-10-07 Holter strip - signal.csv
 
-- Source: MIT-BIH Arrhythmia Database (PhysioNet), record 233, lead MLII, 600–660 s, 360 samples a second, mV
+- Source: MIT-BIH Arrhythmia Database (PhysioNet), record 233, lead MLII, 1500–1560 s, 360 samples a second, mV (a different minute from the browser-test fixture)
 - Licence: ODC-By 1.0
 - Citation: Moody GB, Mark RG. The impact of the MIT-BIH Arrhythmia Database. IEEE Eng Med Biol 2001;20(3):45-50. Goldberger AL et al. PhysioNet. Circulation 2000;101(23):e215-e220.

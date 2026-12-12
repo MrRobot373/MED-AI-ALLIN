@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -55,6 +55,36 @@ from app.services import branches, hospitals, runtime_config
 from app.services import platform as platform_service
 
 logger = get_logger(__name__)
+
+
+@contextmanager
+def startup_lock():
+    """Several server processes (or machines) starting together take turns to migrate and set up the database."""
+    from sqlalchemy import text
+
+    from app.db import engine
+
+    if engine.dialect.name == "postgresql":
+        with engine.connect() as conn:
+            conn.execute(text("SELECT pg_advisory_lock(7310042)"))
+            try:
+                yield
+            finally:
+                conn.execute(text("SELECT pg_advisory_unlock(7310042)"))
+                conn.commit()
+        return
+    try:
+        import fcntl
+    except ImportError:  # Windows: one process per installation
+        yield
+        return
+    path = get_settings().data_dir / ".startup.lock"
+    with open(path, "w") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)
 
 
 def run_migrations() -> None:
@@ -287,9 +317,10 @@ async def lifespan(app: FastAPI):
         )
     s.data_dir.mkdir(parents=True, exist_ok=True)
     s.uploads_dir.mkdir(parents=True, exist_ok=True)
-    if getattr(app.state, "skip_migrations", False) is False:
-        run_migrations()
-    bootstrap()
+    with startup_lock():
+        if getattr(app.state, "skip_migrations", False) is False:
+            run_migrations()
+        bootstrap()
     tasks: list[asyncio.Task] = []
     if getattr(app.state, "skip_migrations", False) is False:
         tasks.append(asyncio.create_task(_recover_documents()))

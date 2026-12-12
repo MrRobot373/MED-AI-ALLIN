@@ -15,11 +15,19 @@ async function signIn(page: Page) {
 
 test("the patient timeline filters by kind, search and date", async ({ page }) => {
   await signIn(page);
-  const patients = await (await page.request.get("/api/patients")).json();
-  const p = patients[0];
-  const { counts } = (await (await page.request.get(`/api/patients/${p.id}/timeline/kinds`)).json()) as { counts: Record<string, number> };
+  const patients = (await (await page.request.get("/api/patients")).json()) as { id: string }[];
   const LABEL: Record<string, string> = { encounter: "Visits", document: "Documents", labs: "Lab results", condition: "Diagnoses", medication: "Medicines", prescription: "Prescriptions", order: "Orders" };
-  const kind = Object.keys(LABEL).find((k) => (counts[k] ?? 0) > 0)!;
+  // The first patient whose timeline has one of these kinds (some demo patients only have scans or ECGs).
+  let p: { id: string } | undefined;
+  let counts: Record<string, number> = {};
+  let kind: string | undefined;
+  for (const candidate of patients) {
+    counts = ((await (await page.request.get(`/api/patients/${candidate.id}/timeline/kinds`)).json()) as { counts: Record<string, number> }).counts;
+    kind = Object.keys(LABEL).find((k) => (counts[k] ?? 0) > 0);
+    if (kind) { p = candidate; break; }
+  }
+  expect(p, "a patient with visits, documents or results").toBeTruthy();
+  if (!p || !kind) return;
   const label = LABEL[kind];
   await page.goto(`/patients/${p.id}/timeline`);
   const group = page.getByRole("group", { name: "Show on the timeline" });

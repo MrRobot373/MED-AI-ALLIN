@@ -35,13 +35,22 @@ def keygen(args) -> int:
     out.mkdir(parents=True, exist_ok=True)
     priv_path, pub_path = out / "licence_private.pem", out / "licence_public.pem"
     if priv_path.exists() and not args.force:
-        print(f"{priv_path} already exists. Refusing to overwrite a signing key (use --force if you are sure).", file=sys.stderr)
+        print(
+            f"{priv_path} already exists. Refusing to overwrite a signing key (use --force if you are sure).",
+            file=sys.stderr,
+        )
         return 1
     key = Ed25519PrivateKey.generate()
-    priv_path.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+    priv_path.write_bytes(
+        key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+    )
     priv_path.chmod(0o600)
-    pub_path.write_bytes(key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo))
-    print(f"Private key: {priv_path}  (keep secret, keep backed up)\nPublic key:  {pub_path}  (goes into backend/app/assets/)")
+    pub_path.write_bytes(
+        key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+    )
+    print(
+        f"Private key: {priv_path}  (keep secret, keep backed up)\nPublic key:  {pub_path}  (goes into backend/app/assets/)"
+    )
     return 0
 
 

@@ -347,16 +347,16 @@ and sign its report; the report says "Reported by the treating doctor, not by a 
 
 ---
 
-## M10 — Release candidate (M–L)
+## M10 — Release candidate (M–L) — M10.2–10.6 ☑ done 2026-12-12; M10.1 waits for the models and API key
 
 | ☐ | Task | Detail |
 |---|---|---|
 | ☐ | M10.1 Real-model evaluation | On a GPU: med-ai evaluation suite (extraction, retrieval, abstention, grounding) + an imaging test set + ECG engine results; written report with pass thresholds per feature. |
-| ☐ | M10.2 Security pass | Dependency audit, secrets scan, permission and isolation test review, threat model update; external pen-test booked. |
-| ☐ | M10.3 Performance | Load test with several hospitals and realistic data; PostgreSQL run. |
-| ☐ | M10.4 Demo data | Demo hospital(s) with patients, scans and ECGs from openly licensed datasets. |
-| ☐ | M10.5 Documentation | Admin guide, doctor guide, reception guide, radiology guide, superadmin guide, API docs. |
-| ☐ | M10.6 Legal/compliance pack | Third-party notices for the merged product, model and dataset licence check, intended-use statement draft, DPDP notes. |
+| ☑ | M10.2 Security pass | Dependency audit, secrets scan, permission and isolation test review, threat model update; external pen-test booked. Done 2026-12-12: audits clean, CI audit + key scan, route guard test, docs hidden in production, compliance/THREAT_MODEL.md. **Pen-test booking: owner.** |
+| ☑ | M10.3 Performance | Load test with several hospitals and realistic data; PostgreSQL run. Done 2026-12-12: 3 × 5,000 patients, SQLite and PostgreSQL, 0 errors up to 60 staff; start-up race fixed (PERFORMANCE.md). |
+| ☑ | M10.4 Demo data | Demo hospital(s) with patients, scans and ECGs from openly licensed datasets. Done 2026-12-12: 13 studies, 2 ECGs (PTB-XL, MIT-BIH). Owner: confirm the Shenzhen X-ray and two mirror licences. |
+| ☑ | M10.5 Documentation | Admin guide, doctor guide, reception guide, radiology guide, superadmin guide, API docs. Done 2026-12-12 (ADMIN_GUIDE, RADIOLOGY_GUIDE new; PARTNER_API completed). |
+| ☑ | M10.6 Legal/compliance pack | Third-party notices for the merged product, model and dataset licence check, intended-use statement draft, DPDP notes. Done 2026-12-12 (compliance/LICENCE_INVENTORY, INTENDED_USE, DPDP additions). Owner: CinC 2017 and MedGemma terms with counsel. |
 
 ---
 

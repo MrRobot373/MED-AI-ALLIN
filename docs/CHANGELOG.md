@@ -1,5 +1,27 @@
 # Changelog
 
+## M10 — Release candidate: security, PostgreSQL, demo data, guides, compliance pack (2026-12-12)
+
+- **Demo data:** the demo hospital now has 13 imaging studies (X-ray, CT, MRI, ultrasound; a two-image HRCT) built from
+  the patient files' openly licensed scans, and two real ECGs pre-read by the engine: a 12-lead in atrial fibrillation
+  (PTB-XL 4335, flagged urgent) and a Holter strip (MIT-BIH 233). Running the seed again adds nothing twice.
+- **Security pass:** no known vulnerabilities in the server or web dependencies (vitest and react-router upgraded); the
+  automatic checks on every push now run a dependency audit and scan the whole git history for leaked keys; a new test
+  checks every one of the 352 server routes asks who is calling unless it is deliberately public (sign-in, verify pages,
+  waiting-room display, signed device feeds); the API description (`/api/docs`) is no longer served in production.
+  New product-wide threat model (docs/compliance/THREAT_MODEL.md).
+- **PostgreSQL:** supported and tested (whole backend suite on PostgreSQL 16). Full-text search uses PostgreSQL's own
+  index; an empty database is built and marked current on first start; optional `postgres` extra and Docker build
+  argument `WITH_POSTGRES=1`. Backups on PostgreSQL use `pg_dump` (OPERATIONS.md).
+- **Several app processes:** start-up now takes a lock (PostgreSQL advisory lock, or a lock file for SQLite), so
+  processes or machines starting together no longer race to set up the database (found by the load test).
+- **Load test:** `tools/loadgen.py` builds several hospitals of invented patients; `tools/loadtest.py` spreads staff
+  over them and adds the timeline and inbox. Results for 15–60 staff on SQLite and PostgreSQL: docs/PERFORMANCE.md.
+- **Documentation:** new hospital-admin and radiology guides; Partner API document completed (FHIR prescriptions,
+  metrics, bedside monitor gateways); README links every guide.
+- **Compliance pack:** intended-use statement (draft), licence inventory of every package, model and demo dataset
+  (with the items the owner must confirm), third-party notices updated, DPDP notes for the merged product.
+
 ## M9 — One patient timeline, cross-module inbox and the hospital dashboard (2026-12-12)
 
 - **Timeline** (patient → Timeline): visits, prescriptions, orders and results, lab values, documents, scans, ECGs,
