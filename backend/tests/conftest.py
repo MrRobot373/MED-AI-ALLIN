@@ -10,7 +10,8 @@ from pathlib import Path
 
 _TMP = Path(tempfile.mkdtemp(prefix="gms-test-"))
 os.environ["DATA_DIR"] = str(_TMP)
-os.environ["DATABASE_URL"] = f"sqlite:///{(_TMP / 'test.db').as_posix()}"
+# TEST_DATABASE_URL runs the suite on another database (e.g. PostgreSQL, M10.3); SQLite in a temp folder otherwise.
+os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{(_TMP / 'test.db').as_posix()}"
 os.environ["BOOTSTRAP_ADMIN_EMAIL"] = "admin@test.local"
 os.environ["BOOTSTRAP_ADMIN_PASSWORD"] = "Admin@12345"
 os.environ["APP_SECRET_KEY"] = "test-secret"

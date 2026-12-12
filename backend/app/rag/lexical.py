@@ -92,6 +92,19 @@ def build_match_query(query: str) -> str | None:
     return " OR ".join(dict.fromkeys(terms))
 
 
+def _postgres(db: Session) -> bool:
+    return db.get_bind().dialect.name == "postgresql"
+
+
+def _terms(query: str) -> list[str]:
+    out = []
+    for tok in _TOKEN.findall(query.lower()):
+        tok = tok.strip(".-")
+        if len(tok) >= 2 and tok not in _STOP:
+            out.append(tok)
+    return list(dict.fromkeys(out))
+
+
 def index_chunks(db: Session, rows: list[tuple[str, str]]) -> None:
     if rows:
         db.execute(text("INSERT INTO chunks_fts (text, chunk_id) VALUES (:t, :c)"), [{"t": t, "c": c} for c, t in rows])
@@ -120,14 +133,28 @@ def search(
     match = build_match_query(query)
     if not match or limit <= 0:
         return []
-    sql = (
-        "SELECT c.id, bm25(chunks_fts) AS s FROM chunks_fts "
-        "JOIN chunks c ON c.id = chunks_fts.chunk_id JOIN documents d ON d.id = c.document_id "
-        "WHERE chunks_fts MATCH :m AND c.hospital_id = :hid AND c.scope = :scope "
-        "AND d.status = 'ready' AND d.is_active = 1"
-    )
     # Raw SQL is not filtered by app.tenancy, so the hospital condition is written here.
-    params: dict = {"m": match, "hid": require_hospital(db), "scope": scope, "k": limit}
+    params: dict = {"hid": require_hospital(db), "scope": scope, "k": limit}
+    if _postgres(db):
+        # Any of the terms, each through the same English stemming as the index; ts_rank_cd is "higher is better".
+        terms = _terms(query)
+        for i, t in enumerate(terms):
+            params[f"t{i}"] = t
+        tsq = " || ".join(f"plainto_tsquery('english', :t{i})" for i in range(len(terms)))
+        sql = (
+            f"SELECT c.id, -ts_rank_cd(chunks_fts.tsv, q) AS s FROM chunks_fts CROSS JOIN ({'SELECT ' + tsq} AS q) qq "
+            "JOIN chunks c ON c.id = chunks_fts.chunk_id JOIN documents d ON d.id = c.document_id "
+            "WHERE chunks_fts.tsv @@ q AND c.hospital_id = :hid AND c.scope = :scope "
+            "AND d.status = 'ready' AND d.is_active"
+        )
+    else:
+        params["m"] = match
+        sql = (
+            "SELECT c.id, bm25(chunks_fts) AS s FROM chunks_fts "
+            "JOIN chunks c ON c.id = chunks_fts.chunk_id JOIN documents d ON d.id = c.document_id "
+            "WHERE chunks_fts MATCH :m AND c.hospital_id = :hid AND c.scope = :scope "
+            "AND d.status = 'ready' AND d.is_active"
+        )
     if patient_id:
         sql += " AND c.patient_id = :pid"
         params["pid"] = patient_id

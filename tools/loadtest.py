@@ -6,7 +6,8 @@
 
 Needs a non-production server (production requires two-step verification, which a script cannot do) with N clinician
 accounts, and LOGIN_RATE_LIMIT_ATTEMPTS raised so that signing in N users is not throttled. Each virtual user signs in,
-then repeats a realistic mix: day list, patient search, open a chart, read results, write a problem-list entry.
+then repeats a realistic mix: day list, patient search, open a chart, read results and prescriptions, the timeline,
+the inbox, write a problem-list entry. tools/loadgen.py makes the data and accounts (several hospitals).
 """
 
 from __future__ import annotations
@@ -22,7 +23,8 @@ import httpx
 
 async def user(n: int, a, stop: float, stats: dict) -> None:
     async with httpx.AsyncClient(base_url=a.url, timeout=30, verify=False) as c:
-        r = await c.post("/api/auth/login", json={"email": a.email_pattern.format(n=n), "password": a.password})
+        h, k = n % a.hospitals, n // a.hospitals  # spread people over the hospitals
+        r = await c.post("/api/auth/login", json={"email": a.email_pattern.format(n=k, h=h), "password": a.password})
         if r.status_code != 200:
             stats.setdefault("login_failed", []).append(r.status_code)
             return
@@ -48,8 +50,12 @@ async def user(n: int, a, stop: float, stats: dict) -> None:
                 await timed("chart", c.get(f"/api/patients/{pid}/overview"))
             elif roll < 0.80:
                 await timed("results", c.get(f"/api/patients/{pid}/observations"))
-            elif roll < 0.92:
+            elif roll < 0.86:
                 await timed("prescriptions", c.get(f"/api/patients/{pid}/prescriptions"))
+            elif roll < 0.90:
+                await timed("timeline", c.get(f"/api/patients/{pid}/timeline"))
+            elif roll < 0.93:
+                await timed("inbox", c.get("/api/inbox"))
             else:
                 await timed("write", c.post(f"/api/patients/{pid}/conditions", json={"name": f"Load test {random.randint(1, 99999)}"}))
             await asyncio.sleep(random.uniform(0.2, 1.0))  # a person reads between clicks
@@ -64,7 +70,8 @@ async def main() -> int:
     ap.add_argument("--url", required=True)
     ap.add_argument("--users", type=int, default=10)
     ap.add_argument("--seconds", type=int, default=30)
-    ap.add_argument("--email-pattern", default="load{n}@test.local")
+    ap.add_argument("--email-pattern", default="load{n}@test.local", help="{n}: person, {h}: hospital")
+    ap.add_argument("--hospitals", type=int, default=1, help="spread users over this many hospitals ({h} in the pattern)")
     ap.add_argument("--password", required=True)
     a = ap.parse_args()
     stats: dict = {}

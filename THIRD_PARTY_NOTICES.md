@@ -1,6 +1,7 @@
 # Third-party notices
 
 Runtime dependencies and their licences. Versions are those resolved in the lockfile / environment at the time of writing.
+The complete list, including indirect dependencies, models and the demo data, is in `docs/compliance/LICENCE_INVENTORY.md`.
 
 ## Backend (Python)
 
@@ -19,7 +20,10 @@ Runtime dependencies and their licences. Versions are those resolved in the lock
 | qdrant-client | Apache-2.0 |
 | pypdfium2 (PDFium) | Apache-2.0 / BSD-3-Clause |
 | reportlab | BSD-3-Clause |
+| pydicom | MIT |
 | pynetdicom (ECG DICOM receiver) | MIT |
+| certifi | MPL-2.0 (unmodified) |
+| psycopg (optional PostgreSQL driver) | LGPL-3.0 (unmodified, separately installed) |
 | python-docx | MIT |
 | openpyxl | MIT |
 | Pillow | MIT-CMU |

@@ -18,6 +18,9 @@ per-hospital modules, roles and customization.
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | What changed, milestone by milestone |
 | [docs/ANALYSIS.md](docs/ANALYSIS.md) | Analysis of the three source projects |
 | [docs/FEATURES.md](docs/FEATURES.md) | Features of the clinic core as inherited from med-ai |
+| Guides | [Doctor](docs/DOCTOR_GUIDE.md) · [Reception](docs/FRONT_DESK_GUIDE.md) · [Radiology](docs/RADIOLOGY_GUIDE.md) · [Hospital admin](docs/ADMIN_GUIDE.md) · [Superadmin console](docs/PLATFORM-CONSOLE.md) · [Operations](docs/OPERATIONS.md) · [Partner API](docs/PARTNER_API.md) |
+| [docs/compliance/](docs/compliance/) | Intended use, threat model, licence inventory, DPDP readiness |
+| [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | Measured speed on SQLite and PostgreSQL with several hospitals |
 
 ## Repository layout
 

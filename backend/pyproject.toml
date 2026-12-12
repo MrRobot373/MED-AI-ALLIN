@@ -35,6 +35,8 @@ dependencies = [
 # In-process embedding / reranking models (sentence-transformers + torch). Optional:
 # the same roles can be served by Ollama or any OpenAI-compatible endpoint instead.
 local-models = ["sentence-transformers>=3.0"]
+# PostgreSQL instead of the built-in SQLite file (DATABASE_URL=postgresql+psycopg://…); see docs/OPERATIONS.md.
+postgres = ["psycopg[binary]>=3.2"]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6", "matplotlib>=3.8"]  # matplotlib: ECG printout tests
 
 [tool.pytest.ini_options]

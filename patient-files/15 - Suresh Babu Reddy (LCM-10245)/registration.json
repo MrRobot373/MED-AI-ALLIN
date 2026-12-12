@@ -117,5 +117,13 @@
       "date": "2026-09-25",
       "load": true
     }
+  ],
+  "ecg_recordings": [
+    {
+      "file": "ECG & cardiology/2026-08-02 ECG 12-lead - signal.csv",
+      "date": "2026-08-02",
+      "location": "Emergency",
+      "question": "Stroke work-up: rhythm, ischaemia"
+    }
   ]
 }

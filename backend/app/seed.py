@@ -1,6 +1,6 @@
 """Loads the clinic's starting data.
 
-    python -m app.seed demo          # staff accounts, the 15 patient files, knowledge packs
+    python -m app.seed demo          # staff accounts, the 15 patient files (scans and ECGs included), knowledge packs
     python -m app.seed big-hospital  # departments with their doctors and desks (spec §5), no patients
     python -m app.seed knowledge     # (re)load knowledge packs only
     python -m app.seed today         # put today's expected patients on the day list again
@@ -419,8 +419,8 @@ def seed_patients(db, clinician: User, root: Path = PATIENT_FILES) -> list[str]:
         db.commit()
         folder = reg_path.parent
         for meta in reg["documents"]:
-            if not meta.get("load", True):
-                continue
+            if not meta.get("load", True) or is_scan(meta):
+                continue  # scan images become imaging studies (seed_studies)
             path = folder / meta["file"]
             try:
                 doc = documents.create(
@@ -442,9 +442,102 @@ def seed_patients(db, clinician: User, root: Path = PATIENT_FILES) -> list[str]:
             "%s — %s: chart created, %d documents queued",
             p.mrn,
             p.full_name,
-            sum(1 for m in reg["documents"] if m.get("load", True)),
+            sum(1 for m in reg["documents"] if m.get("load", True) and not is_scan(m)),
         )
     return created
+
+
+SCAN_SUFFIXES = (".jpg", ".jpeg", ".png", ".dcm")
+
+
+def is_scan(meta: dict) -> bool:
+    return meta.get("kind") == "imaging" and Path(meta["file"]).suffix.lower() in SCAN_SUFFIXES
+
+
+def _study_title(file: str) -> str:
+    """'Radiology/2026-09-22 HRCT chest - axial (upper).dcm' → 'HRCT chest'."""
+    stem = Path(file).stem
+    stem = stem[11:] if len(stem) > 11 and stem[4] == "-" and stem[10] == " " else stem
+    return stem.split(" - ")[0].strip()
+
+
+def _modality(title: str, metas: list[dict]) -> str | None:
+    from app.services.imaging import detect
+
+    found = detect.normalise(title)
+    if found in (None, "other") and any("scan image" in m["file"].lower() for m in metas):
+        return "ultrasound"  # an obstetric 'anomaly scan' is an ultrasound
+    return found
+
+
+def seed_studies(db, clinician: User, root: Path = PATIENT_FILES) -> int:
+    """The demo's scans (openly licensed images, see each folder's IMAGE_SOURCES.md) as imaging studies awaiting
+    their report, and its ECG signals (PTB-XL, MIT-BIH) as ECG recordings pre-read by the on-site engine. Images of
+    one examination on one day form one study. Running it again adds nothing."""
+    from app.models import EcgRecording, ImagingStudy
+    from app.services.ecg import intake as ecg_intake
+    from app.services.imaging import intake as img_intake
+
+    made = 0
+    for reg_path in patient_folders(root):
+        reg = json.loads(reg_path.read_text(encoding="utf-8"))
+        p = db.scalars(select(Patient).where(Patient.mrn == reg["uhid"])).first()
+        if p is None:
+            continue
+        folder = reg_path.parent
+        groups: dict[tuple, list[dict]] = {}
+        for meta in reg["documents"]:
+            if meta.get("load", True) and is_scan(meta):
+                groups.setdefault((meta.get("date"), _study_title(meta["file"])), []).append(meta)
+        for (day, title), metas in groups.items():
+            if db.scalars(
+                select(ImagingStudy).where(
+                    ImagingStudy.patient_id == p.id, ImagingStudy.title == title, ImagingStudy.study_date == _d(day)
+                )
+            ).first():
+                continue
+            files = [
+                (Path(m["file"]).name, (folder / m["file"]).read_bytes(), MIME.get(Path(m["file"]).suffix.lower()))
+                for m in metas
+            ]
+            try:
+                img_intake.create_study(
+                    db,
+                    clinician,
+                    p,
+                    files,
+                    modality=_modality(title, metas),
+                    body_part=orders_svc.guess_body_part(title),
+                    title=title,
+                    study_date=_d(day),
+                )
+                made += 1
+            except AppError as exc:
+                logger.warning("Skipping scan %s for %s: %s", title, p.mrn, exc.message)
+        for ecg in reg.get("ecg_recordings", []):
+            path = folder / ecg["file"]
+            if db.scalars(
+                select(EcgRecording).where(EcgRecording.patient_id == p.id, EcgRecording.filename == path.name)
+            ).first():
+                continue
+            try:
+                rec = ecg_intake.create_recording(
+                    db,
+                    clinician,
+                    path.read_bytes(),
+                    path.name,
+                    "text/csv",
+                    patient=p,
+                    location=ecg.get("location"),
+                    clinical_question=ecg.get("question"),
+                )
+                rec.recorded_at = _at(_d(ecg["date"]), 9, 30)
+                db.commit()
+                ecg_intake.analyze(db, rec)
+                made += 1
+            except AppError as exc:
+                logger.warning("Skipping ECG %s for %s: %s", path.name, p.mrn, exc.message)
+    return made
 
 
 def seed_today(db, clinician: User, root: Path = PATIENT_FILES) -> int:
@@ -539,6 +632,7 @@ def main(argv: list[str]) -> int:
             orders_svc.load_starter(db)
             ids += seed_knowledge(db, admin)
             ids += seed_patients(db, clinician)
+            logger.info("%d scans and ECGs added", seed_studies(db, clinician))
             seed_today(db, clinician)
         elif cmd == "big-hospital":
             made = seed_big_hospital(db)

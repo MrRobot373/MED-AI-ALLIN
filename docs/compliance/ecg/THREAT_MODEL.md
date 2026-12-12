@@ -1,4 +1,7 @@
-# Threat model (DRAFT, STRIDE)
+# ECG engine threat model (DRAFT, STRIDE) — background
+
+> The product-wide threat model is `docs/compliance/THREAT_MODEL.md`. This page is the ECG engine's, from the
+> Cardiotic project; some controls named here (scrypt, OIDC, the standalone engine service) are not part of MED-AI.
 
 Scope: the single-container product on a hospital server (web app, API, engine, database, DICOM/HL7 ports, outbound HIS link, identity providers, backups). **Assumes** the
 hospital supplies the network perimeter, TLS reverse proxy, endpoint protection, patching of the host and Docker, physical security and a time source. Not a

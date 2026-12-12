@@ -152,5 +152,13 @@
       "date": "2026-10-07",
       "load": true
     }
+  ],
+  "ecg_recordings": [
+    {
+      "file": "ECG & cardiology/2026-10-07 Holter strip - signal.csv",
+      "date": "2026-10-07",
+      "location": "Cardiology OPD",
+      "question": "Palpitations with exertional chest pain"
+    }
   ]
 }

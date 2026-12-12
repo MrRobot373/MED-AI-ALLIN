@@ -95,11 +95,20 @@ def system_session() -> Session:
     return SessionLocal(info={"unscoped": True})
 
 
-# Lexical (BM25) index over chunk text. Kept outside the ORM metadata because it is an
-# FTS5 virtual table; `chunk_id` is the join key back to `chunks`.
+# Lexical (BM25) index over chunk text. Kept outside the ORM metadata: an FTS5 virtual table on SQLite, a table with
+# a generated tsvector and a GIN index on PostgreSQL; `chunk_id` is the join key back to `chunks`.
 FTS_DDL = (
     "CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(text, chunk_id UNINDEXED, tokenize='porter unicode61')"
 )
+FTS_DDL_POSTGRES = (
+    "CREATE TABLE IF NOT EXISTS chunks_fts (chunk_id VARCHAR(36) PRIMARY KEY, text TEXT NOT NULL, "
+    "tsv tsvector GENERATED ALWAYS AS (to_tsvector('english', text)) STORED)",
+    "CREATE INDEX IF NOT EXISTS ix_chunks_fts_tsv ON chunks_fts USING gin (tsv)",
+)
+
+
+def fts_ddl(dialect: str) -> tuple[str, ...]:
+    return FTS_DDL_POSTGRES if dialect == "postgresql" else (FTS_DDL,)
 
 
 def init_db() -> None:
@@ -107,4 +116,5 @@ def init_db() -> None:
 
     Base.metadata.create_all(engine)
     with engine.begin() as conn:
-        conn.execute(text(FTS_DDL))
+        for ddl in fts_ddl(engine.dialect.name):
+            conn.execute(text(ddl))

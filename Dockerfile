@@ -28,13 +28,16 @@ FROM demo-${WITH_DEMO} AS demo
 
 FROM ${REGISTRY}python:3.12-slim-bookworm
 ARG VERSION=dev
+# WITH_POSTGRES=1 adds the PostgreSQL driver (psycopg, LGPL-3.0, used unmodified) for multi-hospital installs.
+ARG WITH_POSTGRES=0
 LABEL org.opencontainers.image.title="MED-AI" org.opencontainers.image.version="${VERSION}"
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 DATA_DIR=/data APP_ENV=production
 WORKDIR /app/backend
 COPY backend/pyproject.toml backend/requirements.txt ./
 RUN --mount=type=secret,id=ca,required=false \
     if [ -f /run/secrets/ca ]; then export PIP_CERT=/run/secrets/ca SSL_CERT_FILE=/run/secrets/ca REQUESTS_CA_BUNDLE=/run/secrets/ca; fi; \
-    pip install -r requirements.txt
+    pip install -r requirements.txt && \
+    if [ "$WITH_POSTGRES" = "1" ]; then pip install "psycopg[binary]>=3.2,<4"; fi
 COPY backend/ ./
 RUN --mount=type=secret,id=ca,required=false \
     if [ -f /run/secrets/ca ]; then export PIP_CERT=/run/secrets/ca SSL_CERT_FILE=/run/secrets/ca REQUESTS_CA_BUNDLE=/run/secrets/ca; fi; \

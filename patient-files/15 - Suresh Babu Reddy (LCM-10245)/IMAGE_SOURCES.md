@@ -8,3 +8,9 @@ The pictures in this folder are real, de-identified medical images from openly l
 - Licence: Apache 2.0 (dataset mirror); released openly by the Ministry of Health
 - Citation: Koç U et al. Artificial intelligence in healthcare competition (TEKNOFEST-2021): stroke data set. Eurasian J Med 2022;54(3):248-258.
 
+
+## ECG & cardiology/2026-08-02 ECG 12-lead - signal.csv
+
+- Source: PTB-XL ECG database v1.0.3 (PhysioNet), ECG 3009 (test fold), 12 leads in mV, resampled to 250 samples a second
+- Licence: CC BY 4.0
+- Citation: Wagner P et al. PTB-XL, a large publicly available electrocardiography dataset. Sci Data 2020;7:154. Goldberger AL et al. PhysioNet. Circulation 2000;101(23):e215-e220.

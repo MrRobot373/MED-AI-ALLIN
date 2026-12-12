@@ -50,7 +50,7 @@ and answers questions with citations to the exact source. The doctor always deci
 | Layer | Technology | Why |
 |---|---|---|
 | Backend | Python 3.12, **FastAPI**, Pydantic 2, Uvicorn | Typed API, streaming responses, automatic validation |
-| Database | **SQLite** (WAL mode, foreign keys on) via **SQLAlchemy 2** + **Alembic** migrations (3 so far); any SQLAlchemy URL via `DATABASE_URL` | Zero-ops for a clinic; one file to back up |
+| Database | **SQLite** (WAL mode, foreign keys on) via **SQLAlchemy 2** + **Alembic** migrations (3 so far); or **PostgreSQL** via `DATABASE_URL` (tested; see OPERATIONS.md) | Zero-ops for a clinic; one file to back up |
 | Full-text search | SQLite **FTS5** (BM25) | Exact terms: drug names, lab codes, ICD codes |
 | Vector search | **Qdrant** — embedded (local folder) or a Qdrant server | Meaning-based retrieval, no external service by default |
 | AI providers | **Ollama** (native) or any **OpenAI-compatible** endpoint (LM Studio, vLLM, llama.cpp, OpenAI, OpenRouter, Groq, Together) | Bring your own models |

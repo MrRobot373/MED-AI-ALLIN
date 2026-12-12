@@ -64,6 +64,16 @@ def run_migrations() -> None:
     cfg = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     cfg.set_main_option("script_location", str(Path(__file__).resolve().parents[1] / "migrations"))
     cfg.set_main_option("sqlalchemy.url", get_settings().resolved_database_url)
+    from sqlalchemy import inspect
+
+    from app import db as app_db
+
+    if app_db.engine.dialect.name != "sqlite" and not inspect(app_db.engine).get_table_names():
+        # A new PostgreSQL database is built from the models and marked as up to date; the migrations (written for
+        # SQLite installations from 0001 on) then apply to later upgrades only.
+        app_db.init_db()
+        command.stamp(cfg, "head")
+        return
     command.upgrade(cfg, "head")
 
 
@@ -298,12 +308,14 @@ async def lifespan(app: FastAPI):
 
 
 def create_app(*, skip_migrations: bool = False) -> FastAPI:
+    # The API description is for developers: not served in production, where it would map every endpoint for anyone.
+    public_docs = not get_settings().is_production
     app = FastAPI(
         title="MED-AI",
         version=system.APP_VERSION,
         lifespan=lifespan,
-        docs_url="/api/docs",
-        openapi_url="/api/openapi.json",
+        docs_url="/api/docs" if public_docs else None,
+        openapi_url="/api/openapi.json" if public_docs else None,
         redoc_url=None,
     )
     app.state.skip_migrations = skip_migrations

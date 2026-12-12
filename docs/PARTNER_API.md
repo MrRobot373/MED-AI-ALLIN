@@ -7,11 +7,14 @@ in **Settings → Integrations**. All requests use HTTPS and the header `Authori
 |---|---|---|
 | `GET /api/integration/v1/prescriptions?since=<ISO time>&limit=100&after=<id>` | `prescriptions:read` | Issued prescriptions, oldest first; `next` is the id to pass as `after` for the next page |
 | `GET /api/integration/v1/prescriptions/{id}` | `prescriptions:read` | One issued prescription (drafts are never visible) |
+| `GET /api/integration/v1/prescriptions/{id}/fhir` | `prescriptions:read` | The same prescription as an HL7 FHIR R4 Bundle (Patient, Practitioner, MedicationRequest), `application/fhir+json` |
 | `POST /api/integration/v1/prescriptions/{id}/dispensed` `{"dispensed_by": "City Pharmacy", "note": "…"}` | `prescriptions:dispense` | The prescription with its dispensed record. A second call returns **409** |
 | `GET /api/integration/v1/visits?since=<ISO time>&limit=100` | `visits:read` | Completed visits with the services given |
 | `GET /api/integration/v1/patients/{mrn}` | `patients:read` | Name, age, sex, date of birth, phone |
 | `POST /api/integration/v1/ecg/recordings` (multipart: `file`, optional `location`) | `ecg:upload` | `201 {"received": "ECG-2026-00042"}`. The patient is found by the MRN in the file; the same ECG sent again is answered with "already uploaded". `422` with the reason when the file cannot be read or names no registered MRN. Needs the hospital's ECG module |
 | `POST /api/integration/v1/hl7` (body: one HL7 v2 message) | `hl7:send` | The HL7 ACK (`MSA|AA`, or `AE`/`AR` with the reason). ADT A01/A04/A05/A08/A28/A31 register or update the patient, A40 merges (MRG-1 into PID-3), ORM O01 / OMG O19 give the patient's next ECG its ordering doctor, ward and question (ORC-1 `CA` cancels) |
+
+| `GET /api/integration/v1/metrics` | `metrics:read` | Prometheus metrics for the hospital's monitoring |
 
 Errors: `401` key missing/invalid/expired/revoked · `403` the key lacks the scope · `404` not found · `409` already dispensed · `422` invalid input.
 
@@ -58,3 +61,20 @@ def verify(secret: str, header: str, body: bytes) -> bool:
 The QR code opens `https://<clinic server>/verify/rx/<id>?s=<signature>`; the page calls
 `GET /api/verify/rx/{id}?s=…` which returns validity, issue date, organisation and doctor — never patient details.
 Letters use `/api/verify/letter/{id}?s=…`.
+
+## Bedside monitor gateways (Live Assist)
+
+Not a partner key: each bed has its own **device key**, created in Settings → ECG → Live Assist and shown once.
+
+`POST /api/ecg/live/ingest` with header `X-Device-Token: lv_…` and body
+`{"fs": 250, "units": "mV", "samples": [0.01, 0.02, …], "vitals": {"spo2": 97, "bp": "120/80"}}` — 1 to 60 seconds of
+one lead at 100–1000 samples a second (`units` `mV`, or `uV` for microvolts). Answers `{"bed": "ICU-3",
+"buffered_s": 42.0}`. `401` unknown or missing key · `403` the hospital's Live Assist module is off · `422` bad body.
+Send every few seconds; MED-AI analyses the last minutes on its own schedule. `python -m app.cli live-simulator`
+streams a file the same way for testing.
+
+## Full reference
+
+Development and demonstration installations describe every endpoint at `/api/docs` (OpenAPI). Production
+installations do not serve it; ask your MED-AI provider for the reference of your version. Only the endpoints on
+this page are a stable contract: everything else is the web app's own API and may change between versions.

@@ -47,3 +47,17 @@ Indian medical-council conduct rules have required outpatient records to be kept
 inpatient/medico-legal cases and for children until they reach majority plus a margin). Confirm the current requirement,
 choose a period, and apply it to **both** the live data and the off-site backups (the product keeps the 14 newest
 automatically; the off-site script keeps 30 — set deliberately).
+
+## MED-AI additions (M10 review)
+
+What changed since this mapping was written, and what it means:
+
+| Change | Effect on DPDP | Product | Hospital / provider |
+|---|---|---|---|
+| **Several hospitals on one installation** (provider-hosted) | The **MED-AI provider hosting it is a Data Processor** for every hospital on it | Each hospital's data kept apart (`HOSPITAL-ISOLATION.md`); provider console cannot open records except through a time-limited, audited support session | Data processing agreement between provider and each hospital; provider's own security and breach duties |
+| **Consent module** (M3.4) | Consent for record use and for AI can be recorded per patient | Settings → Consent: what is asked, how it is recorded, whether AI needs it | Decide with counsel which purposes need consent and which are "legitimate use" for care |
+| **Hosted AI model** chosen by a hospital | Patient text goes to that provider — possibly abroad | Off by default; keys encrypted; patient AI consent can be required | Documented decision, provider DPA, notice to patients, check transfer restrictions |
+| **ECG alert e-mails** | E-mail leaves the server | No patient name or MRN in the e-mail | Use a hospital mail server; ward addresses, not personal ones |
+| **Machine feeds and HIS link** (DICOM, HL7, partner API) | New ways for personal data to come in | Address / AE-title allow-lists, scoped expiring keys, audit | Keep listeners on the hospital network; revoke keys when a system is retired |
+| **Live Assist** | Continuous monitor data processed | Kept 5 minutes in memory; only flags are stored | Include in the notice for in-patient units |
+| **Demo data** | None: the demo patients are fictional and the images de-identified, from open datasets | — | Never load real patients into a demo installation |

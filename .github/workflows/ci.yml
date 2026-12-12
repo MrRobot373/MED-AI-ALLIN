@@ -31,28 +31,47 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Known vulnerabilities in Python dependencies
+        run: pip install pip-audit && pip-audit -r backend/requirements.txt
+      - name: Known vulnerabilities in browser dependencies
+        working-directory: frontend
+        run: npm audit --audit-level=high
+      - name: No keys or private keys in the code or its history
+        run: |
+          KEYS='(^|[^A-Za-z0-9])(nvapi-[A-Za-z0-9_-]{20,}|sk-(ant-)?[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|hf_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)'
+          if git log --all -p --no-color | grep -E '^\+' | grep -qE "$KEYS"; then
+            echo "A key-like string was committed. Remove it, rotate the key, and rewrite history if it was ever pushed."; exit 1
+          fi
+
   container:
-    needs: [backend, frontend]
+    needs: [backend, frontend, security]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Build the demonstration image, start it and check it answers
         run: |
-          docker build --build-arg WITH_DEMO=1 --build-arg VERSION=ci -t gms-clinical-ai:ci .
-          docker run -d --name gms -e APP_ENV=demo -e APP_SECRET_KEY=$(openssl rand -hex 24) -p 8000:8000 gms-clinical-ai:ci
+          docker build --build-arg WITH_DEMO=1 --build-arg VERSION=ci -t med-ai:ci .
+          docker run -d --name medai -e APP_ENV=demo -e APP_SECRET_KEY=$(openssl rand -hex 24) -p 8000:8000 med-ai:ci
           for i in $(seq 1 40); do curl -sf localhost:8000/api/health && break; sleep 2; done
           curl -sf localhost:8000/api/health
-          docker exec gms python -m app.cli doctor || true
-          docker exec gms python -m app.cli clinical-selftest
+          docker exec medai python -m app.cli doctor || true
+          docker exec medai python -m app.cli clinical-selftest
       - name: Browser end-to-end tests against the container
         run: |
-          docker exec gms python -m app.devtools.mock_ai --host 127.0.0.1 --port 9100 & sleep 3
-          docker exec gms python -m app.seed use-mock-ai http://127.0.0.1:9100/v1
-          docker exec gms python -m app.seed demo
+          docker exec medai python -m app.devtools.mock_ai --host 127.0.0.1 --port 9100 & sleep 3
+          docker exec medai python -m app.seed use-mock-ai http://127.0.0.1:9100/v1
+          docker exec medai python -m app.seed demo
           cd frontend && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
           E2E_BASE_URL=http://localhost:8000 E2E_ADMIN_EMAIL=admin@demo-clinic.example E2E_ADMIN_PASSWORD=Admin@2026 npx playwright test
       - if: failure()
-        run: docker logs gms | tail -100
+        run: docker logs medai | tail -100
 
   bundle:
     if: startsWith(github.ref, 'refs/tags/v')

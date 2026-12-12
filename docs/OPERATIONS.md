@@ -47,6 +47,21 @@ You need the same `APP_SECRET_KEY` and `BACKUP_ENCRYPTION_KEY` as when the backu
 **Disaster recovery (server lost):** install on a new machine (`./install.sh`), copy a backup file into `data/backups/`,
 put the *old* keys into `.env` (replacing the new ones before first sign-in), restore as above. Expect an hour.
 
+## Running on PostgreSQL (several hospitals)
+
+A single clinic is best served by the built-in SQLite file. A provider hosting many hospitals, or a site with more than about
+30 people saving at the same moment, should use PostgreSQL 14 or newer:
+
+1. Build the image with the driver: `docker build --build-arg WITH_POSTGRES=1 …` (or `pip install ".[postgres]"` outside Docker).
+2. Create an empty database and a login for MED-AI; set
+   `DATABASE_URL=postgresql+psycopg://medai:<password>@<db host>:5432/medai` in `.env`.
+3. Start the application. On an empty PostgreSQL database it builds every table (and the full-text search index) and marks the
+   schema as current; later updates apply migrations as usual.
+4. **Backups:** the built-in encrypted backup (Settings → Backups) covers the SQLite file only and refuses on PostgreSQL. Back up
+   the database with your PostgreSQL tooling (`pg_dump -Fc` nightly, or the managed service's point-in-time recovery) **and** the
+   `data/` folder (uploaded files, keys), with the same off-site copy and monthly restore test as above.
+5. Moving an existing SQLite installation to PostgreSQL is a supported-by-the-vendor job (export, load, re-index), not a button.
+
 ## Audit log
 
 Each hospital's log is a keyed hash chain: `python -m app.cli audit-verify` checks it and prints an **anchor** line

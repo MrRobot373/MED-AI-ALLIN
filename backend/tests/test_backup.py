@@ -13,6 +13,11 @@ from app.core.config import get_settings
 from app.services import backup
 from tests.conftest import create_patient, hdb, lab_pdf, main_hospital_id, upload
 
+# Built-in backups copy the bundled SQLite database; a PostgreSQL installation is backed up with pg_dump (OPERATIONS.md).
+pytestmark = pytest.mark.skipif(
+    not os.environ["DATABASE_URL"].startswith("sqlite"), reason="built-in backup is for SQLite installations"
+)
+
 KEY = "correct horse battery staple"
 
 
