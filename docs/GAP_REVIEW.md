@@ -1,7 +1,7 @@
 # MED-AI — coverage and gap review (2026-12-14)
 
 Checked against `MED-AI-PRODUCT-SPEC.md` (the objective) and `MED-AI-PLAN.md` (M0–M10, D1–D5), with the code and a
-full test run: backend 409 tests on SQLite (pass after two expectation fixes), the same suite on PostgreSQL 16 (result added when the run ends),
+full test run: backend 409 tests on SQLite (pass after two expectation fixes), the same suite on PostgreSQL 16 (all pass; backup tests skipped there by design),
 19 browser tests on a fresh demo (pass), database migrations up and down on SQLite and PostgreSQL (in step with the
 code), frontend type check, lint, unit tests and build (pass).
 
