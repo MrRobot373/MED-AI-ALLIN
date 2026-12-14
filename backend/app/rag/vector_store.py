@@ -30,17 +30,30 @@ class VectorHit:
 
 
 def _client(cfg: VectorStoreConfig) -> QdrantClient:
-    key = (cfg.mode, cfg.url if cfg.mode == "server" else str(get_settings().vector_dir), cfg.api_key)
+    s = get_settings()
+    if s.vector_store_url and cfg.mode != "server":
+        # Installation-wide search server (several app processes, hosted installs): overrides the built-in store.
+        url, api_key, mode = s.vector_store_url, s.vector_store_api_key, "server"
+    else:
+        url, api_key, mode = cfg.url, cfg.api_key, cfg.mode
+    key = (mode, url if mode == "server" else str(s.vector_dir), api_key)
     with _lock:
         client = _clients.get(key)
         if client is None:
-            if cfg.mode == "server":
-                client = QdrantClient(url=cfg.url, api_key=cfg.api_key or None, timeout=30)
-            elif str(get_settings().vector_dir) == ":memory:":
+            if mode == "server":
+                client = QdrantClient(url=url, api_key=api_key or None, timeout=30)
+            elif str(s.vector_dir) == ":memory:":
                 client = QdrantClient(location=":memory:")
             else:
-                get_settings().vector_dir.mkdir(parents=True, exist_ok=True)
-                client = QdrantClient(path=str(get_settings().vector_dir))
+                s.vector_dir.mkdir(parents=True, exist_ok=True)
+                try:
+                    client = QdrantClient(path=str(s.vector_dir))
+                except RuntimeError as e:  # the folder is locked by another process
+                    raise VectorStoreError(
+                        "The built-in search store can be used by one app process only, and another process has it "
+                        "open. Run a single process, or a search server for several (set VECTOR_STORE_URL, or "
+                        "Settings → Retrieval → Search server)."
+                    ) from e
             _clients[key] = client
         return client
 

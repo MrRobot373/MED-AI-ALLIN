@@ -89,7 +89,7 @@ def test_account_locks_after_repeated_failures_and_admin_can_unlock(client):
     client.cookies.clear()
     from app.services import rate_limit
 
-    rate_limit.login_limiter._hits.clear()
+    rate_limit.login_limiter.clear()
     assert (
         client.post("/api/auth/login", json={"email": "doc@test.local", "password": "Password@123"}).status_code == 200
     )

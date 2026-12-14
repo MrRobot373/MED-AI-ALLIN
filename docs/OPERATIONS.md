@@ -60,7 +60,13 @@ A single clinic is best served by the built-in SQLite file. A provider hosting m
 4. **Backups:** the built-in encrypted backup (Settings → Backups) covers the SQLite file only and refuses on PostgreSQL. Back up
    the database with your PostgreSQL tooling (`pg_dump -Fc` nightly, or the managed service's point-in-time recovery) **and** the
    `data/` folder (uploaded files, keys), with the same off-site copy and monthly restore test as above.
-5. Moving an existing SQLite installation to PostgreSQL is a supported-by-the-vendor job (export, load, re-index), not a button.
+5. **Several app processes or machines** (more than about 30 people at once): run a search server (Qdrant) and set
+   `VECTOR_STORE_URL` (and `VECTOR_STORE_API_KEY`), then start the app with `--workers N` or on several machines.
+   Background jobs run in exactly one process at a time (a PostgreSQL advisory lock); if that process stops, another
+   takes over within 15 seconds. To keep jobs off the web processes, set `BACKGROUND_JOBS=off` on them and run
+   `python -m app.worker` beside them (two workers for failover: only one is active). Open the ECG network receivers
+   (DICOM, HL7) on the worker's machine.
+6. Moving an existing SQLite installation to PostgreSQL is a supported-by-the-vendor job (export, load, re-index), not a button.
 
 ## Audit log
 

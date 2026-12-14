@@ -109,7 +109,7 @@ def _env(monkeypatch, ai):
         conn.execute(text("DROP TABLE IF EXISTS chunks_fts"))
     app_db.init_db()
     runtime_config.invalidate_cache()
-    rate_limit.login_limiter._hits.clear()
+    rate_limit.login_limiter.clear()
     monkeypatch.setattr(registry, "llm", lambda cfg: FakeLLM(ai))
     monkeypatch.setattr(registry, "vision_llm", lambda cfg: FakeLLM(ai))
     monkeypatch.setattr(registry, "clinical_llm", lambda cfg: FakeLLM(ai))

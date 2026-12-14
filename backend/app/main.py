@@ -296,11 +296,55 @@ async def _maintenance_loop() -> None:
             removed = await asyncio.to_thread(run_audit_retention)
             if removed:
                 logger.info("Audit retention removed %d old entries", removed)
+            from app.services.rate_limit import login_limiter
+
+            await asyncio.to_thread(login_limiter.prune)
         except asyncio.CancelledError:
             raise
         except Exception:
             logger.warning("Daily maintenance failed", exc_info=True)
         await asyncio.sleep(86400)
+
+
+JOBS = (_recover_documents, _backup_scheduler, _webhook_worker, _maintenance_loop, _ecg_worker)
+
+
+async def run_background_jobs(check_seconds: int = 15) -> None:
+    """Runs the background jobs in exactly one process of the installation (see services/leader.py): waits for the
+    leader lock, starts the jobs, and stops them if the lock is lost so another process can take over."""
+    from app.services import leader
+    from app.services.ecg import feeds
+
+    if leader.mode() == "off":
+        logger.info("Background jobs are off in this process (BACKGROUND_JOBS=off).")
+        return
+    tasks: list[asyncio.Task] = []
+    announced = False
+    try:
+        while True:
+            try:
+                ok = await asyncio.to_thread(leader.leadership.try_acquire)
+            except Exception:
+                logger.warning("Could not check the background-jobs lock", exc_info=True)
+                ok = False
+            if ok and not tasks:
+                logger.info("This process runs the background jobs.")
+                tasks = [asyncio.create_task(job()) for job in JOBS]
+            elif not ok and tasks:
+                logger.warning("Background jobs stopped in this process; another process takes over.")
+                for t in tasks:
+                    t.cancel()
+                tasks = []
+                feeds.stop_all()
+            elif not ok and not announced:
+                logger.info("Another process runs the background jobs; this one serves requests only.")
+                announced = True
+            await asyncio.sleep(check_seconds)
+    finally:
+        for t in tasks:
+            t.cancel()
+        feeds.stop_all()
+        leader.leadership.release()
 
 
 @asynccontextmanager
@@ -321,21 +365,18 @@ async def lifespan(app: FastAPI):
         if getattr(app.state, "skip_migrations", False) is False:
             run_migrations()
         bootstrap()
-    tasks: list[asyncio.Task] = []
+    supervisor: asyncio.Task | None = None
     if getattr(app.state, "skip_migrations", False) is False:
-        tasks.append(asyncio.create_task(_recover_documents()))
-        tasks.append(asyncio.create_task(_backup_scheduler()))
-        tasks.append(asyncio.create_task(_webhook_worker()))
-        tasks.append(asyncio.create_task(_maintenance_loop()))
-        tasks.append(asyncio.create_task(_ecg_worker()))
+        supervisor = asyncio.create_task(run_background_jobs())
     try:
         yield
     finally:
-        for t in tasks:
-            t.cancel()
-        from app.services.ecg import feeds
-
-        feeds.stop_all()
+        if supervisor is not None:
+            supervisor.cancel()
+            try:
+                await supervisor
+            except (asyncio.CancelledError, Exception):
+                pass
 
 
 def create_app(*, skip_migrations: bool = False) -> FastAPI:

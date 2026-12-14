@@ -18,6 +18,34 @@ jobs:
       - name: Migrations are in step with the models
         run: DATA_DIR=$RUNNER_TEMP/m DATABASE_URL=sqlite:///$RUNNER_TEMP/m/g.db sh -c 'mkdir -p $DATA_DIR && alembic upgrade head && alembic check'
 
+  backend-postgres:
+    # The same suite on PostgreSQL, the database for hosted and multi-process installs.
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: medai, POSTGRES_PASSWORD: medai, POSTGRES_DB: medai_test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U medai" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://medai:medai@localhost:5432/medai_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: backend/requirements.txt }
+      - run: pip install -r requirements.txt "psycopg[binary]>=3.2,<4" pytest pytest-asyncio && pip install --no-deps -e .
+      - run: python -m pytest -q
+      - name: A fresh PostgreSQL database is built and stamped; models and migrations agree
+        run: |
+          DATA_DIR=$RUNNER_TEMP/pg DATABASE_URL=postgresql+psycopg://medai:medai@localhost:5432/postgres \
+            python -c "import sqlalchemy as sa; e = sa.create_engine('postgresql+psycopg://medai:medai@localhost:5432/postgres', isolation_level='AUTOCOMMIT'); e.connect().execute(sa.text('CREATE DATABASE medai_fresh'))"
+          mkdir -p $RUNNER_TEMP/pg
+          export DATA_DIR=$RUNNER_TEMP/pg DATABASE_URL=postgresql+psycopg://medai:medai@localhost:5432/medai_fresh
+          python -c "from app.main import run_migrations; run_migrations(); run_migrations()"
+          alembic check
+
   frontend:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: frontend } }

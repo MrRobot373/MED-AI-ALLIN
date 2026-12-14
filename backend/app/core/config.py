@@ -53,6 +53,15 @@ class Settings(BaseSettings):
     ecg_feeds_dir_override: Path | None = Field(default=None, alias="ECG_FEEDS_DIR")
     ecg_feed_listeners: bool = Field(default=True, alias="ECG_FEED_LISTENERS")
 
+    # Background jobs (backups, webhooks, ECG feeds and receivers, Live Assist, alert e-mails, daily maintenance).
+    # auto: the first app process to start runs them and the others take over if it stops; on: always try;
+    # off: never (web-only processes, when a separate `python -m app.worker` runs them).
+    background_jobs: str = Field(default="auto", alias="BACKGROUND_JOBS")
+    # A search server (Qdrant) for the whole installation. Needed when several app processes or machines serve it:
+    # the built-in store can be opened by one process only.
+    vector_store_url: str | None = Field(default=None, alias="VECTOR_STORE_URL")
+    vector_store_api_key: str | None = Field(default=None, alias="VECTOR_STORE_API_KEY")
+
     # First-run administrator. Created only when the users table is empty.
     bootstrap_admin_email: str = Field(default="admin@demo-clinic.example", alias="BOOTSTRAP_ADMIN_EMAIL")
     bootstrap_admin_password: str = Field(default="Admin@2026", alias="BOOTSTRAP_ADMIN_PASSWORD")

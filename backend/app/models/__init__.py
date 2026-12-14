@@ -28,12 +28,13 @@ from app.models.org import Branch, Department, UserBranch, UserDepartment, UserD
 from app.models.patient import Allergy, Condition, Consent, Encounter, Medication, Observation, Patient
 from app.models.platform import Package, PlatformAudit, PlatformSession, PlatformUser
 from app.models.rbac import Role
-from app.models.system import AppSetting, AuditLog
+from app.models.system import AppSetting, AuditLog, RateLimitHit
 from app.models.user import User, UserSession
 
 __all__ = [
     "Package",
     "PlatformAudit",
+    "RateLimitHit",
     "PlatformSession",
     "PlatformUser",
     "Hospital",

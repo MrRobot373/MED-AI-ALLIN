@@ -43,8 +43,11 @@ What this says:
 - **15 people at once** are comfortable on either database. The heaviest screens are the timeline and the inbox (they gather
   every module), still well under a quarter of a second for 19 of every 20 clicks.
 - **One application process** is the limit at about 30 people, whichever database: the process's CPU, not the database, is busy.
-  SQLite can only run one process for writing safely; **PostgreSQL lets you run several** (`--workers`), which brings 30 people
-  back to the 15-person feel.
+  SQLite installs run one process; **PostgreSQL lets you run several** (`--workers`), which brings 30 people back to the
+  15-person feel. Several processes also need a search server (`VECTOR_STORE_URL`): the built-in search store can be
+  opened by one process only. Background jobs (backups, webhooks, ECG feeds and receivers, alert e-mails) run in one
+  process at a time whatever the number (a leader lock; see OPERATIONS.md), and sign-in limits are counted in the
+  database so they hold across processes.
 - At 60 people on this 4-core machine everything (load generator, three app processes, PostgreSQL) competes for the same CPUs;
   on a hosted server with the database on its own machine, plan one application process per 2 CPU cores and about 20 active
   staff per process. Sizing: SERVER_SIZING.md.

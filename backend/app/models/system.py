@@ -18,6 +18,17 @@ class AppSetting(Base):
     updated_by: Mapped[str | None] = mapped_column(String(32))
 
 
+class RateLimitHit(Base):
+    """One attempt counted by a rate limit, shared by every app process and machine (PostgreSQL installs).
+    Rows older than the longest window are deleted as attempts arrive."""
+
+    __tablename__ = "rate_limit_hits"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    key: Mapped[str] = mapped_column(String(300), index=True)
+    at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, index=True)
+
+
 class AuditLog(HospitalScoped, Base):
     __tablename__ = "audit_logs"
 
