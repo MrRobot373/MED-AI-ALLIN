@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useSite } from "@/api/hooks";
 import type { Patient } from "@/api/types";
 import { CustomFieldInputs, type Answers } from "@/components/clinical/CustomFields";
-import { Button, Dialog, DialogContent, Field, Input, Select, Textarea } from "@/components/ui";
+import { Button, Dialog, DialogContent, Field, Input, Select, SwitchRow, Textarea } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { fmtDate } from "@/lib/utils";
 
@@ -62,7 +62,8 @@ export function PatientFormDialog({ open, onOpenChange, patient }: { open: boole
       tags: form.tags.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean),
       ...Object.fromEntries(["phone", "email", "address", "blood_group", "notes"].map((k) => [k, (form as any)[k] || null])),
       // The hospital's own fields; sent only when it has some, so their checks apply to this form.
-      ...(ownFields.length ? { extra } : {}),
+      // The hospital's own fields (their checks apply to this form) and the built-in "no messages" answer.
+      extra: { ...(ownFields.length ? extra : {}), no_messages: !!extra.no_messages },
     };
     try {
       const saved = await api<Patient>(patient ? `/api/patients/${patient.id}` : "/api/patients", { method: patient ? "PATCH" : "POST", body });
@@ -114,6 +115,7 @@ export function PatientFormDialog({ open, onOpenChange, patient }: { open: boole
           <Field label="Phone" htmlFor="ph"><Input id="ph" value={form.phone} onChange={set("phone")} /></Field>
           <Field label="Email" htmlFor="em"><Input id="em" type="email" value={form.email} onChange={set("email")} /></Field>
           <Field label="Address" htmlFor="ad" className="sm:col-span-2"><Input id="ad" value={form.address} onChange={set("address")} /></Field>
+          <div className="sm:col-span-2"><SwitchRow label="No SMS / WhatsApp" description="The patient asked not to get reminders or token messages." checked={!!extra.no_messages} onCheckedChange={(v) => setExtra((x) => ({ ...x, no_messages: v }))} /></div>
           <CustomFieldInputs fields={ownFields} values={extra} onChange={setExtra} />
           <Field label="Tags" htmlFor="tg" hint="Comma-separated, e.g. diabetes, high-risk" className="sm:col-span-2"><Input id="tg" value={form.tags} onChange={set("tags")} /></Field>
           <Field label="Notes" htmlFor="nt" className="sm:col-span-2"><Textarea id="nt" value={form.notes} onChange={set("notes")} rows={3} /></Field>

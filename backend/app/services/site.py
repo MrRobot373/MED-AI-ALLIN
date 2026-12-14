@@ -156,6 +156,10 @@ def _value(f: runtime_config.CustomField, raw):
     return text or None
 
 
+# Answers MED-AI itself asks on a form, whatever fields the hospital defines (yes/no).
+BUILTIN_EXTRA = {"patient": {"no_messages"}}  # the patient asked not to get SMS / WhatsApp
+
+
 def clean_extra(
     db: Session, form: str, values: dict | None, current: dict | None = None, *, require: bool = True
 ) -> dict:
@@ -166,6 +170,12 @@ def clean_extra(
     defs = {f.key: f for f in getattr(runtime_config.load(db).fields, form)}
     out = dict(current or {})
     for key, raw in values.items():
+        if key in BUILTIN_EXTRA.get(form, set()):
+            if raw in (None, False, "", "false", 0):
+                out.pop(key, None)
+            else:
+                out[key] = True
+            continue
         f = defs.get(key)
         if f is None or not f.active:
             continue

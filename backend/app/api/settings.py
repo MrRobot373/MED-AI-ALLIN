@@ -106,6 +106,53 @@ def test_mail(body: MailTestIn, db: DB, admin: AdminUser):
     return {"ok": True}
 
 
+class MessageTestIn(BaseModel):
+    to: str
+    overrides: dict = {}
+
+
+@router.post("/messaging/test")
+def test_message(body: MessageTestIn, db: DB, admin: AdminUser):
+    """Send a test SMS / WhatsApp with the saved (or the form's unsaved) settings, straight away."""
+    from app.services import messaging
+
+    try:
+        cfg = _with_overrides(db, "messaging", {**body.overrides, "enabled": True}).messaging
+    except (ValidationError, ValueError) as exc:
+        raise HTTPException(422, str(exc).split("\n")[-1][:200]) from exc
+    number = messaging.mobile(body.to, cfg.country_code)
+    if not number:
+        raise HTTPException(422, "Enter a mobile number (10 digits).")
+    from app.models import OutgoingMessage
+
+    msg = OutgoingMessage(event="test", to=number, text=f"{cfg.templates['test'].text}"[:600], status="pending")
+    msg.text = messaging._render(msg.text, {"hospital": "", "phone": cfg.hospital_phone})
+    try:
+        ref = messaging.send(cfg, msg)
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:300]}
+    audit.record(db, admin, "settings.messaging_test", f"Sent a test message to …{number[-4:]}",
+                 entity_type="settings", entity_id="messaging")  # fmt: skip
+    return {"ok": True, "provider_ref": ref, "logged_only": cfg.provider == "log"}
+
+
+@router.get("/messaging/outbox")
+def message_outbox(db: DB, _: AdminUser, status: str | None = None, limit: int = 100):
+    """The last messages: to whom (last digits only), what, and whether the provider took them."""
+    from sqlalchemy import select
+
+    from app.models import OutgoingMessage
+
+    q = select(OutgoingMessage).order_by(OutgoingMessage.created_at.desc()).limit(max(1, min(limit, 500)))
+    if status:
+        q = q.where(OutgoingMessage.status == status)
+    return [
+        {"id": m.id, "event": m.event, "to": "…" + m.to[-4:], "text": m.text, "status": m.status,
+         "attempts": m.attempts, "error": m.error, "created_at": m.created_at, "sent_at": m.sent_at}
+        for m in db.scalars(q)
+    ]  # fmt: skip
+
+
 class TestIn(BaseModel):
     # Unsaved values from the form; secrets omitted fall back to the stored ones.
     overrides: dict = {}

@@ -112,6 +112,9 @@ def act(db: Session, a: Appointment, action: str, *, before_id: str | None = Non
     now = utcnow()
     if action == "call":
         a.queue_status, a.called_at = "called", now
+        from app.services import messaging
+
+        messaging.token_called(db, a)  # "your token is called" by SMS / WhatsApp, when the hospital turned it on
     elif action == "start":
         a.queue_status = "in_consultation"
         a.called_at = a.called_at or now

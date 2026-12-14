@@ -158,3 +158,22 @@ class OrderCatalogue(HospitalScoped, TimestampMixin, Base):
     preparation: Mapped[str | None] = mapped_column(Text)  # printed on the slip: "Fasting 10–12 hours" …
     aliases: Mapped[str | None] = mapped_column(String(300))  # other names, comma separated, for search
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class OutgoingMessage(HospitalScoped, TimestampMixin, Base):
+    """One SMS / WhatsApp message to a patient (the outbox). Kept for the record: who was told what, and when."""
+
+    __tablename__ = "outgoing_messages"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    patient_id: Mapped[str | None] = mapped_column(ForeignKey("patients.id", ondelete="SET NULL"), index=True)
+    event: Mapped[str] = mapped_column(String(40), index=True)  # appointment_reminder | token_called | test
+    ref_id: Mapped[str | None] = mapped_column(String(64), index=True)  # e.g. the appointment: sent once per event
+    to: Mapped[str] = mapped_column(String(40))
+    text: Mapped[str] = mapped_column(String(600))
+    status: Mapped[str] = mapped_column(String(12), default="pending", index=True)  # pending|sent|failed|logged
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    next_attempt_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, index=True)
+    sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    error: Mapped[str | None] = mapped_column(String(300))
+    provider_ref: Mapped[str | None] = mapped_column(String(120))

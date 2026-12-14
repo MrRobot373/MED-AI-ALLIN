@@ -290,6 +290,51 @@ class MailConfig(BaseModel):
         return self
 
 
+class MessageTemplate(BaseModel):
+    text: str = Field(..., max_length=500)
+    template_id: str = Field("", max_length=60)  # India: the DLT template ID the operator approved
+
+
+def _default_templates() -> dict[str, MessageTemplate]:
+    return {
+        "appointment_reminder": MessageTemplate(
+            text="Reminder: your appointment at {hospital} is on {date}{time}. Reply or call {phone} to change it."
+        ),
+        "token_called": MessageTemplate(text="{hospital}: token {token} is called. Please go to {room}."),
+        "test": MessageTemplate(text="{hospital}: this is a test message from MED-AI."),
+    }
+
+
+class MessagingConfig(BaseModel):
+    """SMS / WhatsApp to patients through the hospital's own provider (any HTTP API: MSG91, Gupshup, Twilio,
+    WhatsApp Business providers…). The request is described here, so no provider is built in."""
+
+    enabled: bool = False
+    provider: Literal["http", "log"] = "log"  # log: written to the outbox only (trying it out)
+    url: str = Field("", max_length=500)
+    auth_header: str = Field("Authorization", max_length=60)
+    auth_value: str | None = None  # e.g. "Bearer …" or the provider's auth key; stored encrypted
+    content_type: Literal["json", "form"] = "json"
+    # The request body; {to} {text} {template_id} {sender} are filled in (JSON-escaped for json).
+    body_template: str = Field('{"to": "{to}", "message": "{text}", "template_id": "{template_id}", "sender": "{sender}"}',
+                               max_length=2000)  # fmt: skip
+    sender: str = Field("", max_length=40)  # India: the 6-character DLT header
+    country_code: str = Field("91", pattern=r"^\d{1,3}$")
+    hospital_phone: str = Field("", max_length=40)  # printed in reminders
+    appointment_reminders: bool = True
+    reminder_hour: int = Field(18, ge=6, le=22)  # the day before, from this hour
+    token_called: bool = False
+    templates: dict[str, MessageTemplate] = Field(default_factory=_default_templates)
+
+    @model_validator(mode="after")
+    def _complete(self):
+        if self.enabled and self.provider == "http" and not self.url.startswith(("https://", "http://")):
+            raise ValueError("messages need the provider's address (https://…)")
+        for key, default in _default_templates().items():
+            self.templates.setdefault(key, default)
+        return self
+
+
 class EcgFolderFeed(BaseModel):
     """A folder an ECG cart or ECG management system exports files into (under the hospital's feeds folder)."""
 
@@ -307,6 +352,10 @@ class EcgDicomFeed(BaseModel):
     allowed_ae_titles: list[str] = []  # empty: any calling machine
     allowed_hosts: list[str] = []  # IP addresses / networks; empty: any
     location: str = Field("", max_length=120)
+    # Encrypted connections (DICOM TLS, port usually 2762) with the server's certificate (ECG_TLS_CERT / ECG_TLS_KEY);
+    # with require_client_cert, only machines holding a certificate signed by ECG_TLS_CA may connect.
+    tls: bool = False
+    require_client_cert: bool = False
 
     _hosts = field_validator("allowed_hosts")(classmethod(lambda cls, v: _networks(v)))
 
@@ -322,6 +371,8 @@ class EcgHl7Feed(BaseModel):
     enabled: bool = False
     port: int = Field(2576, ge=1024, le=65535)
     allowed_hosts: list[str] = []
+    tls: bool = False  # MLLP over TLS, with the same certificate settings as DICOM
+    require_client_cert: bool = False
 
     _hosts = field_validator("allowed_hosts")(classmethod(lambda cls, v: _networks(v)))
 
@@ -439,6 +490,7 @@ class RuntimeConfig(BaseModel):
     imaging: ImagingConfig = Field(default_factory=ImagingConfig)
     ecg: EcgConfig = Field(default_factory=EcgConfig)
     mail: MailConfig = Field(default_factory=MailConfig)
+    messaging: MessagingConfig = Field(default_factory=MessagingConfig)
     # Fingerprint of the embedding setup the vector index was built with. When the
     # current embedding config no longer matches, the UI asks for a re-index.
     index_signature: str | None = None
@@ -466,6 +518,7 @@ SECTIONS = (
     "imaging",
     "ecg",
     "mail",
+    "messaging",
 )
 # (section, field) pairs holding secrets.
 SECRET_FIELDS: tuple[tuple[str, str], ...] = (
@@ -476,6 +529,7 @@ SECRET_FIELDS: tuple[tuple[str, str], ...] = (
     ("reranker", "api_key"),
     ("vector_store", "api_key"),
     ("mail", "password"),
+    ("messaging", "auth_value"),
 )
 
 _KEY = "runtime"

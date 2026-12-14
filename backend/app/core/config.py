@@ -52,6 +52,11 @@ class Settings(BaseSettings):
     # must not open ports (shared hosting) sets ECG_FEED_LISTENERS=false.
     ecg_feeds_dir_override: Path | None = Field(default=None, alias="ECG_FEEDS_DIR")
     ecg_feed_listeners: bool = Field(default=True, alias="ECG_FEED_LISTENERS")
+    # TLS for the DICOM and HL7 receivers (PEM files): the server's certificate and key, and the CA that signs the
+    # sending machines' certificates when a receiver requires them.
+    ecg_tls_cert: Path | None = Field(default=None, alias="ECG_TLS_CERT")
+    ecg_tls_key: Path | None = Field(default=None, alias="ECG_TLS_KEY")
+    ecg_tls_ca: Path | None = Field(default=None, alias="ECG_TLS_CA")
 
     # Background jobs (backups, webhooks, ECG feeds and receivers, Live Assist, alert e-mails, daily maintenance).
     # auto: the first app process to start runs them and the others take over if it stops; on: always try;

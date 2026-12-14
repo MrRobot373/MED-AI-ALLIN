@@ -1,5 +1,13 @@
 from app.models.ai import AIRun, Conversation, Message
-from app.models.care import Appointment, DisplayScreen, Order, OrderCatalogue, Prescription, PrescriptionItem
+from app.models.care import (
+    Appointment,
+    DisplayScreen,
+    Order,
+    OrderCatalogue,
+    OutgoingMessage,
+    Prescription,
+    PrescriptionItem,
+)
 from app.models.document import Chunk, Document
 from app.models.ecg import (
     EcgAlert,
@@ -61,6 +69,7 @@ __all__ = [
     "Appointment",
     "DisplayScreen",
     "Order",
+    "OutgoingMessage",
     "OrderCatalogue",
     "Prescription",
     "PrescriptionItem",

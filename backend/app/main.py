@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import functools
 from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -218,6 +219,7 @@ async def _webhook_worker() -> None:
 async def _ecg_worker() -> None:
     """ECG machine feeds (folders, DICOM and HL7 receivers) every 3 s, Live Assist analysis every 5 s and alert
     e-mails every 10 s (M7b)."""
+    from app.services import messaging
     from app.services.ecg import feeds, live, notify
 
     n = 0
@@ -228,6 +230,7 @@ async def _ecg_worker() -> None:
             (3, feeds.tick, "ECG feeds"),
             (5, live.tick, "Live Assist"),
             (10, notify.deliver_due, "alert e-mail"),
+            (15, functools.partial(messaging.tick, reminders=n % 300 == 0), "SMS / WhatsApp"),
         ):
             if n % every:
                 continue

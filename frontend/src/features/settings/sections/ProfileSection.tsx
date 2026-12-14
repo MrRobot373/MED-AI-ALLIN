@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { qk, useMe } from "@/api/hooks";
 import type { User } from "@/api/types";
-import { Avatar, Badge, Button, Field, Input, SwitchRow } from "@/components/ui";
+import { Avatar, Badge, Button, Dialog, DialogContent, Field, Input, SwitchRow } from "@/components/ui";
+import { SignaturePad } from "@/features/consent/SignaturePad";
 import { api, ApiError } from "@/lib/api";
 import { fmtRelative } from "@/lib/utils";
 import { MfaCard } from "@/features/auth/Mfa";
@@ -16,6 +17,8 @@ export function ProfileSection() {
   const [f, setF] = useState({ full_name: "", title: "", specialty: "", room: "", phone: "", qualifications: "", registration_no: "", registration_council: "" });
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
   const [busy, setBusy] = useState<string | null>(null);
+  const [drawing, setDrawing] = useState(false);
+  const [drawn, setDrawn] = useState<string | null>(null);
   const { data: sessions } = useQuery({ queryKey: ["sessions"], queryFn: () => api<any[]>("/api/auth/sessions") });
   useEffect(() => { if (me) setF({ full_name: me.full_name, title: me.title ?? "", specialty: me.specialty ?? "", room: me.room ?? "", phone: me.phone ?? "", qualifications: me.qualifications ?? "", registration_no: me.registration_no ?? "", registration_council: me.registration_council ?? "" }); }, [me]);
   const { data: sig } = useQuery({ queryKey: ["signature"], queryFn: () => api<{ data_url: string | null }>("/api/auth/me/signature"), enabled: !!me && me.role !== "viewer" });
@@ -68,11 +71,18 @@ export function ProfileSection() {
             <div className="space-y-1.5">
               <div className="flex gap-2">
                 <Button size="sm" variant="secondary" asChild><label className="cursor-pointer"><PenLine /> {sig?.data_url ? "Replace" : "Upload"} signature<input type="file" accept="image/png,image/jpeg" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void pickSignature(file); e.target.value = ""; }} /></label></Button>
+                <Button size="sm" variant="secondary" onClick={() => { setDrawn(null); setDrawing(true); }}><PenLine /> Draw</Button>
                 {sig?.data_url && <Button size="sm" variant="ghost" onClick={() => saveSignature(null)}><Trash2 /> Remove</Button>}
               </div>
-              <p className="text-xs text-muted-foreground">A photo of your signature on white paper. Printed above the signature line.</p>
+              <p className="text-xs text-muted-foreground">A photo of your signature on white paper, or draw it with a finger, stylus or mouse. Printed above the signature line.</p>
             </div>
           </div>
+          <Dialog open={drawing} onOpenChange={(o) => !o && setDrawing(false)}>
+            <DialogContent size="sm" title="Draw your signature" icon={<PenLine />} description="Sign inside the box as you sign on paper."
+              footer={<><Button variant="ghost" onClick={() => setDrawing(false)}>Cancel</Button><Button disabled={!drawn} onClick={async () => { await saveSignature(drawn); setDrawing(false); }}>Save signature</Button></>}>
+              <SignaturePad onChange={setDrawn} height={170} />
+            </DialogContent>
+          </Dialog>
         </SettingsCard>
       )}
       {me.role !== "front_desk" && !!me.personal_modules?.length && <PersonalModulesCard me={me} />}

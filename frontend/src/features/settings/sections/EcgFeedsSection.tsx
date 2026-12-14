@@ -109,6 +109,10 @@ export function EcgFeedsSection({ s }: { s: ReturnType<typeof useSection> }) {
               <Field label="Only these machines (AE titles)" hint="Blank: any machine."><Input value={(dicom.allowed_ae_titles ?? []).join(", ")} onChange={(e) => s.set({ dicom: { ...dicom, allowed_ae_titles: lines(e.target.value) } })} placeholder="GE_MAC5500, MUSE" /></Field>
               <Field label="Only these addresses" hint="IP addresses or networks. Blank: any."><Input value={(dicom.allowed_hosts ?? []).join(", ")} onChange={(e) => s.set({ dicom: { ...dicom, allowed_hosts: lines(e.target.value) } })} placeholder="10.20.0.0/16" /></Field>
             </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <SwitchRow label="Encrypted (DICOM TLS)" description="Uses the server's certificate (ECG_TLS_CERT, ECG_TLS_KEY). The usual port is 2762." checked={!!dicom.tls} onCheckedChange={(v) => s.set({ dicom: { ...dicom, tls: v } })} />
+              <SwitchRow label="Only machines with a certificate" description="Signed by ECG_TLS_CA." checked={!!dicom.require_client_cert} disabled={!dicom.tls} onCheckedChange={(v) => s.set({ dicom: { ...dicom, require_client_cert: v } })} />
+            </div>
             {Object.entries(st?.feeds ?? {}).filter(([k]) => k.startsWith("DICOM ")).map(([k, v]) => <div key={k} className="text-[0.75rem]"><span className="font-medium">{k.slice(6)}:</span> <Counts s={v} /></div>)}
           </div>
           <div className="space-y-2 border-t pt-3">
@@ -117,6 +121,10 @@ export function EcgFeedsSection({ s }: { s: ReturnType<typeof useSection> }) {
             <div className="grid gap-2 sm:grid-cols-[8rem_1fr]">
               <Field label="Port"><Input type="number" value={hl7.port ?? 2576} onChange={(e) => s.set({ hl7: { ...hl7, port: Number(e.target.value) } })} /></Field>
               <Field label="Only these addresses" hint="The interface engine's address. Blank: any."><Input value={(hl7.allowed_hosts ?? []).join(", ")} onChange={(e) => s.set({ hl7: { ...hl7, allowed_hosts: lines(e.target.value) } })} /></Field>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <SwitchRow label="Encrypted (MLLP over TLS)" description="Uses the server's certificate (ECG_TLS_CERT, ECG_TLS_KEY)." checked={!!hl7.tls} onCheckedChange={(v) => s.set({ hl7: { ...hl7, tls: v } })} />
+              <SwitchRow label="Only systems with a certificate" description="Signed by ECG_TLS_CA." checked={!!hl7.require_client_cert} disabled={!hl7.tls} onCheckedChange={(v) => s.set({ hl7: { ...hl7, require_client_cert: v } })} />
             </div>
             <div className="text-[0.75rem]"><Counts s={st?.feeds["HIS (HL7)"]} /></div>
             <p className="text-[0.75rem] text-muted-foreground">Without a network port, an interface engine can post the same messages over HTTPS with an API key (Settings → Integrations, permissions “ecg:upload” and “hl7:send”).</p>

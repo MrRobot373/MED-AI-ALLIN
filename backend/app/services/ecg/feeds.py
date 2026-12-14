@@ -244,6 +244,26 @@ class _Receiver:
         raise NotImplementedError
 
 
+def tls_context(cfg: dict):
+    """The server-side TLS context for a receiver set to TLS, or None. Refuses to start without a certificate."""
+    if not cfg.get("tls"):
+        return None
+    import ssl
+
+    s = get_settings()
+    if not (s.ecg_tls_cert and s.ecg_tls_key):
+        raise AppError("TLS is on but ECG_TLS_CERT and ECG_TLS_KEY are not set on the server.")
+    ctx = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    ctx.load_cert_chain(str(s.ecg_tls_cert), str(s.ecg_tls_key))
+    if cfg.get("require_client_cert"):
+        if not s.ecg_tls_ca:
+            raise AppError("Client certificates are required but ECG_TLS_CA is not set on the server.")
+        ctx.load_verify_locations(str(s.ecg_tls_ca))
+        ctx.verify_mode = ssl.CERT_REQUIRED
+    return ctx
+
+
 class DicomReceiver(_Receiver):
     kind = "dicom"
 
@@ -303,6 +323,7 @@ class DicomReceiver(_Receiver):
         self.server = ae.start_server(
             ("0.0.0.0", int(cfg["port"])), block=False,
             evt_handlers=[(evt.EVT_C_STORE, on_store), (evt.EVT_REQUESTED, on_requested)],
+            ssl_context=tls_context(cfg),
         )  # fmt: skip
 
     def shutdown(self) -> None:
@@ -313,6 +334,12 @@ class _Hl7Handler(socketserver.BaseRequestHandler):
     def handle(self):
         buf = b""
         self.request.settimeout(60)
+        if hasattr(self.request, "do_handshake"):
+            try:
+                self.request.do_handshake()
+            except OSError as exc:
+                logger.warning("HL7 TLS handshake failed: %s", exc)
+                return
         while True:
             try:
                 chunk = self.request.recv(65536)
@@ -350,6 +377,15 @@ class _Hl7Server(socketserver.ThreadingTCPServer):
     daemon_threads = True
     hospital_id = ""
     networks: list[str] = []
+    ssl_context = None
+
+    def get_request(self):
+        sock, addr = super().get_request()
+        if self.ssl_context is not None:
+            sock.settimeout(30)  # a client that never finishes the handshake does not hold a thread
+            # the handshake happens in the connection's own thread (_Hl7Handler), not in the accept loop
+            sock = self.ssl_context.wrap_socket(sock, server_side=True, do_handshake_on_connect=False)
+        return sock, addr
 
     def verify_request(self, request, client_address) -> bool:
         if _allowed(client_address[0], self.networks):
@@ -369,8 +405,10 @@ class Hl7Listener(_Receiver):
     kind = "hl7"
 
     def start(self, cfg: dict) -> None:
+        ctx = tls_context(cfg)
         self.server = _Hl7Server(("0.0.0.0", int(cfg["port"])), _Hl7Handler)
         self.server.hospital_id, self.server.networks = self.hospital_id, list(cfg.get("allowed_hosts") or [])
+        self.server.ssl_context = ctx
         threading.Thread(target=self.server.serve_forever, daemon=True, name=f"hl7-{self.hospital_id}").start()
 
     def shutdown(self) -> None:
