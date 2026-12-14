@@ -32,6 +32,7 @@ from app.api import (
     org,
     patient_tools,
     patients,
+    phone_upload,
     plan,
     queue,
     roles,
@@ -477,7 +478,10 @@ def create_app(*, skip_migrations: bool = False) -> FastAPI:
         app.include_router(r.router)
     app.include_router(ecg_live.ingest_router)
     app.include_router(gateway_api.router)  # the AI gateway (D2): gateway keys, not sign-in
-    app.include_router(hosting_api.router)  # hosted installs (D1): TLS ask and provider metrics, by token
+    app.include_router(hosting_api.router)
+    app.include_router(
+        phone_upload.router
+    )  # QR upload from a phone (signed 20-minute link)  # hosted installs (D1): TLS ask and provider metrics, by token
     for sub in (integrations.admin, integrations.partner, integrations.exports):
         app.include_router(sub)
 

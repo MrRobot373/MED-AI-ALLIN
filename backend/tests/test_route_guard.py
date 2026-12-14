@@ -22,6 +22,8 @@ PUBLIC = {
     "/api/ecg/live/ingest": "bedside monitor gateway, by its device key (X-Device-Token)",
     "/api/hosting/tls-allowed": "web server's certificate check, by HOSTING_ASK_TOKEN; answers yes/no only",
     "/api/hosting/metrics": "provider monitoring, by PLATFORM_METRICS_TOKEN; counts only",
+    "/api/phone/{token}": "phone upload page, by a signed 20-minute link: hospital name and patient initials",
+    "/api/phone/{token}/pages": "phone upload, by the same signed link: adds photos to that one patient",
 }
 PARTNER = re.compile(r"^/(api/integration/v1|gateway/v1)/")  # partner API (scoped key); AI gateway (gateway key)
 PLATFORM_LOGIN = {"/api/platform/auth/login", "/api/platform/auth/mfa/verify", "/api/platform/auth/logout"}

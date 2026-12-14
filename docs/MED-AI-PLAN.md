@@ -367,14 +367,14 @@ and sign its report; the report says "Reported by the treating doctor, not by a 
 | D1 | Hosted (pattern 1): PostgreSQL, object storage, India region, backups, monitoring — **☑ built 2026-12-14**: `deploy/hosted/` (web + worker + search server + on-demand HTTPS), S3 storage, hospital addresses (`<code>.domain` or own domain), `/api/hosting/metrics` + alert rules. Not run on real cloud yet. |
 | D2 | AI Gateway, de-identification, usage metering (patterns 1, 2, 4) — **☑ built 2026-12-14**: `/gateway/v1` (OpenAI-compatible), keys with per-minute and monthly limits, use per key per day (console → AI gateway); patient identifiers replaced before any prompt leaves (`app/ai/deid.py`). Images are not de-identified. |
 | D3 | Site install pointed at the Gateway (pattern 2) — **☑ by configuration**: Settings → AI models → OpenAI-compatible, the gateway address and key, "De-identify what is sent" on (deploy/hosted/README.md). |
-| D4 | On-site with GPU: offline model pack (pattern 3) |
-| D5 | Windows installer, LAN access, auto-backup, auto-update (pattern 4) |
+| D4 | On-site with GPU: offline model pack (pattern 3) — **☑ built 2026-12-14**: `scripts/make-model-pack.sh` (models + model server image, checksums) and `deploy/load-model-pack.sh` (offline). Not run on a GPU server yet. |
+| D5 | Windows installer, LAN access, auto-backup, auto-update (pattern 4) — installer `deploy/install.ps1` written but **never run on Windows**; LAN access and daily backup exist; auto-update needs a release server (owner decision). |
 
 ## Later product modules (not in this plan)
 
 Inpatient/beds, nursing (vitals charting, medication administration), lab (LIS), pharmacy, billing, OT,
 patient portal and online appointments, teleconsultation, emergency triage, analytics, staff rostering,
-Hindi/Marathi/Tamil interface, ABHA/ABDM, SMS/WhatsApp notifications.
+Hindi/Marathi/Tamil interface, ABHA/ABDM. (SMS/WhatsApp reminders and token calls: built 2026-12-14.)
 
 ---
 

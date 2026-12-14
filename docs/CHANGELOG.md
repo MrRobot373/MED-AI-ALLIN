@@ -15,6 +15,12 @@
 - **AI gateway and de-identification (D2):** `/gateway/v1` with keys, limits and use per customer (console → AI
   gateway); Settings → AI models → "De-identify what is sent" (or `AI_DEIDENTIFY=true`) replaces the patient's name,
   record number, phone, e-mail and address before a prompt leaves and restores them in the answer.
+- **Encrypted ECG receivers:** DICOM TLS and MLLP over TLS, optionally only for machines with a certificate.
+- **SMS and WhatsApp** through the hospital's own provider: reminders the day before, "your token is called",
+  outbox with retries, opt-out on the patient form.
+- **Upload from a phone:** a QR code at the desk opens a 20-minute page on any phone for one patient's report.
+- **Drawn signature** on the profile page.
+- **Offline model pack (D4)** for on-site GPU servers without internet.
 
 ## M10 — Release candidate: security, PostgreSQL, demo data, guides, compliance pack (2026-12-12)
 

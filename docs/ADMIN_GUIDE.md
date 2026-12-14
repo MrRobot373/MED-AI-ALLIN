@@ -59,7 +59,17 @@ doctor. A switched-off module disappears from menus and its data stays.
 **Settings → AI models / Embeddings / Retrieval / Vector store** choose which models MED-AI uses (local, or a hosted
 service you have a contract with). Keys are stored encrypted and never shown again. If you choose a hosted model,
 patient text is sent to that provider: it must be in your privacy notice and your contract. `configuration.md` has
-the details.
+the details. For a model outside the hospital turn on **De-identify what is sent**: the patient's name, record
+number, phone, e-mail and address are replaced before the text leaves and put back in the answer (images are sent
+as they are).
+
+## SMS and WhatsApp
+
+**Settings → SMS & WhatsApp** sends appointment reminders (the day before, from the hour you choose) and, if you
+want, "your token is called". Use your own provider (MSG91, Gupshup, Twilio, a WhatsApp Business provider): enter
+its address, key, sender header and the request body it expects; in India each message needs its DLT template ID.
+Start with **Outbox only** to see what would be sent, then switch to HTTP API and **Send test**. The outbox shows the
+last messages with the last four digits of the number. Patients who opted out, or have no mobile number, are skipped.
 
 ## Security
 

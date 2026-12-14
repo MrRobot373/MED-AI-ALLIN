@@ -7,6 +7,7 @@ import { Dropzone } from "@/components/clinical/Dropzone";
 import { Button, Field, Input, Segmented, Select } from "@/components/ui";
 import { ApiError, uploadWithProgress } from "@/lib/api";
 import { cn, fmtBytes, fmtDate } from "@/lib/utils";
+import { PhoneUploadButton } from "./PhoneUploadButton";
 
 type Mode = "files" | "pages";
 interface Item { key: string; name: string; size: number; progress: number; state: "waiting" | "uploading" | "done" | "error"; error?: string; retry?: () => void }
@@ -107,6 +108,7 @@ export function ReportUpload({ patientId, compact }: { patientId: string; compac
           </Dropzone>
           <Button type="button" variant="secondary" size="sm" className="w-full" onClick={() => camera.current?.click()}><Camera /> Take a photo</Button>
           <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => picked(e.target, uploadFiles)} />
+          <PhoneUploadButton patientId={patientId} />
         </div>
       ) : (
         <div className="space-y-3 rounded-xl border bg-subtle p-3">
