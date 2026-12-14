@@ -46,6 +46,11 @@ class Reranker:
         return [0.0] * len(documents)
 
     async def _remote(self, query: str, documents: list[str]) -> list[float]:
+        from app.ai import deid
+        from app.core.config import get_settings
+
+        if getattr(self.cfg, "deidentify", False) or get_settings().ai_deidentify:
+            query, documents = deid.redact(query), [deid.redact(d) for d in documents]
         url = f"{self.cfg.base_url.rstrip('/')}/rerank"
         headers = {"Authorization": f"Bearer {self.cfg.api_key}"} if self.cfg.api_key else {}
         cohere_style = {"model": self.cfg.model, "query": query, "documents": documents, "top_n": len(documents)}

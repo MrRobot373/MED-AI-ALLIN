@@ -240,6 +240,12 @@ async def process(document_id: str, hospital_id: str) -> None:
 
 async def _process(db: Session, doc: Document) -> None:
     cfg = runtime_config.load(db)
+    if doc.patient_id:  # de-identification: this patient's identifiers are replaced in what leaves the server
+        from app.ai import deid
+
+        patient = db.get(Patient, doc.patient_id)
+        if patient is not None:
+            deid.register_patient(patient)
     data = storage.read(doc.storage_path)
     parsed = parsers.parse(data, doc.mime_type)
     pages = parsed.pages

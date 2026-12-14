@@ -2,7 +2,7 @@ import { AlertTriangle, Binary, ListOrdered, PlugZap, RefreshCw } from "lucide-r
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";
-import { Badge, Button, Field, Input, Segmented } from "@/components/ui";
+import { Badge, Button, Field, Input, Segmented, SwitchRow } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useSection, useSettingsView } from "../useSection";
 import { ModelInput, NumberField, PresetPicker, SaveBar, SecretField, SettingsCard, TestResult } from "../parts";
@@ -79,6 +79,7 @@ export function EmbeddingsSection() {
           <Field label="Batch size"><NumberField value={ed.batch_size} onChange={(x) => e.set({ batch_size: x })} min={1} max={512} /></Field>
           <Field label="Query instruction" hint="Prefix for queries with instruction-tuned embedders (optional)."><Input value={ed.query_instruction} onChange={(x) => e.set({ query_instruction: x.target.value })} placeholder="e.g. Instruct: Retrieve clinical passages\nQuery: " /></Field>
         </div>
+        {ed.provider !== "local" && <SwitchRow label="De-identify what is sent" description="For an embedding service outside the hospital: the patient's name, record number, phone, e-mail and address are replaced before the text is sent." checked={!!ed.deidentify} onCheckedChange={(x) => e.set({ deidentify: x })} />}
         <TestResult result={e.testResult} />
       </SettingsCard>
 
@@ -94,6 +95,7 @@ export function EmbeddingsSection() {
         {rd.provider === "remote" && (
           <>
             <Field label="Base URL" hint="The /rerank path is appended. Cohere, Jina, TEI, vLLM and llama.cpp response shapes are supported."><Input value={rd.base_url} onChange={(x) => r.set({ base_url: x.target.value })} className="font-mono text-[0.82rem]" /></Field>
+            <SwitchRow label="De-identify what is sent" description="Patient identifiers are replaced before passages go to this reranker." checked={!!rd.deidentify} onCheckedChange={(x) => r.set({ deidentify: x })} />
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Model"><Input value={rd.model} onChange={(x) => r.set({ model: x.target.value })} className="font-mono text-[0.82rem]" /></Field>
               <Field label="API key"><SecretField has={rd.has_api_key} preview={rd.api_key_preview} value={r.secrets.api_key} onChange={(x) => r.setSecret("api_key", x)} /></Field>

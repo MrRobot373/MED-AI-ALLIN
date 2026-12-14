@@ -60,7 +60,7 @@ def test_a_suite_that_cannot_run_reports_why_instead_of_failing_the_rest(monkeyp
 def test_report_names_the_models_and_is_saved(tmp_path):
     report = asyncio.run(runner.run(["retrieval"]))  # an empty reference library: skipped, not an error
     assert report["suites"][0]["status"] == "skipped"
-    assert set(report["models"]) == {"language", "embedding", "reranker", "clinical"}
+    assert set(report["models"]) == {"language", "embedding", "reranker", "clinical", "vision"}
     assert runner.latest()["at"] == report["at"]
 
 

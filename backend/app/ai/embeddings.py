@@ -49,6 +49,11 @@ class Embedder:
             return []
         if self.cfg.provider == "local":
             return await asyncio.to_thread(self._local_embed, texts)
+        from app.ai import deid
+        from app.core.config import get_settings
+
+        if getattr(self.cfg, "deidentify", False) or get_settings().ai_deidentify:
+            texts = [deid.redact(t) for t in texts]  # the text leaves this server: no patient identifiers
         base = self.cfg.base_url.rstrip("/")
         headers = {"Authorization": f"Bearer {self.cfg.api_key}"} if self.cfg.api_key else {}
         if self.cfg.provider == "ollama":

@@ -92,6 +92,7 @@ class EmbeddingConfig(BaseModel):
     batch_size: int = Field(16, ge=1, le=512)
     # Optional instruction prefix applied to queries only (instruction-tuned embedders).
     query_instruction: str = ""
+    deidentify: bool = False  # as for language models: patient identifiers replaced before text leaves
 
 
 class RerankerConfig(BaseModel):
@@ -100,6 +101,7 @@ class RerankerConfig(BaseModel):
     api_key: str | None = None
     model: str = ""
     device: str = "cpu"
+    deidentify: bool = False
 
 
 class RetrievalConfig(BaseModel):

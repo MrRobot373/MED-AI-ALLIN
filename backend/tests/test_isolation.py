@@ -389,6 +389,7 @@ RAW_SQL_ALLOWED = {
     "app/db.py",  # creates the FTS table
     "app/main.py",  # start-up lock (pg_advisory_lock): no table, no patient data
     "app/services/leader.py",  # background-jobs lock (pg_try_advisory_lock): no table, no patient data
+    "app/services/rate_limit.py",  # rate_limit_hits: attempt counts by key, no hospital or patient data
     "app/rag/lexical.py",  # FTS search: joins chunks and filters c.hospital_id
     "app/services/dedupe.py",  # chart merge: WHERE ... AND hospital_id = :h
     "app/api/system.py",  # SELECT 1 health check
