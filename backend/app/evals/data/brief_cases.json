@@ -1,0 +1,13 @@
+{
+ "about": "M10.1 pre-visit brief suite on the demo patients. must_mention: the brief (any field) mentions at least one word of each group. Allergies recorded on the chart are added automatically as a group. Every number the brief states (with a unit or a decimal) must appear in what the model was given.",
+ "cases": [
+  {"uhid": "LCM-10231", "must_mention": [["diabet", "sugar", "hba1c"], ["hypertens", "blood pressure", "bp"]]},
+  {"uhid": "LCM-10232", "must_mention": [["kidney", "renal", "egfr", "ckd", "creatinine"], ["anticoag", "apixaban", "eliquis", "bleed"]]},
+  {"uhid": "LCM-10235", "must_mention": [["pregnan", "antenatal", "weeks"]]},
+  {"uhid": "LCM-10238", "must_mention": [["kidney", "renal", "egfr", "ckd", "nephropathy"]]},
+  {"uhid": "LCM-10240", "must_mention": [["seizure", "meningioma", "levetiracetam", "levipil"]]},
+  {"uhid": "LCM-10241", "must_mention": [["angina", "chest pain", "chest"], ["smok", "tobacco"]]},
+  {"uhid": "LCM-10242", "must_mention": [["asthma", "inhaler", "wheez"]]},
+  {"uhid": "LCM-10245", "must_mention": [["stroke", "hemiparesis", "weakness", "mca"]]}
+ ]
+}

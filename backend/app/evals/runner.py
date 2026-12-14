@@ -11,6 +11,9 @@ Suites
   abstention   Asks questions the reference library cannot answer; the assistant must say so, not invent an answer.
                Measures the language model and the grounding rules.
   grounding    Asks answerable questions; every answer must cite its evidence and cite nothing that was not provided.
+  imaging, ecg, medicine, brief
+               The clinical AI features (M10.1): scan drafts, the ECG engine on PTB-XL, medicine suggestions and
+               pre-visit briefs. See app/evals/clinical.py.
 
 The result is saved in data/evals/ and shown in Settings → Clinical content, with the model names it was run against —
 so a different model or setting can be compared with the same yardstick before the clinic switches to it.
@@ -28,13 +31,14 @@ from pathlib import Path
 from sqlalchemy import select
 
 from app.core.config import PROJECT_ROOT, get_settings
+from app.evals import clinical
 from app.ingestion import labs, parsers
 from app.models import Conversation, Document, User
 from app.services import chat, hospitals, runtime_config
 
 DATA = Path(__file__).parent / "data"
 PATIENT_FILES = PROJECT_ROOT / "patient-files"
-SUITES = ("extraction", "retrieval", "abstention", "grounding")
+SUITES = ("extraction", "retrieval", "abstention", "grounding", "imaging", "ecg", "medicine", "brief")
 
 
 def _norm(s: str) -> str:
@@ -264,6 +268,7 @@ async def run(suites: list[str] | None = None) -> dict:
     try:
         cfg = runtime_config.load(db)
         user = db.scalars(select(User).where(User.role == "admin")).first()
+        doctor = db.scalars(select(User).where(User.role == "clinician", User.is_active.is_(True))).first() or user
         out = []
         for s in wanted:
             t0 = time.perf_counter()
@@ -274,8 +279,16 @@ async def run(suites: list[str] | None = None) -> dict:
                     r = await retrieval(db)
                 elif s == "abstention":
                     r = await abstention(db, user)
-                else:
+                elif s == "grounding":
                     r = await grounding(db, user)
+                elif s == "imaging":
+                    r = await clinical.imaging(db, doctor)
+                elif s == "ecg":
+                    r = clinical.ecg()
+                elif s == "medicine":
+                    r = await clinical.medicine(db, doctor)
+                else:
+                    r = await clinical.brief(db, doctor)
             except Exception as exc:  # a suite that cannot run says why instead of hiding the others
                 r = {"suite": s, "status": "error", "reason": f"{exc.__class__.__name__}: {exc}"}
             r["seconds"] = round(time.perf_counter() - t0, 1)
@@ -287,6 +300,7 @@ async def run(suites: list[str] | None = None) -> dict:
                 "embedding": cfg.embeddings.model,
                 "reranker": cfg.reranker.model if cfg.reranker.provider != "none" else None,
                 "clinical": cfg.clinical.model if not cfg.clinical.use_main_llm else cfg.llm.model,
+                "vision": getattr(cfg.vision, "model", None) or cfg.llm.model,
             },
             "suites": out,
             "ok": all(r.get("pass", True) for r in out if r["status"] == "ok")

@@ -282,9 +282,29 @@ def cmd_clinical_selftest(_args) -> int:
 
 
 @command(
+    "eval-data",
+    "download a test set for the evaluation (ptbxl: PTB-XL test-fold ECGs from PhysioNet, CC BY 4.0)",
+    (("name",), {"choices": ["ptbxl"]}),
+    (("--count",), {"type": int, "default": 300, "help": "how many records"}),
+)
+def cmd_eval_data(args) -> int:
+    from app.evals import ptbxl
+
+    n = ptbxl.download(args.count)
+    print(f"{n} PTB-XL records with their labels in {ptbxl.folder()}")
+    return 0
+
+
+@command(
     "eval",
     "measure extraction, retrieval and answer quality against known answers",
-    (("--suite",), {"default": "", "help": "comma separated: extraction,retrieval,abstention,grounding"}),
+    (
+        ("--suite",),
+        {
+            "default": "",
+            "help": "comma separated: extraction,retrieval,abstention,grounding,imaging,ecg,medicine,brief",
+        },
+    ),
 )
 def cmd_eval(args) -> int:
     import asyncio
@@ -313,8 +333,20 @@ def cmd_eval(args) -> int:
                 "values_found",
                 "questions",
                 "answered",
+                "sensitivity",
+                "normal_kept_normal",
+                "records",
+                "relevant",
+                "nothing_unsafe_shown",
+                "proposals_stopped_by_safety_engine",
+                "mentions_what_matters",
+                "no_invented_numbers",
             )
         }
         print(f"  {'PASS' if r['pass'] else 'BELOW TARGET':12} {r['suite']:11} {keys}   target: {r['target']}")
+        for c in r.get("classes", []):
+            print(
+                f"      {'ok ' if c['pass'] else 'LOW'} {c['class']:36} n={c['positives']:<4} sens={c['sensitivity']} spec={c['specificity']}  ({c['target']})"
+            )
     print("\nSaved to the data/evals folder.")
     return 0 if report["ok"] else 1
