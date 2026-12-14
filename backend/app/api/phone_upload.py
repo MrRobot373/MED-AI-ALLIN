@@ -41,7 +41,7 @@ def _sig(body: str) -> str:
 
 
 def make_token(hospital_id: str, patient_id: str, user_id: str, now: float | None = None) -> tuple[str, int]:
-    exp = int((now or time.time()) + LIFETIME)
+    exp = int((time.time() if now is None else now) + LIFETIME)
     body = _b64(json.dumps({"h": hospital_id, "p": patient_id, "u": user_id, "e": exp}, separators=(",", ":")).encode())
     return f"{body}.{_sig(body)}", exp
 

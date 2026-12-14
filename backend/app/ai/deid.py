@@ -19,6 +19,8 @@ from contextvars import ContextVar
 
 _identifiers: ContextVar[tuple[tuple[str, str], ...]] = ContextVar("deid_identifiers", default=())
 _patients: ContextVar[tuple[str, ...]] = ContextVar("deid_patients", default=())
+# placeholder -> the spelling shown when it is put back (the first registered: the full name as registered)
+_shown: ContextVar[tuple[tuple[str, str], ...]] = ContextVar("deid_shown", default=())
 
 PHONE = re.compile(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
@@ -54,6 +56,10 @@ def register_patient(patient) -> None:
         if len(v) >= 3 and v not in current:
             pairs.append((v, f"[PATIENT_{label}{tag}]"))
     if pairs:
+        shown = dict(_shown.get())
+        for value, placeholder in pairs:
+            shown.setdefault(placeholder, value)
+        _shown.set(tuple(shown.items()))
         current.update(pairs)
         # longest first, so "Rohit Verma" is replaced before "Rohit"
         _identifiers.set(tuple(sorted(current.items(), key=lambda kv: -len(kv[0]))))
@@ -66,6 +72,7 @@ def registered() -> tuple[tuple[str, str], ...]:
 def clear() -> None:
     _identifiers.set(())
     _patients.set(())
+    _shown.set(())
 
 
 def redact(text: str) -> str:
@@ -87,10 +94,7 @@ class Restorer:
     """Puts the patient's identifiers back into streamed output (a placeholder may be split across chunks)."""
 
     def __init__(self) -> None:
-        self.back = {placeholder: value for value, placeholder in _identifiers.get()}
-        # the first spelling registered for each placeholder is the one shown
-        for value, placeholder in reversed(_identifiers.get()):
-            self.back.setdefault(placeholder, value)
+        self.back = dict(_shown.get())  # the first spelling registered for each placeholder is the one shown
         self.buffer = ""
 
     def _apply(self, text: str) -> str:
