@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Vendor-side licence tool. Run on YOUR machine, never on a customer's server.
 
-    python tools/licence.py keygen  --out ~/gms-vendor-keys          one time: creates the signing key pair
-    python tools/licence.py issue   --key ~/gms-vendor-keys/licence_private.pem \\
+    python tools/licence.py keygen  --out ~/medai-vendor-keys          one time: creates the signing key pair
+    python tools/licence.py issue   --key ~/medai-vendor-keys/licence_private.pem \\
         --customer "Sunrise Demo Clinic" --install-id 9F2C41A07B3D5E68 \\
         --clinicians 5 --staff 4 --branches 2 --expires 2027-11-01 --out licence-demo-clinic.json \\
         [--modules core,front_desk,consult,letters]   modules for an isolated install (default: all)

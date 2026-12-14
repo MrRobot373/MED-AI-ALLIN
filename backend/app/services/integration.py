@@ -86,7 +86,7 @@ def create_token(db: Session, name: str, scopes: list[str], user: User, days: in
         raise HTTPException(
             422, f"Choose at least one valid scope. Unknown: {', '.join(bad)}" if bad else "Choose at least one scope."
         )
-    plain = "gms_" + secrets.token_urlsafe(32)
+    plain = "medai_" + secrets.token_urlsafe(32)  # tokens are matched by hash: older gms_ tokens still work
     row = ApiToken(
         name=name.strip(),
         prefix=plain[:10],
@@ -290,16 +290,22 @@ def deliver_due(db: Session, limit: int = 20, client: httpx.Client | None = None
             try:
                 check_url(hook.url)
                 secret = decrypt_secret(hook.secret_enc, key) or ""
+                signature = f"t={ts},v1={sign(secret, ts, d.body)}"
                 r = client.post(
                     hook.url,
                     content=d.body,
                     headers={
                         "Content-Type": "application/json",
                         "User-Agent": "MED-AI-Webhook/1",
+                        "X-MEDAI-Event": d.event,
+                        "X-MEDAI-Delivery": d.id,
+                        "X-MEDAI-Timestamp": str(ts),
+                        "X-MEDAI-Signature": signature,
+                        # The same values under the earlier names, for receivers built before the rename.
                         "X-GMS-Event": d.event,
                         "X-GMS-Delivery": d.id,
                         "X-GMS-Timestamp": str(ts),
-                        "X-GMS-Signature": f"t={ts},v1={sign(secret, ts, d.body)}",
+                        "X-GMS-Signature": signature,
                     },
                 )
                 d.response_code = r.status_code
@@ -345,7 +351,7 @@ def prescription_fhir(db: Session, rx: Prescription) -> dict:
             "resource": {
                 "resourceType": "Patient",
                 "id": pat_id,
-                "identifier": [{"system": "urn:gms:mrn", "value": p.mrn}],
+                "identifier": [{"system": "urn:medai:mrn", "value": p.mrn}],
                 "name": [{"text": p.full_name, "family": p.last_name, "given": [p.first_name]}],
                 "gender": p.sex if p.sex in ("male", "female", "other") else "unknown",
                 **({"birthDate": p.date_of_birth.isoformat()} if p.date_of_birth else {}),
@@ -362,7 +368,7 @@ def prescription_fhir(db: Session, rx: Prescription) -> dict:
                     "name": [{"text": doc.full_name}],
                     "identifier": [
                         {
-                            "system": f"urn:gms:registration:{(doc.registration_council or 'unknown').replace(' ', '-').lower()}",
+                            "system": f"urn:medai:registration:{(doc.registration_council or 'unknown').replace(' ', '-').lower()}",
                             "value": doc.registration_no,
                         }
                     ]
@@ -411,7 +417,7 @@ def prescription_fhir(db: Session, rx: Prescription) -> dict:
                     "authoredOn": issued,
                     "medicationCodeableConcept": {
                         "text": i.drug,
-                        **({"coding": [{"system": "urn:gms:generic", "display": i.generic}]} if i.generic else {}),
+                        **({"coding": [{"system": "urn:medai:generic", "display": i.generic}]} if i.generic else {}),
                     },
                     "subject": {"reference": f"urn:uuid:{pat_id}"},
                     **({"requester": {"reference": f"urn:uuid:{doc_id}"}} if doc else {}),
@@ -439,24 +445,24 @@ def metrics_text(db: Session) -> str:
     docs = {s: n for s, n in db.execute(select(Document.status, func.count()).group_by(Document.status))}
     hooks = {s: n for s, n in db.execute(select(WebhookDelivery.status, func.count()).group_by(WebhookDelivery.status))}
     lines = [
-        "# HELP gms_up The application is running.",
-        "# TYPE gms_up gauge",
-        "gms_up 1",
-        "# TYPE gms_patients gauge",
-        f"gms_patients {use['patients']}",
-        "# TYPE gms_users gauge",
-        *[f'gms_users{{role="{r}"}} {n}' for r, n in use["users"].items()],
-        "# TYPE gms_storage_bytes gauge",
-        f"gms_storage_bytes {use['storage_bytes']}",
-        "# TYPE gms_documents gauge",
-        *[f'gms_documents{{status="{s}"}} {n}' for s, n in docs.items()],
-        "# TYPE gms_webhook_deliveries gauge",
-        *[f'gms_webhook_deliveries{{status="{s}"}} {n}' for s, n in hooks.items()],
-        "# TYPE gms_audit_entries counter",
-        f"gms_audit_entries {db.scalar(select(func.count()).select_from(AuditLog)) or 0}",
-        "# HELP gms_backup_age_seconds Seconds since the last successful backup (absent if never).",
-        "# TYPE gms_backup_age_seconds gauge",
+        "# HELP medai_up The application is running.",
+        "# TYPE medai_up gauge",
+        "medai_up 1",
+        "# TYPE medai_patients gauge",
+        f"medai_patients {use['patients']}",
+        "# TYPE medai_users gauge",
+        *[f'medai_users{{role="{r}"}} {n}' for r, n in use["users"].items()],
+        "# TYPE medai_storage_bytes gauge",
+        f"medai_storage_bytes {use['storage_bytes']}",
+        "# TYPE medai_documents gauge",
+        *[f'medai_documents{{status="{s}"}} {n}' for s, n in docs.items()],
+        "# TYPE medai_webhook_deliveries gauge",
+        *[f'medai_webhook_deliveries{{status="{s}"}} {n}' for s, n in hooks.items()],
+        "# TYPE medai_audit_entries counter",
+        f"medai_audit_entries {db.scalar(select(func.count()).select_from(AuditLog)) or 0}",
+        "# HELP medai_backup_age_seconds Seconds since the last successful backup (absent if never).",
+        "# TYPE medai_backup_age_seconds gauge",
     ]
     if age is not None:
-        lines.append(f"gms_backup_age_seconds {int(age)}")
+        lines.append(f"medai_backup_age_seconds {int(age)}")
     return "\n".join(lines) + "\n"

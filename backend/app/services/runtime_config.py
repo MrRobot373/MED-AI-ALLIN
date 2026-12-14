@@ -148,7 +148,7 @@ class VectorStoreConfig(BaseModel):
     mode: Literal["embedded", "server"] = "embedded"
     url: str = "http://localhost:6333"
     api_key: str | None = None
-    collection_prefix: str = "gms"
+    collection_prefix: str = "gms"  # fixed: existing search indexes use it (the product's earlier name)
     # The hospital's own namespace inside the store (set when the configuration is loaded, never saved).
     _namespace: str = PrivateAttr(default="")
 

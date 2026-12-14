@@ -5,7 +5,7 @@ For the owner and whoever does releases. Customers never see this file.
 ## One-time setup
 
 1. **Create the licence signing key** (on your own machine, not a server that customers can reach):
-   `backend/.venv/bin/python tools/licence.py keygen --out ~/gms-vendor-keys`
+   `backend/.venv/bin/python tools/licence.py keygen --out ~/medai-vendor-keys`
    - Copy `licence_public.pem` to `backend/app/assets/licence_public.pem` and commit it. **Do this before the first customer build**:
      a build without it cannot verify any licence, so every install stays in evaluation.
    - **Back up `licence_private.pem` in two separate safe places and never commit it.** If it is lost, no new licences can be issued for
@@ -19,7 +19,7 @@ For the owner and whoever does releases. Customers never see this file.
 2. If anything under the three medical-content areas changed (`formulary`, `scores.py`, `knowledge-packs`, `testbank.json`): list it in the release notes and obtain **both reviewers' signatures** (they sign in a staging copy of the release; export the record).
 3. Bump `APP_VERSION` in `backend/app/api/system.py` and `version` in `backend/pyproject.toml`.
 4. Build: `scripts/make-bundle.sh` (add `REGISTRY=…` / `CA_BUNDLE=…` for restricted networks; `--with clamav,qdrant` for offline sites).
-   Output: `dist/gms-clinical-ai-<version>.tar.gz` and its `.sha256`. The same file installs *and* updates.
+   Output: `dist/med-ai-<version>.tar.gz` and its `.sha256`. The same file installs *and* updates.
 5. **Test the upgrade path on a copy of a real installation**: install the previous bundle, enter data, `./update.sh` the new one, and also practise a failing update (see below).
 6. Deliver the tarball and its `.sha256` through a channel the customer trusts (signed download link, or hand-delivered USB).
 
@@ -28,7 +28,7 @@ For the owner and whoever does releases. Customers never see this file.
 1. Customer installs; **Settings → Licence & usage** shows the *Installation ID*. They send it to you.
 2. Issue the licence:
    ```
-   backend/.venv/bin/python tools/licence.py issue --key ~/gms-vendor-keys/licence_private.pem \
+   backend/.venv/bin/python tools/licence.py issue --key ~/medai-vendor-keys/licence_private.pem \
      --customer "Sunrise Demo Clinic" --install-id 9F2C41A07B3D5E68 \
      --clinicians 5 --staff 4 --branches 2 --expires 2027-11-01 --out licence-demo-clinic.json
    ```

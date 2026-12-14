@@ -56,7 +56,7 @@ if [ "$MEM_KB" -gt 0 ]; then
 fi
 mkdir -p "$DATA_PATH"
 FREE_GB=$(df -Pk "$DATA_PATH" | awk 'NR==2 {print int($4/1024/1024)}')
-MIN_GB="${GMS_MIN_DISK_GB:-15}"   # lower only on a test machine
+MIN_GB="${MEDAI_MIN_DISK_GB:-${GMS_MIN_DISK_GB:-15}}"   # lower only on a test machine
 if [ "$FREE_GB" -ge 50 ]; then ok "${FREE_GB} GB free for data"; elif [ "$FREE_GB" -ge "$MIN_GB" ]; then warn "${FREE_GB} GB free for data (50 GB or more recommended)"; else fail "Only ${FREE_GB} GB free where data will be stored (at least ${MIN_GB} GB needed)"; fi
 # Ports
 for p in 80 443; do
@@ -76,7 +76,7 @@ if [ -z "$DISK_ENCRYPTED" ]; then
   DISK_ENCRYPTED="false"
 fi
 # Product files
-if [ -f images/gms-clinical-ai.tar ] || docker image inspect gms-clinical-ai:current >/dev/null 2>&1; then ok "Product image found"; else fail "images/gms-clinical-ai.tar is missing from this folder."; fi
+if [ -f images/med-ai.tar ] || docker image inspect med-ai:current >/dev/null 2>&1; then ok "Product image found"; else fail "images/med-ai.tar is missing from this folder."; fi
 [ -f docker-compose.yml ] && [ -f Caddyfile ] && ok "Deployment files present" || fail "docker-compose.yml / Caddyfile missing"
 
 if [ "$FAILURES" -gt 0 ]; then echo; echo "${RED}$FAILURES problem(s) must be fixed before installing.${RST}"; exit 1; fi
@@ -105,10 +105,10 @@ else
 fi
 
 echo; echo "Loading the product"
-[ -f images/gms-clinical-ai.tar ] && docker load -i images/gms-clinical-ai.tar | tail -n1
-for f in images/*.tar; do [ -f "$f" ] && [ "$f" != images/gms-clinical-ai.tar ] && docker load -i "$f" >/dev/null && ok "Loaded $(basename "$f")"; done
+[ -f images/med-ai.tar ] && docker load -i images/med-ai.tar | tail -n1
+for f in images/*.tar; do [ -f "$f" ] && [ "$f" != images/med-ai.tar ] && docker load -i "$f" >/dev/null && ok "Loaded $(basename "$f")"; done
 VERSION=$(cat VERSION 2>/dev/null || echo unknown)
-docker image inspect "gms-clinical-ai:${VERSION}" >/dev/null 2>&1 && docker tag "gms-clinical-ai:${VERSION}" gms-clinical-ai:current
+docker image inspect "med-ai:${VERSION}" >/dev/null 2>&1 && docker tag "med-ai:${VERSION}" med-ai:current
 echo "$VERSION" > .installed-version
 
 echo; echo "Starting"

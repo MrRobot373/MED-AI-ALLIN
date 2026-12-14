@@ -1,12 +1,13 @@
 """Encrypted, verifiable backups of everything the clinic cannot lose, and a safe way back.
 
 What a backup holds
-  db/gms.db        a consistent snapshot of the database (taken with SQLite's online backup, no downtime)
+  db/gms.db        (fixed name inside the archive) a consistent snapshot of the database (taken with SQLite's online backup, no downtime)
   uploads/…        every uploaded report and image (already encrypted if DATA_ENCRYPTION_KEY is set)
   vectors/…        the search index (optional: it can be rebuilt from the database)
   manifest.json    app version, schema revision, counts and a SHA-256 for every file
 
-The archive is a tar.gz that is then encrypted with AES-256-GCM (`.gmsbak`) when BACKUP_ENCRYPTION_KEY is set.
+The archive is a tar.gz that is then encrypted with AES-256-GCM (`.medaibak`; `.gmsbak` before the rename) when
+BACKUP_ENCRYPTION_KEY is set.
 The runtime settings inside the database hold API keys encrypted under APP_SECRET_KEY, so a restore also
 needs the same APP_SECRET_KEY — keep both keys somewhere that is *not* the server.
 
@@ -40,7 +41,11 @@ from app.models import AppSetting
 
 logger = get_logger("backup")
 FORMAT = 1
-PREFIX = "gms-backup-"
+PREFIX = "medai-backup-"
+# Backups made before the rename are still listed, checked and restored.
+PREFIXES = (PREFIX, "gms-backup-")
+ENCRYPTED = ".medaibak"
+ENCRYPTED_SUFFIXES = (ENCRYPTED, ".gmsbak")
 LOCK_STALE_SECONDS = 4 * 3600
 
 
@@ -154,8 +159,8 @@ def create(*, include_vectors: bool = True, keep: int | None = None) -> dict:
     started = datetime.now(UTC)
     stamp = started.strftime("%Y%m%d-%H%M%S")
     out_dir = directory()
-    final = out_dir / f"{PREFIX}{stamp}{'.gmsbak' if k else '.tar.gz'}"
-    tmpdir = Path(tempfile.mkdtemp(prefix="gms-bak-", dir=out_dir))
+    final = out_dir / f"{PREFIX}{stamp}{ENCRYPTED if k else '.tar.gz'}"
+    tmpdir = Path(tempfile.mkdtemp(prefix="medai-bak-", dir=out_dir))
     try:
         snap = tmpdir / "gms.db"
         _snapshot_db(snap)
@@ -209,21 +214,22 @@ def create(*, include_vectors: bool = True, keep: int | None = None) -> dict:
 
 def listing() -> list[dict]:
     out = []
-    for f in sorted(directory().glob(f"{PREFIX}*"), reverse=True):
-        if f.suffix in (".gmsbak", ".gz") and not f.name.endswith(".part"):
+    files = [f for prefix in PREFIXES for f in directory().glob(f"{prefix}*")]
+    for f in sorted(files, key=lambda f: f.name.split("-backup-", 1)[-1], reverse=True):
+        if f.suffix in (*ENCRYPTED_SUFFIXES, ".gz") and not f.name.endswith(".part"):
             out.append(
                 {
                     "file": f.name,
                     "size": f.stat().st_size,
                     "created_at": datetime.fromtimestamp(f.stat().st_mtime, UTC).isoformat(),
-                    "encrypted": f.suffix == ".gmsbak",
+                    "encrypted": f.suffix in ENCRYPTED_SUFFIXES,
                 }
             )
     return out
 
 
 def path_of(name: str) -> Path:
-    if "/" in name or "\\" in name or not name.startswith(PREFIX):
+    if "/" in name or "\\" in name or not name.startswith(PREFIXES):
         raise AppError("Unknown backup.", status_code=404)
     p = directory() / name
     if not p.is_file():
@@ -240,7 +246,7 @@ def prune(keep: int) -> list[str]:
 
 def _open_archive(file: Path, workdir: Path) -> Path:
     """Decrypts (if needed) into workdir and returns the tar path."""
-    if file.suffix == ".gmsbak":
+    if file.suffix in ENCRYPTED_SUFFIXES:
         k = key()
         if k is None:
             raise AppError(
@@ -257,7 +263,7 @@ def _open_archive(file: Path, workdir: Path) -> Path:
 
 def extract_verified(file: Path, dest: Path) -> dict:
     """Unpacks into `dest`, checking every file against the manifest. Returns the manifest."""
-    work = Path(tempfile.mkdtemp(prefix="gms-open-", dir=directory()))
+    work = Path(tempfile.mkdtemp(prefix="medai-open-", dir=directory()))
     try:
         archive = _open_archive(file, work)
         with tarfile.open(archive, "r:gz") as tar:
@@ -283,7 +289,7 @@ def extract_verified(file: Path, dest: Path) -> dict:
 
 def verify(file: Path) -> dict:
     """Opens a backup file into a scratch folder, checks every checksum and the database's integrity. Changes nothing."""
-    scratch = Path(tempfile.mkdtemp(prefix="gms-verify-", dir=directory()))
+    scratch = Path(tempfile.mkdtemp(prefix="medai-verify-", dir=directory()))
     try:
         manifest = extract_verified(file, scratch)
         c = sqlite3.connect(scratch / "db" / "gms.db")
@@ -314,7 +320,7 @@ def restore(file: Path) -> dict:
 
     st = get_settings()
     dbfile = _sqlite_path()
-    scratch = Path(tempfile.mkdtemp(prefix="gms-restore-", dir=directory()))
+    scratch = Path(tempfile.mkdtemp(prefix="medai-restore-", dir=directory()))
     try:
         manifest = extract_verified(file, scratch)
         cfg = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"))

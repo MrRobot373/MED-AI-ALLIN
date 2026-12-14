@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     database_url: str | None = Field(default=None, alias="DATABASE_URL")
     cors_origins: str = Field(default="http://localhost:5173,http://127.0.0.1:5173", alias="CORS_ORIGINS")
     cookie_secure: bool = Field(default=False, alias="COOKIE_SECURE")
-    session_cookie_name: str = Field(default="gms_session", alias="SESSION_COOKIE_NAME")
+    session_cookie_name: str = Field(default="medai_session", alias="SESSION_COOKIE_NAME")
     upload_max_mb: int = Field(default=40, alias="UPLOAD_MAX_MB")
     upload_max_pdf_pages: int = Field(default=300, alias="UPLOAD_MAX_PDF_PAGES")
     upload_max_image_pixels: int = Field(default=100_000_000, alias="UPLOAD_MAX_IMAGE_PIXELS")
@@ -106,7 +106,10 @@ class Settings(BaseSettings):
     def resolved_database_url(self) -> str:
         if self.database_url:
             return self.database_url
-        return f"sqlite:///{(self.data_dir / 'gms.db').as_posix()}"
+        # medai.db for new installs; an installation made before the rename keeps its gms.db.
+        legacy = self.data_dir / "gms.db"
+        name = legacy if legacy.exists() else self.data_dir / "medai.db"
+        return f"sqlite:///{name.as_posix()}"
 
     @property
     def uploads_dir(self) -> Path:

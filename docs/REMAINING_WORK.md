@@ -15,12 +15,12 @@ a licence or a signature, or money.** This file is the whole list, in the order 
 Without it, no customer licence can ever be verified (installs stay in "evaluation": 2 doctors, 2 staff, 1 branch).
 ```
 cd med-ai
-backend/.venv/bin/python tools/licence.py keygen --out ~/gms-vendor-keys
-cp ~/gms-vendor-keys/licence_public.pem backend/app/assets/licence_public.pem
+backend/.venv/bin/python tools/licence.py keygen --out ~/medai-vendor-keys
+cp ~/medai-vendor-keys/licence_public.pem backend/app/assets/licence_public.pem
 git add backend/app/assets/licence_public.pem && git commit -m "Add vendor licence public key"
 scripts/make-bundle.sh            # rebuild: the public key is now inside the product
 ```
-**Back up `~/gms-vendor-keys/licence_private.pem` in two separate safe places and never commit it.**
+**Back up `~/medai-vendor-keys/licence_private.pem` in two separate safe places and never commit it.**
 Then issue a test licence for your own demo install (`docs/VENDOR_RELEASE.md`) and confirm Settings → Licence shows "Licensed".
 
 ### ☐ A2. Run every AI feature on a real model — *you provide a GPU, I fix what it finds; 1–2 days*
@@ -76,9 +76,9 @@ support calls. Sit and **watch** 5–8 doctors use it (usability observation). E
 | # | Item | Size | Notes / what I need from you |
 |---|---|---|---|
 | B1 | **Test `install.ps1` on a real Windows 10/11 machine** | S | Written to mirror `install.sh` but never run on Windows. Run it on a spare PC with Docker Desktop and send me any errors. Updates/rollback on Windows use `wsl ./update.sh` |
-| B2 | **First CI run** | S | `.github/workflows/ci.yml` is written but has never run on GitHub. Push, watch the Actions tab, send me any red job |
-| B3 | **PostgreSQL option** for groups with > ~30 simultaneous staff | M–L | SQLite measured fine to ~15 simultaneous staff and 20,000 patients (`docs/PERFORMANCE.md`); writes queue beyond ~30. Needed only for large customers. Needs a test server |
-| B4 | **Multiple application workers / high availability** | L | Today one process; the background jobs (webhooks, backup scheduler) assume one. Needed only with PostgreSQL |
+| B2 | **First CI run** | S | `.github/workflows/ci.yml` (SQLite and PostgreSQL suites, browser tests, security audit) is written; watch the Actions tab on GitHub and send me any red job |
+| B3 | ~~PostgreSQL option~~ | — | **Done in M10**: tested, measured with 3 hospitals × 5,000 patients (`docs/PERFORMANCE.md`, `OPERATIONS.md`) |
+| B4 | ~~Multiple application workers~~ | — | **Done**: background jobs run in one process at a time (leader lock), shared rate limits, search server (`VECTOR_STORE_URL`), `python -m app.worker` |
 | B5 | **Validate FHIR output against the ABDM profile** | M | The FHIR view exists (`/api/integration/v1/prescriptions/{id}/fhir`) but is not validated against any national profile. Needs the ABDM sandbox / a pharmacy partner |
 | B6 | **ABDM / ABHA linkage** | L | Needs ABDM registration and sandbox credentials from you |
 | B7 | **Appointment reminders (SMS / WhatsApp)** | M | Needs a gateway account (and DLT/template approval in India) — your decision which provider |

@@ -20,8 +20,8 @@ For the clinic's administrator and technician. Everything here is done from the 
 
 ## Updating
 
-1. You receive `gms-clinical-ai-<new version>.tar.gz` and its `.sha256` file.
-2. **Outside clinic hours** (about five minutes of downtime): `./update.sh gms-clinical-ai-<new version>.tar.gz`
+1. You receive `med-ai-<new version>.tar.gz` and its `.sha256` file.
+2. **Outside clinic hours** (about five minutes of downtime): `./update.sh med-ai-<new version>.tar.gz`
 3. The script checks the file is untampered, stops the application, takes an encrypted backup and **proves it can be opened**,
    loads the new version, starts it and waits until it is healthy.
 4. **If the new version does not start properly, the script puts the previous version back and restores the backup
@@ -37,7 +37,7 @@ Restore replaces everything with the chosen backup, so it is done on the server 
 ```
 docker compose stop app
 docker compose run --rm app python -m app.cli backup-list
-docker compose run --rm app python -m app.cli restore gms-backup-20261102-020000.gmsbak --yes
+docker compose run --rm app python -m app.cli restore medai-backup-20261102-020000.medaibak --yes
 docker compose start app
 ```
 You need the same `APP_SECRET_KEY` and `BACKUP_ENCRYPTION_KEY` as when the backup was made, and the audit key

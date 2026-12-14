@@ -17,7 +17,7 @@ services:
       context: .
       args:
         WITH_DEMO: "1"   # this compose file is for demonstrations: include the Sunrise Demo Clinic sample patients
-    image: gms-clinical-ai:latest
+    image: med-ai:latest
     ports: ["8000:8000"]
     env_file: [.env]
     environment:
@@ -32,7 +32,7 @@ services:
   # Interface demos and testing without a GPU. Not a model: never use it clinically.
   mock-ai:
     profiles: [mock]
-    image: gms-clinical-ai:latest
+    image: med-ai:latest
     command: ["python", "-m", "app.devtools.mock_ai", "--host", "0.0.0.0", "--port", "9100"]
     restart: unless-stopped
 

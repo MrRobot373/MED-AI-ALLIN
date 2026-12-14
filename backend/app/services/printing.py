@@ -87,7 +87,7 @@ def verify_sig(doc_id: str, kind: str = "rx") -> str:
 def verify_code(doc_id: str, cfg: PrintConfig, kind: str = "rx") -> str:
     sig = verify_sig(doc_id, kind)
     base = cfg.public_base_url.rstrip("/")
-    return f"{base}/verify/{kind}/{doc_id}?s={sig}" if base else f"GMS{kind.upper()}:{doc_id}:{sig}"
+    return f"{base}/verify/{kind}/{doc_id}?s={sig}" if base else f"MEDAI{kind.upper()}:{doc_id}:{sig}"
 
 
 def prescription_view(db: Session, rx: Prescription, cfg: PrintConfig | None = None) -> dict:

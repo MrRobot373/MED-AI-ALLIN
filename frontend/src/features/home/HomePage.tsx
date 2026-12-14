@@ -3,9 +3,8 @@ import {
   Activity, ArrowUpRight, Check, ChevronRight, Clock, Inbox, LayoutDashboard, MessagesSquare,
   ShieldAlert, Sparkles, Stethoscope, UserPlus, Users,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { useDashboard, useHealth, useInbox, useMe } from "@/api/hooks";
 import type { AttentionPatient, InboxItem, QueueDocument } from "@/api/types";
@@ -23,6 +22,7 @@ import { hasModule } from "@/lib/modules";
 import { can } from "@/lib/roles";
 import { cn, fmtDate, fmtNum, fmtRelative, greeting, sexLabel } from "@/lib/utils";
 
+const UsageChart = lazy(() => import("./UsageChart"));
 const TONE_TEXT = { danger: "text-danger-foreground", warning: "text-warning-foreground", success: "text-success-foreground", neutral: "text-muted-foreground" };
 const INBOX_TONE: Record<InboxItem["priority"], "danger" | "warning" | "primary"> = { high: "danger", medium: "warning", low: "primary" };
 
@@ -264,17 +264,7 @@ export default function HomePage() {
           <CardHeader title="Usage" description="Questions, tool runs and documents over the last 14 days" icon={<Activity />} />
           <div className="h-56 px-2 pb-3 pt-4">
             {isLoading ? <Skeleton className="mx-4 h-44" /> : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data?.usage ?? []} margin={{ left: -18, right: 8 }}>
-                  <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-                  <XAxis dataKey="date" tickFormatter={(d) => fmtDate(d, "d MMM")} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
-                  <ChartTooltip cursor={{ fill: "hsl(var(--muted))" }} contentStyle={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 }} labelFormatter={(d) => fmtDate(String(d))} />
-                  <Bar dataKey="questions" name="Questions" stackId="a" fill="hsl(var(--strong))" />
-                  <Bar dataKey="tools" name="Tool runs" stackId="a" fill="hsl(var(--primary))" />
-                  <Bar dataKey="documents" name="Documents" stackId="a" fill="hsl(var(--primary) / 0.35)" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              <Suspense fallback={<Skeleton className="mx-4 h-44" />}><UsageChart data={data?.usage ?? []} /></Suspense>
             )}
           </div>
         </Card>

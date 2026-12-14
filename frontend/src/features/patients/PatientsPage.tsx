@@ -54,7 +54,7 @@ export default function PatientsPage() {
   const [status, setStatus] = useState("active");
   const [tag, setTag] = useState("all");
   const [sort, setSort] = useState("recent");
-  const [view, setView] = useState<"table" | "grid">(() => (localStorage.getItem("gms.patients.view") as "table" | "grid") || "table");
+  const [view, setView] = useState<"table" | "grid">(() => ((localStorage.getItem("medai.patients.view") ?? localStorage.getItem("gms.patients.view")) as "table" | "grid") || "table");
   const [formOpen, setFormOpen] = useState(params.get("new") === "1");
   const { data: me } = useMe();
   const navigate = useNavigate();
@@ -65,7 +65,7 @@ export default function PatientsPage() {
 
   useEffect(() => { const t = setTimeout(() => setDebounced(q), 200); return () => clearTimeout(t); }, [q]);
   useEffect(() => { if (params.get("new") === "1") setFormOpen(true); }, [params]);
-  useEffect(() => { try { localStorage.setItem("gms.patients.view", view); } catch { /* ignore */ } }, [view]);
+  useEffect(() => { try { localStorage.setItem("medai.patients.view", view); } catch { /* ignore */ } }, [view]);
 
   return (
     <div>

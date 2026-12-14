@@ -18,9 +18,9 @@ For the technician. Allow **one hour** for the install and **one more** for the 
 
 ## 2. Install
 
-1. Copy `gms-clinical-ai-<version>.tar.gz` to the server (USB drive is fine) and check it:
-   `sha256sum -c gms-clinical-ai-<version>.tar.gz.sha256`
-2. `tar -xzf gms-clinical-ai-<version>.tar.gz && cd gms-clinical-ai-<version>`
+1. Copy `med-ai-<version>.tar.gz` to the server (USB drive is fine) and check it:
+   `sha256sum -c med-ai-<version>.tar.gz.sha256`
+2. `tar -xzf med-ai-<version>.tar.gz && cd med-ai-<version>`
 3. `./install.sh`
 
 The installer: checks CPU, memory, disk, ports 80/443, the clock and disk encryption; asks for the clinic name, the
@@ -57,7 +57,7 @@ Set `COMPOSE_PROFILES` in `.env` (comma separated) then `docker compose up -d`:
 ## 5. Off-site backup copy
 
 `./backup-offsite.sh /mnt/usb-drive` copies new encrypted backups to a second place and keeps the newest 30. Schedule it:
-`crontab -e` → `0 3 * * * /opt/gms/backup-offsite.sh /mnt/usb-drive`. A backup on the same disk does not survive that disk failing.
+`crontab -e` → `0 3 * * * /opt/medai/backup-offsite.sh /mnt/usb-drive`. A backup on the same disk does not survive that disk failing.
 
 ## 6. Moving patients in from the old system
 

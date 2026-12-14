@@ -19,7 +19,7 @@ from typing import BinaryIO
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-MAGIC = b"GMSENC1\n"
+MAGIC = b"GMSENC1\n"  # fixed: files written by every version carry it (the product's earlier name)
 CHUNK = 1024 * 1024
 
 

@@ -1,7 +1,8 @@
 # Partner API (v1)
 
 For the technician connecting a pharmacy, billing system or other software. The clinic's administrator creates a key
-in **Settings → Integrations**. All requests use HTTPS and the header `Authorization: Bearer gms_…`.
+in **Settings → Integrations**. All requests use HTTPS and the header `Authorization: Bearer medai_…`
+(tokens issued before the rename start with `gms_` and keep working).
 
 | Method and path | Scope needed | Returns |
 |---|---|---|
@@ -38,8 +39,10 @@ Configured in **Settings → Integrations → Webhooks**. Events: `prescription.
 {"event": "prescription.finalized", "id": "<prescription id>", "occurred_at": "…", "patient_mrn": "LCM-10231"}
 ```
 
-Headers: `X-GMS-Event`, `X-GMS-Delivery` (unique id — use it to ignore a repeat), `X-GMS-Timestamp`,
-`X-GMS-Signature: t=<timestamp>,v1=<hex>`.
+Headers: `X-MEDAI-Event`, `X-MEDAI-Delivery` (unique id — use it to ignore a repeat), `X-MEDAI-Timestamp`,
+`X-MEDAI-Signature: t=<timestamp>,v1=<hex>`. The same values are also sent as `X-GMS-*` (the earlier names) for
+receivers built before the rename; new receivers should read `X-MEDAI-*`. Metrics are named `medai_*`, FHIR
+identifier systems `urn:medai:…`.
 
 **Verify every message.** Compute `HMAC_SHA256(secret, "<timestamp>.<raw body>")` as hex and compare with `v1` using a
 constant-time comparison; reject if the timestamp is more than five minutes old. Reply `2xx` quickly. Any other answer

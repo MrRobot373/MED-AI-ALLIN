@@ -40,7 +40,7 @@ def test_keys_are_scoped_hashed_and_revocable(admin):
     made = admin.post("/api/integrations/tokens", json={"name": "Pharmacy", "scopes": ["prescriptions:read"]}).json()
     token = made["token"]
     assert (
-        token.startswith("gms_") and "token" not in admin.get("/api/integrations/tokens").json()[0]
+        token.startswith("medai_") and "token" not in admin.get("/api/integrations/tokens").json()[0]
     )  # shown once only
     db = hdb()
     try:
@@ -185,11 +185,11 @@ def test_webhook_message_is_signed_minimal_by_default_and_queued_with_the_event(
     data = json.loads(body)
     assert data["event"] == "prescription.finalized" and data["id"] == rx_id and data["patient_mrn"] == "IN-1"
     assert "data" not in data and "Pan 40" not in body  # minimal: no clinical content in the message
-    ts = req.headers["X-GMS-Timestamp"]
+    ts = req.headers["X-MEDAI-Timestamp"]
     expected = hmac.new(secret.encode(), f"{ts}.{body}".encode(), hashlib.sha256).hexdigest()
     assert (
-        req.headers["X-GMS-Signature"] == f"t={ts},v1={expected}"
-        and req.headers["X-GMS-Event"] == "prescription.finalized"
+        req.headers["X-MEDAI-Signature"] == f"t={ts},v1={expected}" == req.headers["X-GMS-Signature"]
+        and req.headers["X-MEDAI-Event"] == "prescription.finalized"
     )
     db = hdb()
     assert db.query(WebhookDelivery).one().status == "delivered"
@@ -249,7 +249,7 @@ def test_the_test_button_sends_a_ping_and_reports_the_result(admin, monkeypatch)
     seen = []
 
     def handler(req):
-        seen.append(req.headers["X-GMS-Event"])
+        seen.append(req.headers["X-MEDAI-Event"])
         return httpx.Response(204)
 
     monkeypatch.setattr(
@@ -371,5 +371,5 @@ def test_metrics_need_their_own_scope_and_hold_no_patient_data(admin):
     admin.cookies.clear()
     assert admin.get("/api/integration/v1/metrics", headers=_bearer(no)).status_code == 403
     r = admin.get("/api/integration/v1/metrics", headers=_bearer(ok))
-    assert r.status_code == 200 and "gms_up 1" in r.text and "gms_patients 1" in r.text
+    assert r.status_code == 200 and "medai_up 1" in r.text and "medai_patients 1" in r.text
     assert "Rohit" not in r.text and "IN-1" not in r.text

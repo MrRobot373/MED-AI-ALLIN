@@ -7,9 +7,9 @@ if [ "$(id -u)" = "0" ]; then
   mkdir -p /data
   # Repair ownership only when the top of the tree is wrong, so a restart is instant on a large data folder.
   if [ "$(stat -c %u /data)" != "10001" ]; then
-    chown -R gms:gms /data
+    chown -R medai:medai /data
   fi
   chmod 700 /data
-  exec setpriv --reuid=gms --regid=gms --init-groups -- "$@"
+  exec setpriv --reuid=medai --regid=medai --init-groups -- "$@"
 fi
 exec "$@"

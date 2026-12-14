@@ -29,7 +29,7 @@ export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T
     throw new ApiError(0, "Can't reach the server. Check that the backend is running.");
   }
   if (res.status === 401 && !path.startsWith("/api/auth/login")) {
-    window.dispatchEvent(new CustomEvent("gms:unauthorized"));
+    window.dispatchEvent(new CustomEvent("medai:unauthorized"));
   }
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
@@ -106,7 +106,7 @@ export function uploadWithProgress<T = unknown>(path: string, form: FormData, on
       let data: any = null;
       try { data = JSON.parse(xhr.responseText); } catch { /* not json */ }
       if (xhr.status >= 200 && xhr.status < 300) { onProgress(1); resolve(data as T); return; }
-      if (xhr.status === 401) window.dispatchEvent(new CustomEvent("gms:unauthorized"));
+      if (xhr.status === 401) window.dispatchEvent(new CustomEvent("medai:unauthorized"));
       const message = typeof data?.detail === "string" ? data.detail : Array.isArray(data?.detail) ? data.detail.map((d: any) => d.msg).join("; ") : `Upload failed (${xhr.status})`;
       reject(new ApiError(xhr.status, message, data?.code));
     };

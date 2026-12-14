@@ -53,7 +53,7 @@ def _new_hospital(c, code="CITY", package="clinic_ai", **kw):
 
 
 def _hospital_login(c, email, password, new_password="Brand-New-Pass-77"):
-    c.cookies.pop("gms_session", None)
+    c.cookies.pop("medai_session", None)
     r = c.post("/api/auth/login", json={"email": email, "password": password})
     assert r.status_code == 200, r.text
     if r.json().get("must_change_password"):
@@ -147,7 +147,7 @@ def test_reset_admin_access(console):
     h = _new_hospital(console)
     r = console.post(f"/api/platform/hospitals/{h['id']}/reset-admin", json={})
     assert r.status_code == 200 and r.json()["email"] == "admin@city.test" and not r.json()["created"]
-    console.cookies.pop("gms_session", None)
+    console.cookies.pop("medai_session", None)
     old = console.post(
         "/api/auth/login", json={"email": "admin@city.test", "password": h["admin"]["temporary_password"]}
     )

@@ -9,7 +9,8 @@ const DEFAULTS: Appearance = {
   theme: "light", accent: null, density: "comfortable", radius: "default", font_scale: "md",
   font_family: "inter", contrast: "normal", reduce_motion: false, sidebar_collapsed: false,
 };
-const STORAGE_KEY = "gms.appearance";
+const STORAGE_KEY = "medai.appearance";
+const OLD_STORAGE_KEY = "gms.appearance"; // before the rename: read once, then moved
 
 interface Ctx {
   appearance: Appearance;
@@ -25,7 +26,7 @@ const AppearanceContext = createContext<Ctx | null>(null);
 
 function readLocal(): Partial<Appearance> {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(OLD_STORAGE_KEY) || "{}");
   } catch {
     return {};
   }
@@ -115,6 +116,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
         const next = { ...cur, ...patch };
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          localStorage.removeItem(OLD_STORAGE_KEY);
         } catch {
           /* storage unavailable */
         }
@@ -132,6 +134,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     setLocal({});
     try {
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(OLD_STORAGE_KEY);
     } catch {
       /* ignore */
     }

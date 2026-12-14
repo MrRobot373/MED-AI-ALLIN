@@ -53,17 +53,11 @@ hardware per clinic size; add a repair path for malformed model JSON if the meas
 - **Design-partner clinic**: 4–8 weeks of real use, with usability observation and measured alert-override rates.
 
 ### Engineering work worth doing next (none blocks a pilot)
-| Item | Size | Note |
-|---|---|---|
-| CI pipeline (tests, lint, type check, image build, a smoke test of install → update → rollback) | M | Build the bundle on every tag |
-| Windows-native installer (`install.ps1`) | S–M | The Linux installer needs Docker; Windows clinics can use Docker Desktop manually today |
-| Observability: metrics endpoint and a one-page health dashboard | M | Logs and `status`/`doctor` exist |
-| Load test for the largest planned clinic (e.g. 30 concurrent users, 100 k patients) | M | SQLite in WAL mode is comfortable for a small clinic; measure before promising more, and keep PostgreSQL as the option for large groups |
-| Appointment reminders (SMS/WhatsApp) | M | Needs a gateway and consent handling; a per-clinic decision |
-| ABDM / ABHA linkage | L | Integration pattern already exists (scoped, audited, optional) |
-| Drawn signature pad, digital signature certificate on PDFs | S–M | Signature image upload exists |
-| Hindi / Marathi / Tamil UI and patient-copy languages | L | The visit summary is the highest-value first translation |
-| E-prescription in HL7 FHIR for pharmacy partners | M | Data is structured; add a view to the partner API |
+Updated 2026-12-14 (MED-AI M10). Done since this list was first written: CI pipeline (tests on SQLite and PostgreSQL,
+lint, type check, browser tests, image build, security audit), metrics endpoint (`/api/integration/v1/metrics`),
+load test for several hospitals (docs/PERFORMANCE.md), e-prescription as HL7 FHIR for partners, several app
+processes (leader lock, shared rate limits, search server). Still open is tracked in `MED-AI-PLAN.md` (D1–D5 and
+"Later") and `REMAINING_WORK.md`.
 
 ## Decided differently (not pending)
 
@@ -71,6 +65,6 @@ hardware per clinic size; add a repair path for malformed model JSON if the meas
 |---|---|
 | Web research (PubMed/FDA/SearXNG, research UI) | **Removed entirely** at the owner's request; the product works fully offline. |
 | "Attached screenshots are the visual source of truth" | Replaced by the owner's later direction; the design is documented in `DESIGN.md`. |
-| Multi-tenant SaaS | **Not built**: delivery is on-premise only, one clinic (or one group) per installation; branches cover multi-site. |
+| Multi-tenant SaaS | **Built in MED-AI (M1)**: one installation can serve many hospitals with separate records (docs/HOSPITAL-ISOLATION.md); on-premise single-hospital installs remain supported. |
 | Billing / pharmacy stock | **Integrate rather than build** — `BILLING_AND_PHARMACY.md`. |
 | Demo accounts and "synthetic" labels | Removed; the demonstration build carries 15 realistic named patients ("Sunrise Demo Clinic"). |

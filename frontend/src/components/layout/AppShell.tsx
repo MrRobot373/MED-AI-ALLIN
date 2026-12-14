@@ -186,8 +186,8 @@ export function AppShell() {
       qc.removeQueries({ queryKey: ["me"] });
       navigate(`/login?next=${encodeURIComponent(location.pathname + location.search)}`, { replace: true });
     };
-    window.addEventListener("gms:unauthorized", onUnauthorized);
-    return () => window.removeEventListener("gms:unauthorized", onUnauthorized);
+    window.addEventListener("medai:unauthorized", onUnauthorized);
+    return () => window.removeEventListener("medai:unauthorized", onUnauthorized);
   }, [navigate, location, qc]);
 
   useEffect(() => {

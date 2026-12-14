@@ -36,6 +36,7 @@ def hash_token(token: str) -> str:
 
 
 def _fernet(secret_key: str) -> Fernet:
+    # Fixed label (the product's earlier name): changing it would make every stored secret unreadable.
     digest = hashlib.sha256(("gms-secrets:" + secret_key).encode()).digest()
     return Fernet(base64.urlsafe_b64encode(digest))
 

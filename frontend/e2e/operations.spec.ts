@@ -47,7 +47,7 @@ test("an administrator takes a backup from Settings and sees it listed", async (
   await expect(page.getByRole("heading", { name: "Backups" }).first()).toBeVisible();
   await page.getByRole("button", { name: "Back up now" }).click();
   await expect(page.getByText("Backup complete").first()).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText(/gms-backup-\d{8}-\d{6}/).first()).toBeVisible();
+  await expect(page.getByText(/(medai|gms)-backup-\d{8}-\d{6}/).first()).toBeVisible();
   await page.goto("/settings/clinical");
   await expect(page.getByText("Prescription safety rules and drug database")).toBeVisible();
   await page.getByRole("button", { name: "Run the clinical tests" }).click();

@@ -61,8 +61,8 @@ sudo apt -y install git curl ca-certificates ufw
 ### 1.3 Get the code
 
 ```bash
-sudo mkdir -p /opt/gms && sudo chown $USER:$USER /opt/gms
-cd /opt/gms
+sudo mkdir -p /opt/medai && sudo chown $USER:$USER /opt/medai
+cd /opt/medai
 git clone https://github.com/MrRobot373/med-ai.git
 cd med-ai
 git checkout claude/admiring-ride-a15jgs     # the branch with the Sunrise Demo Clinic demo
@@ -326,34 +326,34 @@ Note anything that looks wrong with the patient name, the page and a screenshot.
 **Directly on the server**, run it as a service instead of `demo.sh`:
 
 ```bash
-sudo tee /etc/systemd/system/gms.service >/dev/null <<EOF
+sudo tee /etc/systemd/system/medai.service >/dev/null <<EOF
 [Unit]
 Description=MED-AI
 After=network.target
 
 [Service]
 User=$USER
-WorkingDirectory=/opt/gms/med-ai/backend
-EnvironmentFile=/opt/gms/med-ai/.env
-ExecStart=/opt/gms/med-ai/backend/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+WorkingDirectory=/opt/medai/med-ai/backend
+EnvironmentFile=/opt/medai/med-ai/.env
+ExecStart=/opt/medai/med-ai/backend/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
 Restart=always
 
 [Install]
 WantedBy=multi-user.target
 EOF
-sudo systemctl daemon-reload && sudo systemctl enable --now gms
-sudo systemctl status gms
+sudo systemctl daemon-reload && sudo systemctl enable --now medai
+sudo systemctl status medai
 ```
 
-For the test AI as a service, create `gms-mock.service` the same way with
-`ExecStart=/opt/gms/med-ai/backend/.venv/bin/python -m app.devtools.mock_ai --port 9100`.
+For the test AI as a service, create `medai-mock.service` the same way with
+`ExecStart=/opt/medai/med-ai/backend/.venv/bin/python -m app.devtools.mock_ai --port 9100`.
 
 ### Updating to a new version
 
 ```bash
-cd /opt/gms/med-ai && git pull
+cd /opt/medai/med-ai && git pull
 docker compose build && docker compose --profile mock up -d          # Docker
-# directly: (cd frontend && npm ci && npx vite build) && backend/.venv/bin/pip install -e backend && sudo systemctl restart gms
+# directly: (cd frontend && npm ci && npx vite build) && backend/.venv/bin/pip install -e backend && sudo systemctl restart medai
 ```
 
 Database changes are applied automatically when the app starts.
@@ -365,9 +365,9 @@ Docker volume `med-ai_gms-data`, or the `data/` folder when running directly.
 
 ```bash
 # Docker
-docker run --rm -v med-ai_gms-data:/data -v $PWD:/backup alpine tar czf /backup/gms-$(date +%F).tgz -C /data .
+docker run --rm -v med-ai_gms-data:/data -v $PWD:/backup alpine tar czf /backup/medai-$(date +%F).tgz -C /data .
 # Directly
-tar czf gms-$(date +%F).tgz data/
+tar czf medai-$(date +%F).tgz data/
 ```
 
 Restore by stopping the app and unpacking the archive back into the volume or folder.
@@ -378,12 +378,12 @@ Restore by stopping the app and unpacking the archive back into the volume or fo
 
 | Symptom | Fix |
 |---|---|
-| Browser can't reach `http://<ip>:8000` | `docker compose ps` / `systemctl status gms`; `curl localhost:8000/api/health` on the server; `sudo ufw status` shows 8000 allowed. |
+| Browser can't reach `http://<ip>:8000` | `docker compose ps` / `systemctl status medai`; `curl localhost:8000/api/health` on the server; `sudo ufw status` shows 8000 allowed. |
 | Sign-in fails for the admin | The admin is created only on the very first start. If you changed `.env` later, reset the data (Part 3) or change the password from another admin account. |
 | Seed shows `failed … Cannot reach the embedding service` | The AI endpoint is down. Docker test AI: `docker compose --profile mock up -d`. Ollama: `curl http://<host>:11434/api/tags`. Then run the seed again. |
 | No patients on today's list | Run `python -m app.seed today` (Part 3). |
 | AI panels are slow with MedGemma | Normal on smaller GPUs. Use `medgemma:4b`, or turn on *Use the main language model* for the clinical reasoning model. |
-| Logs | `docker compose logs -f app` or `journalctl -u gms -f` |
+| Logs | `docker compose logs -f app` or `journalctl -u medai -f` |
 
 ---
 

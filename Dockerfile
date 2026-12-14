@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 # One image: the FastAPI backend serving the built React app on port 8000.
 #
-#   docker build -t gms-clinical-ai:current .                      the product, no sample data (what customers get)
-#   docker build --build-arg WITH_DEMO=1 -t gms-clinical-ai:demo . the same plus the Sunrise Demo Clinic sample patients
+#   docker build -t med-ai:current .                      the product, no sample data (what customers get)
+#   docker build --build-arg WITH_DEMO=1 -t med-ai:demo . the same plus the Sunrise Demo Clinic sample patients
 
 # Optional prefix for the base images when Docker Hub is blocked or rate-limited, e.g. --build-arg REGISTRY=mirror.gcr.io/library/
 ARG REGISTRY=
@@ -46,8 +46,8 @@ COPY knowledge-packs/ /app/knowledge-packs/
 COPY --from=demo /app/ /app/
 COPY --from=web /web/dist /app/frontend/dist
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN useradd --create-home --uid 10001 gms && mkdir -p /data && chown -R gms:gms /data /app && chmod +x /usr/local/bin/docker-entrypoint.sh
-# The entrypoint starts as root only to fix the ownership of a mounted data folder, then runs everything as `gms`.
+RUN useradd --create-home --uid 10001 medai && mkdir -p /data && chown -R medai:medai /data /app && chmod +x /usr/local/bin/docker-entrypoint.sh
+# The entrypoint starts as root only to fix the ownership of a mounted data folder, then runs everything as `medai` (uid 10001, as before the rename).
 ENTRYPOINT ["docker-entrypoint.sh"]
 VOLUME ["/data"]
 EXPOSE 8000

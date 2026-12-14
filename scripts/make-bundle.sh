@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds the delivery package: the product image + everything needed to install or update it on a clinic's own server.
 #
-#   scripts/make-bundle.sh                 → dist/gms-clinical-ai-<version>.tar.gz           (what customers receive)
-#   scripts/make-bundle.sh --demo          → dist/gms-clinical-ai-<version>-demo.tar.gz      (same, plus the sample patients)
+#   scripts/make-bundle.sh                 → dist/med-ai-<version>.tar.gz           (what customers receive)
+#   scripts/make-bundle.sh --demo          → dist/med-ai-<version>-demo.tar.gz      (same, plus the sample patients)
 #   scripts/make-bundle.sh --with clamav,qdrant     also include those optional images, for servers with no internet
 #
 # The same file is used for a first installation (./install.sh) and for upgrades (./update.sh <file>).
@@ -14,16 +14,16 @@ while [ $# -gt 0 ]; do case "$1" in --demo) DEMO=1;; --with) WITH="$2"; shift;; 
 VERSION=$(sed -n 's/^APP_VERSION = "\(.*\)"/\1/p' backend/app/api/system.py)
 [ -n "$VERSION" ] || { echo "Cannot read APP_VERSION"; exit 1; }
 SUFFIX=""; [ "$DEMO" = 1 ] && SUFFIX="-demo"
-NAME="gms-clinical-ai-${VERSION}${SUFFIX}"
+NAME="med-ai-${VERSION}${SUFFIX}"
 OUT="dist/${NAME}"
 rm -rf "$OUT"; mkdir -p "$OUT/images" "$OUT/docs"
 
-echo "Building image gms-clinical-ai:${VERSION} (demo=${DEMO})"
+echo "Building image med-ai:${VERSION} (demo=${DEMO})"
 # REGISTRY (optional) is a prefix for the base images, e.g. REGISTRY=mirror.gcr.io/library/ when Docker Hub is limited.
 REGISTRY="${REGISTRY:-}"
 SECRET=(); [ -n "${CA_BUNDLE:-}" ] && SECRET=(--secret "id=ca,src=${CA_BUNDLE}")   # CA_BUNDLE: a TLS-inspecting proxy's certificate, if any
-docker build "${SECRET[@]}" --build-arg REGISTRY="$REGISTRY" --build-arg WITH_DEMO="$DEMO" --build-arg VERSION="$VERSION" -t "gms-clinical-ai:${VERSION}" .
-docker save "gms-clinical-ai:${VERSION}" -o "$OUT/images/gms-clinical-ai.tar"
+docker build "${SECRET[@]}" --build-arg REGISTRY="$REGISTRY" --build-arg WITH_DEMO="$DEMO" --build-arg VERSION="$VERSION" -t "med-ai:${VERSION}" .
+docker save "med-ai:${VERSION}" -o "$OUT/images/med-ai.tar"
 
 echo "Saving supporting images"
 docker pull -q "${REGISTRY}caddy:2.8-alpine" >/dev/null && { [ -z "$REGISTRY" ] || docker tag "${REGISTRY}caddy:2.8-alpine" caddy:2.8-alpine; } && docker save caddy:2.8-alpine -o "$OUT/images/caddy.tar"

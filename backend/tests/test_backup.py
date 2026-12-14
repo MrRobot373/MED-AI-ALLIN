@@ -38,7 +38,7 @@ def test_backup_run_verify_and_download(admin, keyed):
     st = r.json()
     assert st["encrypted"] and len(st["backups"]) == 1 and st["last_error"] is None
     name = st["backups"][0]["file"]
-    assert name.endswith(".gmsbak")
+    assert name.endswith(".medaibak")
 
     raw = (keyed / name).read_bytes()
     assert raw.startswith(b"GMSENC1") and b"BK-1" not in raw and b"SQLite format" not in raw  # nothing readable inside
@@ -80,7 +80,7 @@ def test_backups_are_admin_only_and_names_cannot_escape_the_folder(admin, keyed,
 
 def test_path_traversal_is_rejected(admin, keyed):
     admin.post("/api/system/backup/run")
-    for evil in ("../../etc/passwd", "..%2F..%2Fetc%2Fpasswd", "gms-backup-../x", "notabackup"):
+    for evil in ("../../etc/passwd", "..%2F..%2Fetc%2Fpasswd", "medai-backup-../x", "notabackup"):
         assert admin.get(f"/api/system/backup/download/{evil}").status_code in (404, 422)
     assert admin.post("/api/system/backup/verify", json={"file": "../../etc/passwd"}).status_code == 404
     assert admin.delete("/api/system/backup/..%2Fsecret").status_code in (404, 405)
@@ -89,7 +89,7 @@ def test_path_traversal_is_rejected(admin, keyed):
 def test_old_backups_are_pruned_to_the_configured_number(admin, keyed):
     for i in range(4):
         (keyed.mkdir(parents=True, exist_ok=True))
-        f = keyed / f"gms-backup-2026010{i + 1}-000000.gmsbak"
+        f = keyed / f"medai-backup-2026010{i + 1}-000000.medaibak"
         f.write_bytes(b"x")
         os.utime(f, (1_700_000_000 + i, 1_700_000_000 + i))
     admin.put("/api/settings/backup", json={"keep": 2})
@@ -178,7 +178,7 @@ def test_restore_through_the_command_line_brings_everything_back(tmp_path):
     )
     made = cli("backup")
     assert made.returncode == 0 and "encrypted" in made.stdout
-    name = next(p.name for p in (data / "backups").glob("*.gmsbak"))
+    name = next(p.name for p in (data / "backups").glob("*.medaibak"))
     assert cli("backup-verify", name).returncode == 0
 
     py(

@@ -19,7 +19,7 @@ for a in "$@"; do case "$a" in --yes) YES=1;; --auto) AUTO=1;; esac; done
 # shellcheck disable=SC1091
 . ./.update-state
 [ -n "${OLD_VERSION:-}" ] && [ -n "${BACKUP_FILE:-}" ] || die "The last update was already rolled back (or there is nothing to roll back)."
-docker image inspect gms-clinical-ai:previous >/dev/null 2>&1 || die "The previous version's image is no longer on this machine."
+docker image inspect med-ai:previous >/dev/null 2>&1 || die "The previous version's image is no longer on this machine."
 if [ "$YES" = 0 ]; then
   echo "This puts version $OLD_VERSION back and restores the backup taken before the update to $NEW_VERSION ($BACKUP_FILE)."
   echo "Anything entered since then will not be in the restored data."
@@ -28,7 +28,7 @@ fi
 
 say "Stopping"; docker compose stop app >/dev/null 2>&1 || true
 say "Putting version $OLD_VERSION back"
-docker tag gms-clinical-ai:previous gms-clinical-ai:current
+docker tag med-ai:previous med-ai:current
 [ -d .prev ] && cp -f .prev/docker-compose.yml .prev/Caddyfile . 2>/dev/null || true
 say "Restoring the backup $BACKUP_FILE"
 docker compose run --rm -T --no-deps app python -m app.cli restore "$BACKUP_FILE" --yes | sed 's/^/    /'

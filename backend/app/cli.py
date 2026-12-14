@@ -299,7 +299,7 @@ def _drop_root() -> None:
     try:
         import pwd
 
-        u = pwd.getpwnam("gms")
+        u = pwd.getpwnam("medai")
     except (ImportError, KeyError):
         return  # not the container: whoever runs the command is trusted to know what they are doing
     os.setgroups([])

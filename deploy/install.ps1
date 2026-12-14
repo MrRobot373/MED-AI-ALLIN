@@ -33,7 +33,7 @@ if (-not $DiskEncrypted) {
   try { $bl = Get-BitLockerVolume -MountPoint ($drive.Name + ":") -ErrorAction Stop; if ($bl.ProtectionStatus -eq "On") { $DiskEncrypted = $true; Ok "BitLocker is on for this drive" } } catch {}
 }
 if (-not $DiskEncrypted) { Warn "Could not confirm the disk is encrypted. Turn on BitLocker: patient records are stored on it." }
-if (-not ((Test-Path images\gms-clinical-ai.tar) -or (docker image inspect gms-clinical-ai:current 2>$null))) { Fail "images\gms-clinical-ai.tar is missing." }
+if (-not ((Test-Path images\med-ai.tar) -or (docker image inspect med-ai:current 2>$null))) { Fail "images\med-ai.tar is missing." }
 if ($fail -gt 0) { Write-Host "`n$fail problem(s) must be fixed before installing." -ForegroundColor Red; exit 1 }
 
 $password = ""
@@ -51,10 +51,10 @@ else {
   Ok "Created .env with new keys"
 }
 Write-Host "`nLoading the product"
-if (Test-Path images\gms-clinical-ai.tar) { docker load -i images\gms-clinical-ai.tar | Select-Object -Last 1 }
-Get-ChildItem images\*.tar -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne "gms-clinical-ai.tar" } | ForEach-Object { docker load -i $_.FullName | Out-Null; Ok "Loaded $($_.Name)" }
+if (Test-Path images\med-ai.tar) { docker load -i images\med-ai.tar | Select-Object -Last 1 }
+Get-ChildItem images\*.tar -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne "med-ai.tar" } | ForEach-Object { docker load -i $_.FullName | Out-Null; Ok "Loaded $($_.Name)" }
 $version = (Get-Content VERSION -ErrorAction SilentlyContinue); if (-not $version) { $version = "unknown" }
-docker image inspect "gms-clinical-ai:$version" *> $null; if ($LASTEXITCODE -eq 0) { docker tag "gms-clinical-ai:$version" gms-clinical-ai:current }
+docker image inspect "med-ai:$version" *> $null; if ($LASTEXITCODE -eq 0) { docker tag "med-ai:$version" med-ai:current }
 Set-Content .installed-version $version
 Write-Host "`nStarting"
 docker compose up -d

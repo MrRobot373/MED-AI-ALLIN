@@ -66,9 +66,9 @@ export function IntegrationsSection() {
           </Table>
         )}
         <details className="rounded-lg border bg-muted/30 p-3 text-xs"><summary className="cursor-pointer font-semibold">How a partner uses a key</summary>
-          <pre className="mt-2 overflow-auto font-mono">{`curl -H "Authorization: Bearer gms_…" \\
+          <pre className="mt-2 overflow-auto font-mono">{`curl -H "Authorization: Bearer medai_…" \\
   "https://<this server>/api/integration/v1/prescriptions?since=2026-11-01T00:00:00Z"
-curl -X POST -H "Authorization: Bearer gms_…" -H "Content-Type: application/json" \\
+curl -X POST -H "Authorization: Bearer medai_…" -H "Content-Type: application/json" \\
   -d '{"dispensed_by":"City Pharmacy"}' \\
   "https://<this server>/api/integration/v1/prescriptions/<id>/dispensed"`}</pre>
         </details>
@@ -135,7 +135,7 @@ function HookDialog({ cat, onClose, onCreated }: { cat: Catalog; onClose: () => 
       <DialogContent title="New webhook" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button loading={busy} disabled={f.name.trim().length < 2 || !f.url || events.length === 0} onClick={save}>Create webhook</Button></>}>
         <div className="space-y-4">
           <Field label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Billing software" autoFocus /></Field>
-          <Field label="Address to send to" hint="A server on the clinic's network, e.g. http://192.168.1.20:9000/gms"><Input value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} /></Field>
+          <Field label="Address to send to" hint="A server on the clinic's network, e.g. http://192.168.1.20:9000/medai"><Input value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} /></Field>
           <Field label="Tell it when…"><div className="space-y-1">{Object.entries(cat.events).map(([k, v]) => <label key={k} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"><input type="checkbox" checked={events.includes(k)} onChange={(e) => setEvents((s) => e.target.checked ? [...s, k] : s.filter((x) => x !== k))} /><span><span className="font-mono text-xs">{k}</span> <span className="text-muted-foreground">— {v}</span></span></label>)}</div></Field>
           <Field label="What is sent" hint="“IDs only” is safest: the partner then fetches details with an API key."><Segmented value={f.payload} onChange={(v) => setF({ ...f, payload: v })} options={[{ value: "minimal", label: "IDs only" }, { value: "full", label: "Include details" }]} /></Field>
         </div>

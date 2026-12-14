@@ -3,7 +3,7 @@
 #   ./install.sh                         first time (checks the machine, creates keys, starts everything)
 #   docker compose up -d                 start / apply changes after editing .env
 #   docker compose logs -f app           watch the application
-#   ./update.sh gms-clinical-ai-X.tar.gz upgrade with automatic backup and rollback
+#   ./update.sh med-ai-X.tar.gz upgrade with automatic backup and rollback
 #
 # Optional parts are switched on with profiles (set COMPOSE_PROFILES in .env, e.g. COMPOSE_PROFILES=clamav,qdrant):
 #   clamav   virus scanning of every uploaded file          qdrant   dedicated vector database
@@ -11,11 +11,11 @@
 #
 # Local changes go in docker-compose.override.yml (never edited by updates).
 
-name: gms
+name: gms  # fixed: renaming the project would orphan the certificate and virus-database volumes
 
 services:
   app:
-    image: gms-clinical-ai:${GMS_TAG:-current}
+    image: med-ai:${MEDAI_TAG:-${GMS_TAG:-current}}
     env_file: [.env]
     environment:
       DATA_DIR: /data
