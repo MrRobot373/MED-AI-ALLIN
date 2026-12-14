@@ -40,6 +40,9 @@ def _fmt_obs(o: Observation) -> str:
 
 
 def patient_record_text(db: Session, patient: Patient, *, max_encounters: int = 5) -> str:
+    from app.ai import deid
+
+    deid.register_patient(patient)  # every prompt about this patient passes through here (de-identification)
     conditions = db.scalars(select(Condition).where(Condition.patient_id == patient.id)).all()
     allergies = db.scalars(select(Allergy).where(Allergy.patient_id == patient.id, Allergy.status == "active")).all()
     meds = db.scalars(select(Medication).where(Medication.patient_id == patient.id)).all()

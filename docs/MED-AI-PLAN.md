@@ -364,9 +364,9 @@ and sign its report; the report says "Reported by the treating doctor, not by a 
 
 | # | Item |
 |---|---|
-| D1 | Hosted (pattern 1): PostgreSQL, object storage, India region, backups, monitoring |
-| D2 | AI Gateway, de-identification, usage metering (patterns 1, 2, 4) |
-| D3 | Site install pointed at the Gateway (pattern 2) |
+| D1 | Hosted (pattern 1): PostgreSQL, object storage, India region, backups, monitoring — **☑ built 2026-12-14**: `deploy/hosted/` (web + worker + search server + on-demand HTTPS), S3 storage, hospital addresses (`<code>.domain` or own domain), `/api/hosting/metrics` + alert rules. Not run on real cloud yet. |
+| D2 | AI Gateway, de-identification, usage metering (patterns 1, 2, 4) — **☑ built 2026-12-14**: `/gateway/v1` (OpenAI-compatible), keys with per-minute and monthly limits, use per key per day (console → AI gateway); patient identifiers replaced before any prompt leaves (`app/ai/deid.py`). Images are not de-identified. |
+| D3 | Site install pointed at the Gateway (pattern 2) — **☑ by configuration**: Settings → AI models → OpenAI-compatible, the gateway address and key, "De-identify what is sent" on (deploy/hosted/README.md). |
 | D4 | On-site with GPU: offline model pack (pattern 3) |
 | D5 | Windows installer, LAN access, auto-backup, auto-update (pattern 4) |
 

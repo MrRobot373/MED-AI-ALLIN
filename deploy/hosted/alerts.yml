@@ -1,0 +1,34 @@
+groups:
+  - name: medai
+    rules:
+      - alert: MedaiDown
+        expr: up{job="medai"} == 0
+        for: 2m
+        annotations: { summary: "MED-AI is not answering" }
+      - alert: BackgroundJobsStopped
+        expr: medai_jobs_heartbeat_age_seconds > 120
+        for: 3m
+        annotations: { summary: "No process is running background jobs (webhooks, ECG feeds, alert e-mails)" }
+      - alert: ServerErrors
+        expr: sum(rate(medai_http_requests_total{status="5xx"}[5m])) / sum(rate(medai_http_requests_total[5m])) > 0.02
+        for: 10m
+        annotations: { summary: "More than 2 % of requests fail" }
+      - alert: SlowRequests
+        expr: histogram_quantile(0.95, sum by (le) (rate(medai_http_request_seconds_bucket{area="api"}[10m]))) > 1
+        for: 15m
+        annotations: { summary: "95th percentile API time above 1 s" }
+      - alert: DocumentsStuck
+        expr: medai_documents_stuck > 0
+        for: 30m
+        annotations: { summary: "Uploaded documents waiting over 30 minutes" }
+      - alert: WebhookBacklog
+        expr: medai_webhooks_pending > 100
+        for: 15m
+        annotations: { summary: "Partner messages are piling up" }
+      - alert: AIErrors
+        expr: sum(medai_ai_runs_last_hour{status="error"}) > 10
+        for: 10m
+        annotations: { summary: "Many AI features failed in the last hour (model server or gateway)" }
+      - alert: GatewayErrors
+        expr: medai_gateway_errors_today > 50
+        annotations: { summary: "The AI gateway's model server is failing" }

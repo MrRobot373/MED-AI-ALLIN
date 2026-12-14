@@ -228,6 +228,10 @@ def login(body: LoginIn, request: Request, response: Response, db: DB):
     s = get_settings()
     email = body.email.strip().lower()
     code = hospitals_service.normalise_code(body.hospital or "")
+    if not code:  # the hospital's own address (hosted installs) says which hospital is meant
+        with unscoped(db):
+            at = hospitals_service.by_host(db, request.headers.get("host"))
+        code = at.code if at is not None else ""
     key = f"{email}|{client_ip(request)}"
     if not login_limiter.hit(key, s.login_rate_limit_attempts, s.login_rate_limit_window_seconds):
         raise HTTPException(429, _TOO_MANY)
@@ -717,8 +721,11 @@ def branding(request: Request, db: DB, hospital: str | None = None):
     link names it (?hospital=CODE) or the installation has only one hospital, else the product defaults."""
     with unscoped(db):
         many = hospitals_service.only_active(db) is None
+        at = hospitals_service.by_host(db, request.headers.get("host")) if not hospital else None
         if hospital:
             h = hospitals_service.by_code(db, hospital)
+        elif at is not None:
+            h = at
         elif many:  # a signed-in person sees their own hospital's branding
             token = request.cookies.get(get_settings().session_cookie_name)
             sess = (

@@ -3,6 +3,7 @@ and a cross-site request check on anything that changes state."""
 
 from __future__ import annotations
 
+import time
 from urllib.parse import urlparse
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -54,8 +55,12 @@ class SecurityMiddleware:
             await send({"type": "http.response.body", "body": body})
             return
 
+        started = time.perf_counter()
+        status_seen: list[int] = []
+
         async def send_wrapper(message: Message) -> None:
             if message["type"] == "http.response.start":
+                status_seen.append(int(message.get("status", 0)))
                 headers = [(k, v) for k, v in message.get("headers", [])]
                 names = {k.lower() for k, _ in headers}
 
@@ -78,7 +83,12 @@ class SecurityMiddleware:
                 message = {**message, "headers": headers}
             await send(message)
 
-        await self.app(scope, receive, send_wrapper)
+        try:
+            await self.app(scope, receive, send_wrapper)
+        finally:
+            from app.core import metrics
+
+            metrics.observe(path, status_seen[0] if status_seen else 500, time.perf_counter() - started)
 
     @staticmethod
     def _cross_site(scope: Scope, settings) -> bool:

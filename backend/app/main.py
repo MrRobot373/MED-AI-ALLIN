@@ -42,6 +42,8 @@ from app.api import (
     verify,
     worklist,
 )
+from app.api import gateway as gateway_api
+from app.api import hosting as hosting_api
 from app.api import platform as platform_api
 from app.core import passwords
 from app.core.config import PROJECT_ROOT, get_settings
@@ -241,8 +243,12 @@ async def _backup_scheduler() -> None:
     """Takes the daily backup at the clinic's configured time. Checked once a minute."""
     from zoneinfo import ZoneInfo
 
+    from app.db import engine
     from app.services import backup
 
+    if engine.dialect.name != "sqlite":
+        logger.info("Scheduled built-in backups are off: this database is backed up with its own tools (pg_dump).")
+        return
     tz = ZoneInfo(get_settings().timezone)
     while True:
         await asyncio.sleep(60)
@@ -306,6 +312,24 @@ async def _maintenance_loop() -> None:
         await asyncio.sleep(86400)
 
 
+def _jobs_heartbeat() -> None:
+    """The leader says it is alive (monitoring: medai_jobs_heartbeat_age_seconds)."""
+    import os
+    import socket
+
+    from app.db import utcnow
+    from app.models import AppSetting
+
+    db = system_session()
+    try:
+        row = db.get(AppSetting, "jobs.heartbeat") or AppSetting(key="jobs.heartbeat", value={})
+        row.value = {"at": utcnow().isoformat(), "host": socket.gethostname(), "pid": os.getpid()}
+        db.merge(row)
+        db.commit()
+    finally:
+        db.close()
+
+
 JOBS = (_recover_documents, _backup_scheduler, _webhook_worker, _maintenance_loop, _ecg_worker)
 
 
@@ -330,6 +354,11 @@ async def run_background_jobs(check_seconds: int = 15) -> None:
             if ok and not tasks:
                 logger.info("This process runs the background jobs.")
                 tasks = [asyncio.create_task(job()) for job in JOBS]
+            if ok:
+                try:
+                    await asyncio.to_thread(_jobs_heartbeat)
+                except Exception:
+                    logger.debug("Could not write the jobs heartbeat", exc_info=True)
             elif not ok and tasks:
                 logger.warning("Background jobs stopped in this process; another process takes over.")
                 for t in tasks:
@@ -444,6 +473,8 @@ def create_app(*, skip_migrations: bool = False) -> FastAPI:
     ):
         app.include_router(r.router)
     app.include_router(ecg_live.ingest_router)
+    app.include_router(gateway_api.router)  # the AI gateway (D2): gateway keys, not sign-in
+    app.include_router(hosting_api.router)  # hosted installs (D1): TLS ask and provider metrics, by token
     for sub in (integrations.admin, integrations.partner, integrations.exports):
         app.include_router(sub)
 

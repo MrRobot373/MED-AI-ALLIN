@@ -20,8 +20,10 @@ PUBLIC = {
     "/api/verify/ecg/{version_id}": "QR check printed on an ECG report",
     "/api/display/{key}": "waiting-room screen, by its secret key: token numbers only",
     "/api/ecg/live/ingest": "bedside monitor gateway, by its device key (X-Device-Token)",
+    "/api/hosting/tls-allowed": "web server's certificate check, by HOSTING_ASK_TOKEN; answers yes/no only",
+    "/api/hosting/metrics": "provider monitoring, by PLATFORM_METRICS_TOKEN; counts only",
 }
-PARTNER = re.compile(r"^/api/integration/v1/")  # partner API: hospital API key with scopes
+PARTNER = re.compile(r"^/(api/integration/v1|gateway/v1)/")  # partner API (scoped key); AI gateway (gateway key)
 PLATFORM_LOGIN = {"/api/platform/auth/login", "/api/platform/auth/mfa/verify", "/api/platform/auth/logout"}
 
 

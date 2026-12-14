@@ -60,6 +60,27 @@ class Settings(BaseSettings):
     # A search server (Qdrant) for the whole installation. Needed when several app processes or machines serve it:
     # the built-in store can be opened by one process only.
     vector_store_url: str | None = Field(default=None, alias="VECTOR_STORE_URL")
+    # Uploaded files: the server's disk (local) or an S3-compatible object store (s3; hosted installs).
+    storage_backend: str = Field(default="local", alias="STORAGE_BACKEND")
+    # Hosted installs: <hospital code>.<HOSTED_BASE_DOMAIN> opens that hospital's sign-in (e.g. medai.example.in).
+    hosted_base_domain: str | None = Field(default=None, alias="HOSTED_BASE_DOMAIN")
+    # De-identify every prompt to every model connection (hosted installs), whatever each connection says.
+    ai_deidentify: bool = Field(default=False, alias="AI_DEIDENTIFY")
+    # The AI gateway (/gateway/v1, D2): where it forwards to. Unset: the gateway answers 503.
+    # Hosted installs: the web server asks /api/hosting/tls-allowed?domain=…&token=… before getting a certificate
+    # for a hospital's own address; Prometheus reads /api/hosting/metrics with this bearer token.
+    hosting_ask_token: str | None = Field(default=None, alias="HOSTING_ASK_TOKEN")
+    platform_metrics_token: str | None = Field(default=None, alias="PLATFORM_METRICS_TOKEN")
+    gateway_upstream_url: str | None = Field(default=None, alias="GATEWAY_UPSTREAM_URL")  # OpenAI-compatible …/v1
+    gateway_upstream_key: str | None = Field(default=None, alias="GATEWAY_UPSTREAM_KEY")
+    gateway_embeddings_url: str | None = Field(default=None, alias="GATEWAY_EMBEDDINGS_URL")  # default: the same
+    gateway_embeddings_key: str | None = Field(default=None, alias="GATEWAY_EMBEDDINGS_KEY")
+    s3_endpoint: str | None = Field(default=None, alias="S3_ENDPOINT")  # e.g. https://s3.ap-south-1.amazonaws.com
+    s3_bucket: str | None = Field(default=None, alias="S3_BUCKET")
+    s3_region: str = Field(default="ap-south-1", alias="S3_REGION")
+    s3_access_key_id: str | None = Field(default=None, alias="S3_ACCESS_KEY_ID")
+    s3_secret_access_key: str | None = Field(default=None, alias="S3_SECRET_ACCESS_KEY")
+    s3_prefix: str = Field(default="", alias="S3_PREFIX")
     vector_store_api_key: str | None = Field(default=None, alias="VECTOR_STORE_API_KEY")
 
     # First-run administrator. Created only when the users table is empty.

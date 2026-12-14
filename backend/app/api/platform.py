@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import secrets
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
@@ -29,6 +30,7 @@ from app.db import hospital_session, system_session, utcnow
 from app.models import Hospital, Package, PlatformAudit, PlatformSession, PlatformUser
 from app.models.hospital import HOSPITAL_KINDS
 from app.services import entitlements, platform
+from app.services import hospitals as hospitals_service
 from app.services.rate_limit import login_limiter
 
 router = APIRouter(prefix="/api/platform", tags=["platform"])
@@ -454,6 +456,7 @@ class HospitalIn(BaseModel):
 
 class HospitalUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
+    domain: str | None = Field(default=None, max_length=200)  # "" clears it
     subscription_start: date | None = None
     subscription_end: date | None = None
     clear_subscription: bool = False
@@ -503,6 +506,7 @@ def _hospital_out(db: Session, h: Hospital, *, with_usage: bool = True) -> dict:
         "exported_at": h.exported_at,
         "subscription_start": h.subscription_start,
         "subscription_end": h.subscription_end,
+        "domain": h.domain,
         **{k: getattr(h, k) for k in _CONTACT},
     }
     if with_usage:
@@ -586,6 +590,15 @@ def update_hospital(hospital_id: str, body: HospitalUpdate, request: Request, u:
         if v is not None and v != getattr(h, k):
             changed[k] = v
             setattr(h, k, v)
+    if body.domain is not None:
+        dom = hospitals_service.normalise_domain(body.domain)
+        if dom and not re.fullmatch(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+", dom):
+            raise HTTPException(422, "Enter a web address such as records.cityhospital.in.")
+        if dom and db.scalars(select(Hospital).where(Hospital.domain == dom, Hospital.id != h.id)).first():
+            raise HTTPException(409, "Another hospital already uses that address.")
+        if dom != h.domain:
+            changed["domain"] = dom
+            h.domain = dom
     if body.clear_subscription:
         if h.subscription_start or h.subscription_end:
             changed["subscription"] = None
@@ -780,3 +793,80 @@ def audit_log(
 @router.get("/audit/verify")
 def audit_verify(_: PUser, db: PDB):
     return platform.verify_chain(db)
+
+
+# ---------------------------------------------------------------------------------------------
+# AI gateway keys and usage (D2)
+# ---------------------------------------------------------------------------------------------
+
+
+class GatewayKeyIn(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    hospital_id: str | None = None  # a hosted hospital; blank for a site install
+    monthly_token_limit: int | None = Field(default=None, ge=1000)
+    requests_per_minute: int = Field(default=60, ge=1, le=6000)
+
+
+class GatewayKeyPatch(BaseModel):
+    is_active: bool | None = None
+    monthly_token_limit: int | None = Field(default=None, ge=1000)
+    clear_limit: bool = False
+    requests_per_minute: int | None = Field(default=None, ge=1, le=6000)
+
+
+def _gateway_key_out(db: Session, k) -> dict:
+    from app.services import gateway
+
+    return {
+        "id": k.id, "name": k.name, "hint": "…" + k.key_hint, "hospital_id": k.hospital_id, "is_active": k.is_active,
+        "monthly_token_limit": k.monthly_token_limit, "requests_per_minute": k.requests_per_minute,
+        "tokens_this_month": gateway.month_tokens(db, k.id), "last_used_at": k.last_used_at, "created_at": k.created_at,
+    }  # fmt: skip
+
+
+@router.get("/gateway")
+def gateway_overview(_: PUser, db: PDB, days: int = Query(31, ge=1, le=366)):
+    from app.models import GatewayKey
+    from app.services import gateway
+
+    s = get_settings()
+    return {
+        "configured": bool(s.gateway_upstream_url),
+        "endpoint": "/gateway/v1",
+        "keys": [_gateway_key_out(db, k) for k in db.scalars(select(GatewayKey).order_by(GatewayKey.created_at))],
+        "usage": gateway.summary(db, days),
+    }
+
+
+@router.post("/gateway/keys")
+def gateway_issue(body: GatewayKeyIn, request: Request, u: PUser, db: PDB):
+    from app.services import gateway
+
+    if body.hospital_id and db.get(Hospital, body.hospital_id) is None:
+        raise HTTPException(404, "Unknown hospital.")
+    row, plain = gateway.issue(db, body.name, hospital_id=body.hospital_id, monthly_token_limit=body.monthly_token_limit,
+                               rpm=body.requests_per_minute, by=u.id)  # fmt: skip
+    platform.record(db, u, "platform.gateway_key", f"Issued AI gateway key '{row.name}'", hospital_id=body.hospital_id,
+                    ip=client_ip(request))  # fmt: skip
+    return {**_gateway_key_out(db, row), "key": plain}  # shown once
+
+
+@router.patch("/gateway/keys/{key_id}")
+def gateway_update(key_id: str, body: GatewayKeyPatch, request: Request, u: PUser, db: PDB):
+    from app.models import GatewayKey
+
+    row = db.get(GatewayKey, key_id)
+    if row is None:
+        raise HTTPException(404, "Unknown key.")
+    if body.is_active is not None:
+        row.is_active = body.is_active
+    if body.clear_limit:
+        row.monthly_token_limit = None
+    elif body.monthly_token_limit is not None:
+        row.monthly_token_limit = body.monthly_token_limit
+    if body.requests_per_minute is not None:
+        row.requests_per_minute = body.requests_per_minute
+    db.commit()
+    platform.record(db, u, "platform.gateway_key", f"Changed AI gateway key '{row.name}'",
+                    details=body.model_dump(exclude_none=True), ip=client_ip(request))  # fmt: skip
+    return _gateway_key_out(db, row)

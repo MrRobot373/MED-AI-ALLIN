@@ -1,5 +1,21 @@
 # Changelog
 
+## After M10 — several processes, M10.1 suites, rename, hosted (D1–D3) (2026-12-14)
+
+- **Several app processes or machines:** background jobs run in one process at a time (leader lock), with
+  `BACKGROUND_JOBS` and `python -m app.worker`; sign-in limits shared through the database; `VECTOR_STORE_URL` for
+  a search server; the built-in nightly backup stands down on PostgreSQL. CI now runs the suite on PostgreSQL too.
+- **M10.1 ready to run:** new suites for scan drafts, the ECG engine on PTB-XL (`python -m app.cli eval-data ptbxl`),
+  medicine suggestions and pre-visit briefs; plan and thresholds in docs/compliance/VALIDATION_PLAN.md.
+- **GMS → MED-AI** in everything people and partners see (tokens `medai_`, `X-MEDAI-*` webhook headers, `medai_*`
+  metrics, `medai-backup-*.medaibak` files, image `med-ai`), with the old names still accepted.
+- **Hosted (D1):** S3-compatible object storage (`STORAGE_BACKEND=s3`), each hospital at `<code>.HOSTED_BASE_DOMAIN`
+  or its own domain (console → hospital → Web address), certificates on demand only for hospital addresses,
+  installation-wide metrics and alert rules, `deploy/hosted/`.
+- **AI gateway and de-identification (D2):** `/gateway/v1` with keys, limits and use per customer (console → AI
+  gateway); Settings → AI models → "De-identify what is sent" (or `AI_DEIDENTIFY=true`) replaces the patient's name,
+  record number, phone, e-mail and address before a prompt leaves and restores them in the answer.
+
 ## M10 — Release candidate: security, PostgreSQL, demo data, guides, compliance pack (2026-12-12)
 
 - **Demo data:** the demo hospital now has 13 imaging studies (X-ray, CT, MRI, ultrasound; a two-image HRCT) built from

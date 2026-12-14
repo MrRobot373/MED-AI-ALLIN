@@ -26,6 +26,34 @@ def by_code(db: Session, code: str) -> Hospital | None:
     return db.scalars(select(Hospital).where(func.upper(Hospital.code) == code)).first()
 
 
+def normalise_domain(value: str | None) -> str | None:
+    """A host name as typed (scheme, path and port removed, lower case); None when blank."""
+    v = (value or "").strip().lower()
+    for prefix in ("https://", "http://"):
+        if v.startswith(prefix):
+            v = v[len(prefix) :]
+    v = v.split("/")[0].split(":")[0].strip(".")
+    return v or None
+
+
+def by_host(db: Session, host: str | None) -> Hospital | None:
+    """The hospital a web address belongs to: its own domain, or <code>.HOSTED_BASE_DOMAIN. None otherwise."""
+    from app.core.config import get_settings
+
+    h = normalise_domain(host)
+    if not h:
+        return None
+    hit = db.scalars(select(Hospital).where(Hospital.domain == h)).first()
+    if hit is not None:
+        return hit
+    base = normalise_domain(get_settings().hosted_base_domain)
+    if base and h.endswith("." + base):
+        label = h[: -len(base) - 1]
+        if label and "." not in label:
+            return by_code(db, label)
+    return None
+
+
 def active(db: Session) -> list[Hospital]:
     return list(db.scalars(select(Hospital).where(Hospital.status == "active").order_by(Hospital.created_at)))
 

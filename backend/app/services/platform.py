@@ -11,7 +11,6 @@ import io
 import json
 import re
 import secrets
-import shutil
 import threading
 import uuid
 import zipfile
@@ -22,7 +21,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core import modules, passwords
+from app.core import modules, passwords, storage
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.logging import get_logger
@@ -456,10 +455,10 @@ async def delete_hospital(hospital_id: str) -> dict:
     except Exception:
         logger.warning("Could not drop the search index of hospital %s", hospital_id, exc_info=True)
     if storage_key:
-        shutil.rmtree(get_settings().uploads_dir / storage_key, ignore_errors=True)
+        storage.delete_tree(get_settings().uploads_dir / storage_key)
     else:  # the upgraded first hospital keeps files in the shared root: remove its files one by one
         for p in paths:
-            Path(p).unlink(missing_ok=True)
+            storage.delete(p)
     sdb = system_session()
     try:
         sdb.delete(sdb.get(Hospital, hospital_id))  # every hospital table cascades from here

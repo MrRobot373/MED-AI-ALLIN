@@ -50,6 +50,7 @@ const PlatformDashboard = lazy(() => import("@/features/platform/PlatformDashboa
 const PlatformHospitals = lazy(() => import("@/features/platform/HospitalsPage"));
 const PlatformHospital = lazy(() => import("@/features/platform/HospitalDetailPage"));
 const PlatformPackages = lazy(() => import("@/features/platform/PackagesPage"));
+const PlatformGateway = lazy(() => import("@/features/platform/GatewayPage"));
 const PlatformAudit = lazy(() => import("@/features/platform/PlatformAuditPage"));
 const PlatformTeam = lazy(() => import("@/features/platform/TeamPage"));
 
@@ -98,6 +99,7 @@ export const router = createBrowserRouter([
       { path: "hospitals", element: page(<PlatformHospitals />) },
       { path: "hospitals/:id", element: page(<PlatformHospital />) },
       { path: "packages", element: page(<PlatformPackages />) },
+      { path: "gateway", element: page(<PlatformGateway />) },
       { path: "audit", element: page(<PlatformAudit />) },
       { path: "team", element: page(<PlatformTeam />) },
       { path: "*", element: <Navigate to="/platform" replace /> },

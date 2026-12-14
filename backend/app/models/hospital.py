@@ -31,6 +31,9 @@ class Hospital(TimestampMixin, Base):
     # Folder / vector-collection namespace. Empty for the hospital an older single-clinic install was
     # upgraded into, so its files and indexes stay where they were.
     storage_key: Mapped[str] = mapped_column(String(24), default="")
+    # Hosted installs: the hospital's own web address (e.g. records.cityhospital.in). Its staff sign in there
+    # without typing a hospital code; <code>.HOSTED_BASE_DOMAIN works without setting anything.
+    domain: Mapped[str | None] = mapped_column(String(200), unique=True)
     contact_name: Mapped[str | None] = mapped_column(String(200))
     contact_email: Mapped[str | None] = mapped_column(String(200))
     contact_phone: Mapped[str | None] = mapped_column(String(60))

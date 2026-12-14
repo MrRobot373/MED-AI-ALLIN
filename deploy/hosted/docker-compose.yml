@@ -1,0 +1,93 @@
+# MED-AI hosted (pattern 1, D1): many hospitals on one installation.
+#   web      the app, several processes, no background jobs (BACKGROUND_JOBS=off)
+#   worker   background jobs (backups are pg_dump here; webhooks, ECG feeds, alert e-mails, maintenance).
+#            Run two for failover: only one is active at a time (leader lock).
+#   qdrant   search server (the built-in store allows one process only)
+#   caddy    HTTPS for <code>.HOSTED_BASE_DOMAIN and each hospital's own domain (certificates on demand,
+#            only for addresses MED-AI confirms belong to a hospital)
+#   prometheus  metrics and alert rules (optional profile "monitoring")
+# PostgreSQL and object storage are managed services (India region): set DATABASE_URL and S3_* in .env.
+# For a trial without them: docker compose --profile local-db up -d (PostgreSQL + MinIO on this machine).
+name: medai-hosted
+
+x-app: &app
+  image: med-ai:${MEDAI_TAG:-current}
+  env_file: .env
+  environment:
+    APP_ENV: production
+    DATA_DIR: /data
+    STORAGE_BACKEND: s3
+    VECTOR_STORE_URL: http://qdrant:6333
+    COOKIE_SECURE: "true"
+  volumes:
+    - ${DATA_PATH:-./data}:/data      # keys and caches only: files are in object storage, records in PostgreSQL
+  restart: unless-stopped
+  depends_on: [qdrant]
+
+services:
+  web:
+    <<: *app
+    environment:
+      APP_ENV: production
+      DATA_DIR: /data
+      STORAGE_BACKEND: s3
+      VECTOR_STORE_URL: http://qdrant:6333
+      COOKIE_SECURE: "true"
+      BACKGROUND_JOBS: "off"
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers",
+              "--forwarded-allow-ips", "*", "--workers", "${WEB_WORKERS:-4}"]
+    expose: ["8000"]
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.worker"]
+    deploy: { replicas: 2 }
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    volumes: [qdrant-data:/qdrant/storage]
+    restart: unless-stopped
+    environment:
+      QDRANT__SERVICE__API_KEY: ${VECTOR_STORE_API_KEY:-}
+
+  caddy:
+    image: caddy:2.8-alpine
+    ports: ["80:80", "443:443"]
+    env_file: .env
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    restart: unless-stopped
+    depends_on: [web]
+
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    env_file: .env
+    restart: unless-stopped
+
+  postgres:
+    profiles: [local-db]
+    image: postgres:16
+    environment: { POSTGRES_USER: medai, POSTGRES_PASSWORD: "${LOCAL_DB_PASSWORD:-change-me}", POSTGRES_DB: medai }
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    restart: unless-stopped
+
+  minio:
+    profiles: [local-db]
+    image: minio/minio:RELEASE.2024-11-07T00-52-20Z
+    command: server /data
+    environment: { MINIO_ROOT_USER: "${S3_ACCESS_KEY_ID:-medai}", MINIO_ROOT_PASSWORD: "${S3_SECRET_ACCESS_KEY:-change-me-please}" }
+    volumes: [minio-data:/data]
+    restart: unless-stopped
+
+volumes:
+  qdrant-data:
+  caddy-data:
+  prometheus-data:
+  postgres-data:
+  minio-data:

@@ -105,6 +105,12 @@ class LLMClient:
     def model(self) -> str:
         return self.cfg.model
 
+    @property
+    def deidentifies(self) -> bool:
+        from app.core.config import get_settings
+
+        return bool(getattr(self.cfg, "deidentify", False) or get_settings().ai_deidentify)
+
     async def stream(
         self,
         messages: list[ChatMessage],
@@ -116,6 +122,12 @@ class LLMClient:
         temperature = self.cfg.temperature if temperature is None else temperature
         max_tokens = self.cfg.max_output_tokens if max_tokens is None else max_tokens
         think = _ThinkFilter()
+        restorer = None
+        if self.deidentifies:
+            from app.ai import deid
+
+            messages = [ChatMessage(m.role, deid.redact(m.content), list(m.images), m.image_mime) for m in messages]
+            restorer = deid.Restorer()
         async with _semaphore(self.cfg):
             if self.cfg.provider == "ollama":
                 gen = self._ollama_stream(messages, temperature, max_tokens, json_mode)
@@ -123,10 +135,14 @@ class LLMClient:
                 gen = self._openai_stream(messages, temperature, max_tokens, json_mode)
             async for piece in gen:
                 visible = piece if self.cfg.reasoning else think.feed(piece)
+                if visible and restorer is not None:
+                    visible = restorer.feed(visible)
                 if visible:
                     yield visible
-            tail = think.flush()
-            if tail and not self.cfg.reasoning:
+            tail = think.flush() if not self.cfg.reasoning else ""
+            if restorer is not None:
+                tail = restorer.feed(tail) + restorer.flush()
+            if tail:
                 yield tail
 
     async def complete(self, messages: list[ChatMessage], **kwargs) -> str:

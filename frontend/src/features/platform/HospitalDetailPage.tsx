@@ -127,6 +127,7 @@ export default function HospitalDetailPage() {
           <Card>
             <CardHeader title="Contact" />
             <CardBody className="space-y-2.5">
+              <KeyValue label="Web address" value={h.domain || "—"} />
               <KeyValue label="Person" value={h.contact_name || "—"} />
               <KeyValue label="Email" value={h.contact_email || "—"} />
               <KeyValue label="Phone" value={h.contact_phone || "—"} />
@@ -180,7 +181,7 @@ function Simple({ open, onClose, title, icon, description, children, action }: {
 }
 
 function EditDialog({ h, open, onClose, onSaved }: DlgProps & { onSaved: (h: Hospital) => void }) {
-  const pick = () => ({ name: h.name, kind: h.kind, contact_name: h.contact_name ?? "", contact_email: h.contact_email ?? "", contact_phone: h.contact_phone ?? "", city: h.city ?? "", country: h.country ?? "", notes: h.notes ?? "", subscription_start: h.subscription_start ?? "", subscription_end: h.subscription_end ?? "" });
+  const pick = () => ({ name: h.name, kind: h.kind, contact_name: h.contact_name ?? "", contact_email: h.contact_email ?? "", contact_phone: h.contact_phone ?? "", city: h.city ?? "", country: h.country ?? "", notes: h.notes ?? "", domain: h.domain ?? "", subscription_start: h.subscription_start ?? "", subscription_end: h.subscription_end ?? "" });
   const [f, setF] = useState(pick);
   useEffect(() => { if (open) setF(pick()); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = useMutation({
@@ -197,6 +198,7 @@ function EditDialog({ h, open, onClose, onSaved }: DlgProps & { onSaved: (h: Hos
     <Simple open={open} onClose={onClose} title={`Edit ${h.name}`} icon={<Pencil />} action={<Button disabled={!f.name.trim()} loading={save.isPending} onClick={() => save.mutate()}>Save</Button>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Name" className="sm:col-span-2"><Input {...bind("name")} /></Field>
+        <Field label="Web address" className="sm:col-span-2" hint="Hosted installs: the hospital's own address (e.g. records.cityhospital.in), pointed at this server. Staff then sign in there without a hospital code. Leave blank to use only <code>.your-domain."><Input placeholder="records.cityhospital.in" {...bind("domain")} /></Field>
         <Field label="Kind"><Select value={f.kind} onValueChange={(v) => setF((p) => ({ ...p, kind: v }))} options={Object.entries(KIND_LABEL).map(([value, label]) => ({ value, label }))} /></Field>
         <Field label="Contact person"><Input {...bind("contact_name")} /></Field>
         <Field label="Contact email"><Input type="email" {...bind("contact_email")} /></Field>

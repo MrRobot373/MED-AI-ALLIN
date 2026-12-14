@@ -69,6 +69,7 @@ export function ModelsSection() {
           <Field label="Request timeout"><NumberField value={d.timeout_seconds} onChange={(x) => s.set({ timeout_seconds: x })} min={5} suffix="sec" /></Field>
           <Field label="Concurrent generations" hint="Keep at 1 for a single local GPU."><NumberField value={d.max_concurrency} onChange={(x) => s.set({ max_concurrency: x })} min={1} max={32} /></Field>
           <div className="pt-6"><SwitchRow label="Allow reasoning / thinking" description="Lets hybrid-reasoning models think before answering. Slower; reasoning text is never shown." checked={!!d.reasoning} onCheckedChange={(x) => s.set({ reasoning: x })} /></div>
+          <div className="sm:col-span-2"><SwitchRow label="De-identify what is sent" description="For a model outside the hospital: the patient's name, record number, phone, e-mail and address are replaced with placeholders before sending and put back in the answer. Images are sent as they are." checked={!!d.deidentify} onCheckedChange={(x) => s.set({ deidentify: x })} /></div>
         </div>
       </SettingsCard>
 

@@ -26,12 +26,14 @@ from app.models.library import (
 )
 from app.models.org import Branch, Department, UserBranch, UserDepartment, UserDoctor
 from app.models.patient import Allergy, Condition, Consent, Encounter, Medication, Observation, Patient
-from app.models.platform import Package, PlatformAudit, PlatformSession, PlatformUser
+from app.models.platform import GatewayKey, GatewayUsage, Package, PlatformAudit, PlatformSession, PlatformUser
 from app.models.rbac import Role
 from app.models.system import AppSetting, AuditLog, RateLimitHit
 from app.models.user import User, UserSession
 
 __all__ = [
+    "GatewayKey",
+    "GatewayUsage",
     "Package",
     "PlatformAudit",
     "RateLimitHit",

@@ -82,3 +82,37 @@ class PlatformAudit(Base):
     outcome: Mapped[str] = mapped_column(String(16), default="success")
     prev_hash: Mapped[str | None] = mapped_column(String(64))
     entry_hash: Mapped[str | None] = mapped_column(String(64))
+
+
+class GatewayKey(TimestampMixin, Base):
+    """A customer's key for the AI gateway (/gateway/v1): a site install, or a hosted hospital's model connection.
+    Only the SHA-256 of the key is stored."""
+
+    __tablename__ = "gateway_keys"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    name: Mapped[str] = mapped_column(String(200))  # whose it is, e.g. "City Hospital (on-site)"
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    key_hint: Mapped[str] = mapped_column(String(12))  # last characters, to tell keys apart
+    # No foreign key: a site install's key belongs to no hospital in this database.
+    hospital_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    monthly_token_limit: Mapped[int | None] = mapped_column(Integer)  # None: no limit
+    requests_per_minute: Mapped[int] = mapped_column(Integer, default=60)
+    last_used_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    created_by: Mapped[str | None] = mapped_column(String(32))
+
+
+class GatewayUsage(Base):
+    """What one key used on one day (UTC)."""
+
+    __tablename__ = "gateway_usage"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    key_id: Mapped[str] = mapped_column(ForeignKey("gateway_keys.id", ondelete="CASCADE"), index=True)
+    day: Mapped[str] = mapped_column(String(10), index=True)  # YYYY-MM-DD
+    kind: Mapped[str] = mapped_column(String(12), default="chat")  # chat | embeddings
+    requests: Mapped[int] = mapped_column(Integer, default=0)
+    errors: Mapped[int] = mapped_column(Integer, default=0)
+    prompt_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    completion_tokens: Mapped[int] = mapped_column(Integer, default=0)

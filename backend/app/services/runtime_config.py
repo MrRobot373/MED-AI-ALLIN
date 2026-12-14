@@ -45,6 +45,9 @@ class LLMConfig(BaseModel):
     reasoning: bool = False
     max_concurrency: int = Field(1, ge=1, le=32)
     extra_headers: dict[str, str] = Field(default_factory=dict)
+    # Replace the patient's name, record number, phone, e-mail and address with placeholders before text goes to
+    # this model, and restore them in its answer (app/ai/deid.py). For models outside the hospital.
+    deidentify: bool = False
 
 
 class VisionConfig(BaseModel):

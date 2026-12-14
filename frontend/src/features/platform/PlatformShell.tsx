@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Building2, KeyRound, LayoutDashboard, LogOut, Moon, Package as PackageIcon, ScrollText, ShieldCheck, Sun, Users } from "lucide-react";
+import { Building2, KeyRound, LayoutDashboard, LogOut, Moon, Package as PackageIcon, Router, ScrollText, ShieldCheck, Sun, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -17,6 +17,7 @@ const NAV = [
   { to: "/platform", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/platform/hospitals", label: "Hospitals", icon: Building2 },
   { to: "/platform/packages", label: "Packages", icon: PackageIcon },
+  { to: "/platform/gateway", label: "AI gateway", icon: Router },
   { to: "/platform/audit", label: "Activity", icon: ScrollText },
   { to: "/platform/team", label: "Team", icon: Users },
 ];
