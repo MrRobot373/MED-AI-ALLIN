@@ -14,9 +14,20 @@ from urllib.parse import quote
 
 import httpx
 
+from app.core.errors import ServiceUnavailable
+from app.core.logging import get_logger
 
-class S3Error(RuntimeError):
-    pass
+logger = get_logger("s3")
+
+
+class S3Error(ServiceUnavailable):
+    """The object store refused or failed. Shown as "file storage is not available" (503); details go to the log."""
+
+    def __init__(self, detail: str):
+        super().__init__("File storage is not available right now. Try again; if it persists, tell your administrator.",
+                         code="storage_unavailable")  # fmt: skip
+        self.detail = detail
+        logger.warning("Object storage: %s", detail)
 
 
 def _query(query: dict[str, str]) -> str:

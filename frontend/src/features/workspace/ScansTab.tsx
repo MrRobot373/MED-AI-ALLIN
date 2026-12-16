@@ -13,14 +13,16 @@ import { useWorkspace } from "./context";
 export default function ScansTab() {
   const { patient } = useWorkspace();
   const { data: me } = useMe();
-  const { data, isLoading } = usePatientStudies(patient.id);
+  const { data, isLoading } = usePatientStudies(patient.id, can(me, "imaging.view"));
   const [upload, setUpload] = useState(false);
   return (
     <Card>
       <CardHeader title="Scans & images" description="X-rays, CT, MRI, ultrasound and other pictures, with the report once it is signed"
         actions={can(me, "imaging.upload") && <Button size="sm" variant="strong" className="rounded-full" onClick={() => setUpload(true)}><ImageUp /> Upload</Button>} />
       <div className="card-pad">
-        {isLoading ? <Skeleton className="h-40" /> : !data?.length ? (
+        {!can(me, "imaging.view") ? (
+          <EmptyState compact icon={<ScanLine />} title="Scans are not part of your role" description={can(me, "imaging.upload") ? "You can upload a study; doctors and radiologists see the scans and reports." : "Ask your administrator if you need to see scans."} />
+        ) : isLoading ? <Skeleton className="h-40" /> : !data?.length ? (
           <EmptyState compact icon={<ScanLine />} title="No scans yet" description="Uploaded studies appear here; the AI drafts a report for the radiologist or doctor to sign." />
         ) : (
           <ul className="space-y-2" data-testid="patient-scans">

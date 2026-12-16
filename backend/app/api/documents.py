@@ -33,6 +33,8 @@ def _get(db, doc_id: str) -> Document:
 
 @router.get("/patients/{patient_id}/documents")
 def list_patient_documents(patient_id: str, db: DB, user: CurrentUser):
+    if db.get(Patient, patient_id) is None:  # not this hospital's patient: "not found", like every patient page
+        raise HTTPException(404, "Patient not found")
     return [
         doc_out(d, user)
         for d in db.scalars(

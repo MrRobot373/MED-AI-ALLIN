@@ -60,6 +60,8 @@ async def embeddings(request: Request):
         ok = r.status_code == 200
         payload = r.json() if ok else {"error": {"message": r.text[:500]}}
         prompt, _ = gateway.usage_of(payload) if ok else (0, 0)
+        if ok and not prompt:  # the model server reported no usage: estimate, so limits and billing still count
+            prompt = gateway.estimate_tokens(gateway.request_text(body))
         gateway.record(db, key, "embeddings", prompt=prompt, error=not ok)
         return JSONResponse(payload, r.status_code)
     except gateway.GatewayRefused as e:
@@ -88,6 +90,11 @@ async def chat(request: Request):
             ok = r.status_code == 200
             payload = r.json() if ok else {"error": {"message": r.text[:500]}}
             p, c = gateway.usage_of(payload) if ok else (0, 0)
+            if ok and not (p or c):
+                p, c = (
+                    gateway.estimate_tokens(gateway.request_text(body)),
+                    gateway.estimate_tokens(gateway.answer_text(payload)),
+                )
             gateway.record(db, key, "chat", prompt=p, completion=c, error=not ok)
             return JSONResponse(payload, r.status_code)
         except httpx.HTTPError as exc:
@@ -103,6 +110,7 @@ async def chat(request: Request):
     async def relay():
         used = (0, 0)
         failed = False
+        streamed: list[str] = []
         try:
             async with (
                 httpx.AsyncClient(timeout=600) as client,
@@ -117,6 +125,11 @@ async def chat(request: Request):
                     u = gateway.usage_from_sse(line)
                     if u:
                         used = u
+                    elif line.startswith("data:") and line[5:].strip() not in ("", "[DONE]"):
+                        try:
+                            streamed.append(gateway.answer_text(json.loads(line[5:])))
+                        except ValueError:
+                            pass
                     yield (line + "\n").encode()
         except httpx.HTTPError:
             failed = True
@@ -126,6 +139,11 @@ async def chat(request: Request):
             try:
                 row = rdb.get(gateway.GatewayKey, key_id)
                 if row is not None:
+                    if not failed and not any(used):
+                        used = (
+                            gateway.estimate_tokens(gateway.request_text(body)),
+                            gateway.estimate_tokens("".join(streamed)),
+                        )
                     gateway.record(rdb, row, "chat", prompt=used[0], completion=used[1], error=failed)
             finally:
                 rdb.close()

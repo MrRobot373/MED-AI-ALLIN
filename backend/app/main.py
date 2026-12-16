@@ -398,6 +398,14 @@ async def lifespan(app: FastAPI):
         if getattr(app.state, "skip_migrations", False) is False:
             run_migrations()
         bootstrap()
+    from app.db import engine as _engine
+
+    if _engine.dialect.name != "sqlite" and not s.vector_store_url:
+        logger.warning(
+            "PostgreSQL without VECTOR_STORE_URL: the built-in search store works for ONE app process only. With "
+            "several processes or machines, uploads will fail at random. Run a search server (Qdrant) and set "
+            "VECTOR_STORE_URL (docs/OPERATIONS.md)."
+        )
     supervisor: asyncio.Task | None = None
     if getattr(app.state, "skip_migrations", False) is False:
         supervisor = asyncio.create_task(run_background_jobs())

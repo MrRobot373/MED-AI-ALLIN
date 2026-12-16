@@ -4,7 +4,9 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { Badge, Button, Card, EmptyState, PageHeader, Skeleton } from "@/components/ui";
+import { useMe } from "@/api/hooks";
 import { api, ApiError } from "@/lib/api";
+import { can } from "@/lib/roles";
 import { cn, fmtRelative } from "@/lib/utils";
 
 type Flag = { id: string; kind: string; text: string; silent: boolean; raised_at: string; last_seen_at: string };
@@ -82,7 +84,9 @@ function BedCard({ b }: { b: LiveBed }) {
 
 /** Live Assist (M7b): every bed's last minute, analysed every few seconds, with advisory flags to review. */
 export default function LiveBoardPage() {
-  const { data, isLoading } = useQuery({ queryKey: ["ecg-live-board"], queryFn: () => api<Board>("/api/ecg/live/board"), refetchInterval: 3000 });
+  const { data: me } = useMe();
+  const allowed = can(me, "ecg.live.view");
+  const { data, isLoading, error } = useQuery({ queryKey: ["ecg-live-board"], queryFn: () => api<Board>("/api/ecg/live/board"), enabled: allowed, refetchInterval: (q) => (q.state.error ? false : 3000), retry: (n, e) => !(e instanceof ApiError && e.status === 403) && n < 2 });
   const units = [...new Set((data?.beds ?? []).map((b) => b.unit))];
   return (
     <div>
@@ -90,7 +94,9 @@ export default function LiveBoardPage() {
         description="Advisory flags from bedside ECG streams. They never replace, delay or silence the monitor's alarms: always follow the monitor and the patient."
         actions={data?.can_manage && <Button asChild variant="secondary" size="sm"><Link to="/settings/ecg"><Settings /> Beds and keys</Link></Button>} />
       {data?.silent_site && <p className="mb-4 rounded-md border bg-muted/40 px-3 py-2 text-[0.8rem]"><EyeOff className="mr-1 inline size-3.5" />Silent mode: flags are recorded{data.can_manage ? " and shown to you" : ""} but not shown to clinicians until the hospital's silent-mode study is done.</p>}
-      {isLoading ? <Skeleton className="h-48" /> : !data?.beds.length ? (
+      {(me && !allowed) || (error instanceof ApiError && error.status === 403) ? (
+        <EmptyState icon={<HeartPulse />} title="Live Assist is not part of your role" description="Ask your administrator if you need to watch bedside ECGs." />
+      ) : isLoading ? <Skeleton className="h-48" /> : !data?.beds.length ? (
         <EmptyState icon={<HeartPulse />} title="No beds yet" description={data?.can_manage ? "Add beds and give each monitor gateway its device key in Settings → ECG." : "Ask your administrator to set up the beds."} />
       ) : units.map((u) => (
         <section key={u} className="mb-6">

@@ -498,6 +498,7 @@ def _rx(db, rx_id: str) -> Prescription:
 
 @router.get("/patients/{patient_id}/prescriptions", dependencies=[needs("consult")])
 def list_prescriptions(patient_id: str, db: DB, _: ClinicalUser):
+    consult.patient_or_404(db, patient_id)
     rows = db.scalars(
         select(Prescription)
         .where(Prescription.patient_id == patient_id, Prescription.status != "cancelled")
@@ -938,6 +939,7 @@ def _order(db, order_id: str) -> Order:
 
 @router.get("/patients/{patient_id}/orders", dependencies=[needs("orders")])
 def list_orders(patient_id: str, db: DB, user: CurrentUser, status: str | None = None):
+    consult.patient_or_404(db, patient_id)
     stmt = select(Order).where(Order.patient_id == patient_id)
     if status:
         stmt = stmt.where(Order.status.in_(status.split(",")))

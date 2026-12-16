@@ -10,7 +10,7 @@ from sqlalchemy import select
 from app.api.deps import DB, ClinicalUser, NotesUser, needs
 from app.core.config import get_settings
 from app.models import Branch, Letter, Patient, User
-from app.services import audit, letters, pdfgen, printing, runtime_config
+from app.services import audit, consult, letters, pdfgen, printing, runtime_config
 from app.services import branches as branch_svc
 
 router = APIRouter(prefix="/api", tags=["letters"], dependencies=[needs("letters")])
@@ -39,6 +39,7 @@ def _letter(db, letter_id: str) -> Letter:
 
 @router.get("/patients/{patient_id}/letters")
 def list_letters(patient_id: str, db: DB, _: ClinicalUser):
+    consult.patient_or_404(db, patient_id)
     rows = db.scalars(select(Letter).where(Letter.patient_id == patient_id).order_by(Letter.created_at.desc())).all()
     return [letters.out(r) for r in rows]
 

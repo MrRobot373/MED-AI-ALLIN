@@ -19,7 +19,7 @@ export default function EcgListPage() {
   const [kind, setKind] = useState<Kind>("all");
   const [q, setQ] = useState("");
   const [upload, setUpload] = useState(false);
-  const { data, isLoading, isFetching } = useEcgList({ status: view, ...(kind !== "all" ? { kind } : {}), ...(q.trim() ? { q: q.trim() } : {}) });
+  const { data, isLoading, isFetching } = useEcgList({ status: view, ...(kind !== "all" ? { kind } : {}), ...(q.trim() ? { q: q.trim() } : {}) }, can(me, "ecg.view"));
   const counts = data?.counts ?? {};
   const n = (k: string) => (counts[k] ? ` ${counts[k]}` : "");
   return (
@@ -46,7 +46,9 @@ export default function EcgListPage() {
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Patient, MRN or ECG number" className="pl-8" aria-label="Search ECGs" />
           </div>
         </div>
-        {isLoading ? <Skeleton className="h-48" /> : !data?.recordings.length ? (
+        {!can(me, "ecg.view") ? (
+          <EmptyState compact icon={<HeartPulse />} title="You upload ECGs here" description="Reading and signing ECGs is for cardiologists and doctors, so the list is not shown to your role." />
+        ) : isLoading ? <Skeleton className="h-48" /> : !data?.recordings.length ? (
           <EmptyState compact icon={<HeartPulse />} title={view === "to_read" ? "Nothing to read" : "No ECGs here"}
             description={view === "to_read" ? "Uploaded ECGs appear here with the engine's pre-read, the most urgent first." : undefined} />
         ) : (

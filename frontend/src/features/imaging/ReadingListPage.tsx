@@ -17,7 +17,7 @@ export default function ReadingListPage() {
   const [view, setView] = useState<View>("to_read");
   const [q, setQ] = useState("");
   const [upload, setUpload] = useState(false);
-  const { data, isLoading, isFetching } = useReadingList({ status: view, q: q.trim() || undefined } as { status: string; q?: string });
+  const { data, isLoading, isFetching } = useReadingList({ status: view, q: q.trim() || undefined } as { status: string; q?: string }, can(me, "imaging.view"));
   const counts = data?.counts ?? {};
   const n = (k: string) => (counts[k] ? ` ${counts[k]}` : "");
   return (
@@ -36,7 +36,9 @@ export default function ReadingListPage() {
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Patient, MRN, study number or title" className="pl-8" aria-label="Search studies" />
           </div>
         </div>
-        {isLoading ? <Skeleton className="h-48" /> : !data?.studies.length ? (
+        {!can(me, "imaging.view") ? (
+          <EmptyState compact icon={<ScanLine />} title="You upload studies here" description="Reading and signing scans is for radiologists and doctors, so the list is not shown to your role. Use Upload a study above." />
+        ) : isLoading ? <Skeleton className="h-48" /> : !data?.studies.length ? (
           <EmptyState compact icon={<ScanLine />} title={view === "to_read" ? "Nothing to read" : "No studies here"}
             description={view === "to_read" ? "Uploaded scans appear here with an AI draft, ready to check and sign." : undefined} />
         ) : (

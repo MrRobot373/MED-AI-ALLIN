@@ -201,9 +201,13 @@ def build(
 
     if "medication" in want:
         for m in db.scalars(select(Medication).where(Medication.patient_id == pid)):
-            add(m.start_date or m.created_at, "medication", m.id, f"Started {m.name}",
-                " ".join(filter(None, [m.dose, m.frequency])), {"medication_id": m.id}, "success")  # fmt: skip
-            if m.end_date:
+            ends_later = m.end_date is not None and m.end_date > date.today()
+            detail = " ".join(
+                filter(None, [m.dose, m.frequency, f"until {m.end_date:%d %b %Y}" if ends_later else None])
+            )
+            add(m.start_date or m.created_at, "medication", m.id, f"Started {m.name}", detail,
+                {"medication_id": m.id}, "success")  # fmt: skip
+            if m.end_date and not ends_later:  # a course that ends in future is not shown as stopped already
                 add(m.end_date, "medication", f"{m.id}-end", f"Stopped {m.name}", m.notes, {"medication_id": m.id})
 
     if "ai" in want:

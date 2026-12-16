@@ -75,9 +75,10 @@ export const useEcg = (id: string | undefined) =>
     refetchInterval: (q) => (q.state.data?.status === "processing" ? 2500 : false),
   });
 
-export const useEcgList = (params: { status: string; kind?: string; q?: string }) =>
+export const useEcgList = (params: { status: string; kind?: string; q?: string }, enabled = true) =>
   useQuery({
     queryKey: ["ecg-list", params],
+    enabled,
     queryFn: () => api<{ recordings: EcgRow[]; counts: Record<string, number> }>("/api/ecg/recordings", { query: params }),
     refetchInterval: (q) => (q.state.data?.recordings.some((r) => r.status === "processing") ? 3000 : 20_000),
   });

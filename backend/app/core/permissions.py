@@ -170,6 +170,7 @@ TEMPLATES: tuple[dict, ...] = (
             "imaging.upload",
             "imaging.report",
             "imaging.verify",
+            "ecg.view",  # sees the patient's ECG reports alongside the scans
             "worklist.work",
             "results.verify",
         ],
@@ -190,6 +191,7 @@ TEMPLATES: tuple[dict, ...] = (
             "ecg.review",
             "ecg.sign",
             "ecg.live.view",
+            "imaging.view",  # a treating cardiologist reads the patient's scan reports too
             "worklist.work",
             "results.verify",
         ],

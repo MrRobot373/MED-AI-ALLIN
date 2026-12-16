@@ -62,11 +62,13 @@ def _reindex_needed():
 async def remove_document(db: Session, document: Document) -> None:
     cfg = runtime_config.load(db)
     chunk_ids = list(db.scalars(select(Chunk.id).where(Chunk.document_id == document.id)))
-    lexical.delete_chunks(db, chunk_ids)
+    # The slow part (the search store) first, then the database: no write lock is held while waiting (SQLite
+    # allows one writer, and a request waiting for it would block the server).
     try:
         await registry.vector_store(cfg).delete_document(document.scope, document.id)
     except Exception:
         logger.warning("Vector deletion failed for document %s", document.id, exc_info=True)
+    lexical.delete_chunks(db, chunk_ids)
 
 
 async def reindex_all(db: Session, progress=None) -> dict:

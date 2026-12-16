@@ -354,13 +354,16 @@ async def _process(db: Session, doc: Document) -> None:
             if matched is not None:
                 extraction["matched_order"] = {"id": matched.id, "test_name": matched.test_name}
 
+    # What was found so far is saved now: nothing below may wait on a model or the search store while holding the
+    # database's write lock (SQLite has one writer; a desk upload arriving meanwhile would block the server).
+    db.commit()
     # Re-processing replaces previous chunks.
     old = list(db.scalars(select(Chunk).where(Chunk.document_id == doc.id)))
     if old:
         await indexing.remove_document(db, doc)
         for c in old:
             db.delete(c)
-        db.flush()
+        db.commit()
 
     drafts = chunking.chunk_pages(pages, cfg.retrieval.chunk_size_tokens, cfg.retrieval.chunk_overlap_tokens)
     chunks = [
@@ -378,7 +381,7 @@ async def _process(db: Session, doc: Document) -> None:
         for i, d in enumerate(drafts)
     ]
     db.add_all(chunks)
-    db.flush()
+    db.commit()  # the chunks are saved before the embeddings are computed (no write lock held while waiting)
     await indexing.index_chunks(db, doc, chunks)
 
     doc.page_count = len(pages)

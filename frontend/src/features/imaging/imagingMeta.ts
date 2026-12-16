@@ -47,9 +47,10 @@ export const useStudy = (id: string | undefined) =>
     refetchInterval: (q) => (q.state.data?.status === "processing" ? 3000 : false),
   });
 
-export const useReadingList = (params: { status: string; q?: string }) =>
+export const useReadingList = (params: { status: string; q?: string }, enabled = true) =>
   useQuery({
     queryKey: ["imaging-studies", params],
+    enabled,
     queryFn: () => api<{ studies: ImagingStudyRow[]; counts: Record<string, number> }>("/api/imaging/studies", { query: params }),
     refetchInterval: 20_000,
   });

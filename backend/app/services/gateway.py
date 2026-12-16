@@ -144,6 +144,27 @@ def usage_of(payload: dict) -> tuple[int, int]:
     return int(u.get("prompt_tokens") or 0), int(u.get("completion_tokens") or 0)
 
 
+def estimate_tokens(text: str) -> int:
+    """About four characters a token: used when the model server reports no usage, so limits and billing still count."""
+    return max(1, len(text) // 4) if text else 0
+
+
+def request_text(body: dict) -> str:
+    parts = []
+    for m in body.get("messages") or []:
+        c = m.get("content")
+        parts.append(c if isinstance(c, str) else " ".join(p.get("text", "") for p in c or [] if isinstance(p, dict)))
+    v = body.get("input")
+    parts += [v] if isinstance(v, str) else [x for x in v or [] if isinstance(x, str)]
+    return "\n".join(parts)
+
+
+def answer_text(payload: dict) -> str:
+    return "".join(
+        ((ch.get("message") or ch.get("delta") or {}).get("content") or "") for ch in payload.get("choices") or []
+    )
+
+
 def usage_from_sse(line: str) -> tuple[int, int] | None:
     if not line.startswith("data:"):
         return None
