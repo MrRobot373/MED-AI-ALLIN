@@ -10,12 +10,12 @@ search server, an S3 API, an OpenAI-compatible model server). AI quality was **n
 
 | Layer | What | Result |
 |---|---|---|
-| Automated, server | 413 tests on SQLite, the same on PostgreSQL 16 | running — result added when it ends |
-| Automated, browser | 19 end-to-end tests on a fresh demo | pass (before today's fixes; re-run in CI) |
+| Automated, server | 413 tests on SQLite, the same on PostgreSQL 16 | SQLite 413 / 413 pass · PostgreSQL 403 pass, 10 skipped (built-in backup is SQLite-only by design) |
+| Automated, browser | 19 end-to-end tests on a fresh demo, after all fixes | 19 / 19 pass; one earlier run had 1 failure (OPEN-07) |
 | Automated, web app | type check, lint, unit tests, production build | pass |
 | Database migrations | upgrade and downgrade, SQLite and PostgreSQL; schema matches code | pass |
 | **Patient journey, live server** | 108 checks across reception → doctor → radiology → lab → cardiology → back to the doctor, assistant, viewer, admin, console, isolation, security | **108 / 108 after fixes** (first run: 91 checks, 12 failed — see §2) |
-| **Every screen, every role** | 466 screen visits: admin, doctor, front desk, viewer, radiologist, cardiologist, radiology desk, console, anonymous; desktop and phone width | no page crash, no server error, no error screen, nothing wider than a phone, no slow page; refusals shown as empty lists — fixed (QA-04) |
+| **Every screen, every role** | 466 screen visits: admin, doctor, front desk, viewer, radiologist, cardiologist, radiology desk, console, anonymous; desktop and phone width | no page crash, no server error, no error screen, nothing wider than a phone, no slow page; refusals shown as empty lists — fixed (QA-04): after the fix 0 refused requests (only an anonymous visitor's expected 401/404) |
 | Security probes | every GET without sign-in, charts and PDFs by id, cross-site sign-in, security headers | pass |
 | Hospital isolation | every patient page of one hospital opened from another | no data leaks; 4 lists answered "empty" instead of "not found" — fixed (QA-05) |
 | Production container | build (with PostgreSQL driver), refuses to start without a secret key, refuses a weak first password, runs as non-root `medai` (uid 10001), health check healthy, API description hidden, built-in `doctor` and 27/27 clinical self-tests | pass |
@@ -48,6 +48,7 @@ search server, an S3 API, an OpenAI-compatible model server). AI quality was **n
 | OPEN-03 | Low | Gateway limits count chat and embeddings together per key (one per-minute budget). | Fine for now; split if customers need it. |
 | OPEN-04 | Low | Development tools only: npm warns that `@testing-library/jest-dom` 6.10.0 is a faulty release (suggests 6.9.1 or 7.0.0) and that ESLint 9.39 is out of support. Not shipped to customers. | Update in a maintenance pass. |
 | OPEN-05 | Low | Production first start accepts the default first-administrator e-mail (`admin@demo-clinic.example`) if `BOOTSTRAP_ADMIN_EMAIL` is not set. The installer sets it; a manual start might not. | Refuse the demo address in production. |
+| OPEN-07 | Low | The browser test "a Holter strip is paged through and a beat is relabelled" **failed once** in a full run on a fresh demo, then passed in the next three runs (alone and in the full suite). The error text was lost (later runs overwrote it); the cause is not known. | Watch it in CI; if it fails again, keep the trace (`--trace on`) and fix the cause. |
 | OPEN-06 | Info | A fresh demo's doctor has 100+ inbox items (demo results to review). Correct, but busy for a first impression in a sales demo. | Consider fewer unreviewed items in the demo seed. |
 
 ## 4. Not tested here (needs the real thing)
