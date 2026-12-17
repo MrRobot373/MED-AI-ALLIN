@@ -4,7 +4,8 @@ import {
   Mail, MessagesSquare, MoreHorizontal, Pill, Pencil, Stethoscope, Trash2, Wand2, HeartPulse, ClipboardPen, Microscope, FileSignature, ShieldCheck, ScanLine, Waves,
 } from "lucide-react";
 import { useState } from "react";
-import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router";
+import { usePageTitle } from "@/lib/pageTitle";
 import { ConsentBadge, ConsentDialog, useConsentParam } from "@/features/consent/ConsentDialog";
 import { toast } from "sonner";
 import { useMe, useOverview, usePatient, useSite, useToday } from "@/api/hooks";
@@ -54,6 +55,8 @@ export default function PatientWorkspace() {
   const qc = useQueryClient();
   const canManage = canChart(me?.role);
   const canWrite = can(me, "notes.write");
+  const here = useLocation().pathname.split("/")[3] ?? "";
+  usePageTitle(patient ? [patient.full_name, TABS.find((t) => t.to === here)?.label].filter(Boolean).join(" — ") : null);
 
   if (isLoading) return <div className="space-y-4"><Skeleton className="h-28" /><Skeleton className="h-10" /><Skeleton className="h-96" /></div>;
   if (error || !patient) return <EmptyState icon={<AlertTriangle />} title="Patient not found" description="The chart may have been removed." action={<Button variant="secondary" asChild><Link to="/patients">Back to patients</Link></Button>} />;
@@ -137,13 +140,13 @@ export default function PatientWorkspace() {
         </div>
       </div>
 
-      <nav className="glass no-print mb-5 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-white/70 p-1 shadow-card dark:border-white/[0.06]">
+      <nav aria-label="Patient chart" className="glass no-print mb-5 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-white/70 p-1 shadow-card dark:border-white/[0.06]">
         {TABS.filter((t) => !t.module || hasModule(me, t.module)).map((t) => (
           <NavLink
             key={t.label} to={t.to} end={t.end}
-            className={({ isActive }) => cn("flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[0.8rem] font-medium transition-all", isActive ? "bg-strong text-strong-foreground shadow-card" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground")}
+            className={({ isActive }) => cn("flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[0.8rem] font-medium transition-all min-[1536px]:px-3.5", isActive ? "bg-strong text-strong-foreground shadow-card" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground")}
           >
-            <t.icon className="size-4" /> {t.label}
+            <t.icon className="size-4 max-[1535px]:hidden" /> {t.label}
             {t.to === "documents" && overview && <span className="rounded-full bg-black/10 px-1.5 text-[0.65rem] num dark:bg-white/10">{overview.counts.documents}</span>}
           </NavLink>
         ))}

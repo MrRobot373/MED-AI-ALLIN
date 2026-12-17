@@ -224,7 +224,7 @@ export function PrescriptionBuilder({ rx, review, suggest = null, canWrite, onFi
           </Field>
           <Field label="Follow-up">
             <div className="space-y-1.5">
-              <Input type="date" value={followUp} disabled={!editable} onChange={(e) => setFollowUp(e.target.value)} />
+              <Input type="date" aria-label="Follow-up date" value={followUp} disabled={!editable} onChange={(e) => setFollowUp(e.target.value)} />
               {editable && <div className="flex flex-wrap gap-1">{FOLLOW_UPS.map(([l, n]) => <button key={l} type="button" onClick={() => setFollowUp(plusDays(n))} className="rounded-full border px-2 py-0.5 text-[0.7rem] text-muted-foreground hover:border-primary/40 hover:text-foreground">{l}</button>)}</div>}
             </div>
           </Field>

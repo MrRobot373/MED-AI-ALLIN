@@ -16,7 +16,8 @@ export function Field({
   const auto = useId();
   const only = isValidElement(children) ? (children as ReactElement<{ id?: string }>) : null;
   const id = htmlFor ?? only?.props.id ?? auto;
-  const control = only ? cloneElement(only, { id }) : children;
+  // A field with an error says so to a screen reader too, and points at the message.
+  const control = only ? cloneElement(only, { id, ...(error ? { "aria-invalid": true, "aria-describedby": `${id}-error` } : {}) } as object) : children;
   return (
     <div className={cn("space-y-1.5", className)}>
       {(label || action) && (
@@ -31,7 +32,7 @@ export function Field({
         </div>
       )}
       {control}
-      {error ? <p className="text-xs text-danger">{error}</p> : hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {error ? <p id={`${id}-error`} role="alert" className="text-xs text-danger">{error}</p> : hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }

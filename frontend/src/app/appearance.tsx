@@ -1,3 +1,4 @@
+import { setBaseTitle } from "@/lib/pageTitle";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useBranding, useMe, useSavePreferences } from "@/api/hooks";
 import type { LockableAppearance, Preferences } from "@/api/types";
@@ -95,7 +96,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   }, [appearance, resolvedTheme, effectiveAccent]);
 
   useEffect(() => {
-    if (branding?.product_name) document.title = branding.product_name;
+    setBaseTitle(branding?.product_name);
     const href = branding?.favicon_data_url || branding?.logo_data_url;
     if (href) {
       document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.setAttribute("href", href);

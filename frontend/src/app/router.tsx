@@ -67,7 +67,7 @@ function RoleHome() {
 }
 function Clinical({ children }: { children: ReactNode }) {
   const { data: me } = useMe();
-  if (me && isFrontDesk(me.role)) return <Navigate to="/" replace />;
+  if (me && isFrontDesk(me.role)) return <Navigate to="/" state={{ denied: "that page" }} replace />;
   return <>{children}</>;
 }
 const clinical = (el: ReactNode) => page(<Clinical>{el}</Clinical>);
@@ -152,7 +152,7 @@ export const router = createBrowserRouter([
       { path: "admin/dashboard", element: page(<HospitalDashboardPage />) },
       { path: "settings", element: <Navigate to="/settings/profile" replace /> },
       { path: "settings/:section", element: page(<SettingsPage />) },
-      { path: "*", element: <Navigate to="/" replace /> },
+      { path: "*", element: <Navigate to="/" state={{ missing: true }} replace /> },
     ],
   },
 ]);

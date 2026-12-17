@@ -79,15 +79,18 @@ export default function DocumentsTab() {
             ) : rows.map((d) => {
               const Icon = iconFor(d);
               return (
-                <button key={d.id} onClick={() => setParams({ doc: d.id })} className={cn("group flex w-full items-start gap-3 rounded-xl p-2.5 text-left transition-colors", selected === d.id ? "bg-primary-soft/70 ring-1 ring-primary/30" : "hover:bg-muted/70")}>
-                  <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", d.mime_type === "application/dicom" ? "bg-slate-900 text-white" : "bg-card text-primary shadow-xs")}><Icon className="size-4" /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[0.84rem] font-medium">{d.title}</span>
-                    <span className="block text-[0.7rem] text-muted-foreground">{titleCase(d.kind)} · {fmtDate(d.document_date ?? d.created_at)}</span>
-                    <span className="mt-1 flex flex-wrap gap-1">{d.status !== "ready" && <DocStatusBadge status={d.status} />}<IdentityBadge status={d.identity_status} detail={d.identity_detail} />{d.status === "ready" && <ReviewBadge status={d.review_status} />}</span>
-                  </span>
-                  <Button size="icon-xs" variant="ghost" className="opacity-0 group-hover:opacity-100" onClick={(e) => { e.stopPropagation(); setDetails(d.id); }} aria-label="Details"><Info /></Button>
-                </button>
+                <div key={d.id} className={cn("group flex w-full items-start gap-1 rounded-xl p-2.5 transition-colors", selected === d.id ? "bg-primary-soft/70 ring-1 ring-primary/30" : "hover:bg-muted/70")}>
+                  {/* the row and its Details button are siblings: a button must not contain another control */}
+                  <button onClick={() => setParams({ doc: d.id })} aria-current={selected === d.id ? "true" : undefined} className="flex min-w-0 flex-1 items-start gap-3 text-left">
+                    <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", d.mime_type === "application/dicom" ? "bg-slate-900 text-white" : "bg-card text-primary shadow-xs")}><Icon className="size-4" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[0.84rem] font-medium">{d.title}</span>
+                      <span className="block text-[0.7rem] text-muted-foreground">{titleCase(d.kind)} · {fmtDate(d.document_date ?? d.created_at)}</span>
+                      <span className="mt-1 flex flex-wrap gap-1">{d.status !== "ready" && <DocStatusBadge status={d.status} />}<IdentityBadge status={d.identity_status} detail={d.identity_detail} />{d.status === "ready" && <ReviewBadge status={d.review_status} />}</span>
+                    </span>
+                  </button>
+                  <Button size="icon-xs" variant="ghost" className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100" onClick={() => setDetails(d.id)} aria-label={`Details of ${d.title}`}><Info /></Button>
+                </div>
               );
             })}
           </div>

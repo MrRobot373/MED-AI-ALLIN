@@ -218,7 +218,7 @@ function NotesCard({ enc, editable }: { enc: Encounter; editable: boolean }) {
           </div>
         </div>
         <Field label="Examination"><Textarea rows={2} value={f.examination} disabled={!editable} onChange={set("examination")} placeholder="Findings" /></Field>
-        <Field label="Diagnosis" hint="Press Enter to add. Tap the + on a diagnosis to add it to the problem list when you complete.">
+        <Field label="Diagnosis" hint="Press Enter to add. Click the + on a diagnosis to add it to the problem list when you complete.">
           <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-md border border-input bg-card px-2 py-1.5">
             {dx.map((d) => (
               <span key={d.name} className={cn("inline-flex items-center gap-1 rounded-full py-0.5 pl-2.5 pr-1 text-[0.78rem] font-medium", d.add_to_problems ? "bg-strong text-strong-foreground" : "bg-muted")}>

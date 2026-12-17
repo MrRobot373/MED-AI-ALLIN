@@ -1,3 +1,4 @@
+import { usePageTitle } from "@/lib/pageTitle";
 import { Activity, Blocks, FileSignature, ListChecks, Binary, Building2, BadgeCheck, ClipboardCheck, DatabaseBackup, Plug, GitBranch, Printer, ScanLine, Cpu, Database, Lock, Mail, MessageSquareText, MonitorPlay, Palette, SlidersHorizontal, ShieldCheck, SwatchBook, UserRound, Users, Workflow, type LucideIcon } from "lucide-react";
 import { Navigate, NavLink, useParams } from "react-router";
 import { useBranding, useMe } from "@/api/hooks";
@@ -71,13 +72,14 @@ export default function SettingsPage() {
   const shown = (i: Item) => (!i.admin || isAdmin) && !(i.clinical && me?.role === "front_desk") && !(i.installation && branding?.multi_hospital) && (!i.module || hasModule(me, i.module));
   const items = GROUPS.flatMap((g) => g.items);
   const current = items.find((i) => i.id === section);
-  if (!current || (me && !shown(current))) return <Navigate to="/settings/profile" replace />;
+  usePageTitle(current ? `Settings — ${current.label}` : "Settings");
+  if (!current || (me && !shown(current))) return <Navigate to="/settings/profile" state={current ? { denied: "that settings page" } : { missing: true }} replace />;
 
   return (
     <div>
       <PageHeader title="Settings" description={current.description} />
       <div className="grid gap-[var(--gap)] lg:grid-cols-[230px_1fr]">
-        <nav className="glass h-fit space-y-4 rounded-2xl border border-white/70 p-2.5 shadow-card dark:border-white/[0.06] lg:sticky lg:top-[88px]">
+        <nav aria-label="Settings sections" className="glass h-fit space-y-4 rounded-2xl border border-white/70 p-2.5 shadow-card dark:border-white/[0.06] lg:sticky lg:top-[88px]">
           {GROUPS.map((g) => {
             const visible = g.items.filter(shown);
             if (!visible.length) return null;

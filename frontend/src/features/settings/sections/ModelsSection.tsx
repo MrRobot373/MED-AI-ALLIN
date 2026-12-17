@@ -62,7 +62,7 @@ export function ModelsSection() {
         <TestResult result={s.testResult} />
         <div className="grid gap-5 border-t pt-5 md:grid-cols-2">
           <Field label={`Temperature · ${Number(d.temperature).toFixed(2)}`} hint="Low values keep clinical output consistent (0.1–0.2 recommended).">
-            <Slider value={[d.temperature]} min={0} max={1} step={0.05} onValueChange={([x]) => s.set({ temperature: x })} />
+            <Slider aria-label="Temperature" value={[d.temperature]} min={0} max={1} step={0.05} onValueChange={([x]) => s.set({ temperature: x })} />
           </Field>
           <Field label="Max output tokens"><NumberField value={d.max_output_tokens} onChange={(x) => s.set({ max_output_tokens: x })} min={64} /></Field>
           <Field label="Context window" hint="Tokens the server should allocate (Ollama num_ctx)."><NumberField value={d.context_window} onChange={(x) => s.set({ context_window: x })} min={1024} step={1024} suffix="tokens" /></Field>
@@ -82,7 +82,7 @@ export function ModelsSection() {
         {!v.draft.use_main_llm && <EndpointFields s={v} section="vision" />}
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Max image dimension" hint="Images are downscaled before sending."><NumberField value={v.draft.max_image_dimension} onChange={(x) => v.set({ max_image_dimension: x })} min={256} max={4096} suffix="px" /></Field>
-          <Field label={`Temperature · ${Number(v.draft.temperature).toFixed(2)}`}><Slider value={[v.draft.temperature]} min={0} max={1} step={0.05} onValueChange={([x]) => v.set({ temperature: x })} /></Field>
+          <Field label={`Temperature · ${Number(v.draft.temperature).toFixed(2)}`}><Slider aria-label="Temperature" value={[v.draft.temperature]} min={0} max={1} step={0.05} onValueChange={([x]) => v.set({ temperature: x })} /></Field>
         </div>
         <TestResult result={v.testResult} />
       </SettingsCard>
@@ -103,7 +103,7 @@ export function ModelsSection() {
           </>
         )}
         <div className="grid gap-5 border-t pt-5 md:grid-cols-2">
-          <Field label={`Temperature · ${Number(c.draft.temperature).toFixed(2)}`} hint="Keep low (≈0.1) for consistent clinical checks."><Slider value={[c.draft.temperature]} min={0} max={1} step={0.05} onValueChange={([x]) => c.set({ temperature: x })} /></Field>
+          <Field label={`Temperature · ${Number(c.draft.temperature).toFixed(2)}`} hint="Keep low (≈0.1) for consistent clinical checks."><Slider aria-label="Temperature" value={[c.draft.temperature]} min={0} max={1} step={0.05} onValueChange={([x]) => c.set({ temperature: x })} /></Field>
           <Field label="Max output tokens"><NumberField value={c.draft.max_output_tokens} onChange={(x) => c.set({ max_output_tokens: x })} min={256} /></Field>
           <Field label="Context window"><NumberField value={c.draft.context_window} onChange={(x) => c.set({ context_window: x })} min={2048} step={1024} suffix="tokens" /></Field>
           <Field label="Request timeout" hint="Large local models can need several minutes."><NumberField value={c.draft.timeout_seconds} onChange={(x) => c.set({ timeout_seconds: x })} min={10} suffix="sec" /></Field>

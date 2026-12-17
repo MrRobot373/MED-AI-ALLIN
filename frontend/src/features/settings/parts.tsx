@@ -66,7 +66,7 @@ export function SecretField({ has, preview, value, onChange, placeholder = "Past
   );
 }
 
-export function ModelInput({ value, onChange, fetchBody, placeholder }: { value: string; onChange: (v: string) => void; fetchBody: Record<string, any>; placeholder?: string }) {
+export function ModelInput({ value, onChange, fetchBody, placeholder, id: inputId }: { value: string; onChange: (v: string) => void; fetchBody: Record<string, any>; placeholder?: string; id?: string }) {
   const [models, setModels] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,7 +80,7 @@ export function ModelInput({ value, onChange, fetchBody, placeholder }: { value:
   return (
     <div className="space-y-1.5">
       <div className="flex gap-2">
-        <Input list={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="flex-1 font-mono text-[0.82rem]" />
+        <Input id={inputId} list={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="flex-1 font-mono text-[0.82rem]" />
         <datalist id={id}>{models.map((m) => <option key={m} value={m} />)}</datalist>
         <Button size="sm" variant="secondary" onClick={fetchModels} loading={busy} className="h-9"><RefreshCw /> Fetch models</Button>
       </div>
@@ -103,8 +103,8 @@ export function PresetPicker<T extends { id: string; name: string; hint?: string
   );
 }
 
-export function NumberField({ value, onChange, min, max, step = 1, suffix }: { value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; suffix?: string }) {
-  return <Input type="number" value={Number.isFinite(value) ? value : ""} min={min} max={max} step={step} onChange={(e) => onChange(e.target.value === "" ? NaN : Number(e.target.value))} suffix={suffix && <span className="pr-1 text-xs text-muted-foreground">{suffix}</span>} />;
+export function NumberField({ value, onChange, min, max, step = 1, suffix, id }: { value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; suffix?: string; id?: string }) {
+  return <Input id={id} type="number" value={Number.isFinite(value) ? value : ""} min={min} max={max} step={step} onChange={(e) => onChange(e.target.value === "" ? NaN : Number(e.target.value))} suffix={suffix && <span className="pr-1 text-xs text-muted-foreground">{suffix}</span>} />;
 }
 
 export function ResetHint() {

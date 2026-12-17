@@ -74,7 +74,7 @@ export function BrandingSection() {
         <Field label="Default accent colour" hint="Users can override in their own appearance settings">
           <div className="flex flex-wrap items-center gap-2">
             {ACCENT_PRESETS.map((p) => <button key={p.hex} onClick={() => s.set({ default_accent: p.hex })} title={p.name} className={cn("size-7 rounded-full ring-offset-2 ring-offset-card", d.default_accent?.toLowerCase() === p.hex.toLowerCase() && "ring-2 ring-foreground/60")} style={{ background: p.hex }} />)}
-            <Input value={d.default_accent} onChange={(e) => s.set({ default_accent: e.target.value })} className="w-28 font-mono text-xs" />
+            <Input aria-label="Accent colour code" value={d.default_accent} onChange={(e) => s.set({ default_accent: e.target.value })} className="w-28 font-mono text-xs" />
           </div>
         </Field>
         <Field label="Default theme"><Segmented value={d.default_theme} onChange={(v) => s.set({ default_theme: v })} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System" }]} /></Field>

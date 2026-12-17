@@ -3,11 +3,25 @@ import * as DropdownPrimitive from "@radix-ui/react-dropdown-menu";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { Check, ChevronRight, X } from "lucide-react";
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import { useLayoutEffect, useRef, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /* ---------- Dialog ---------- */
-export const Dialog = DialogPrimitive.Root;
+/** A dialog that gives focus back to what opened it, so keyboard users keep their place on the page. */
+export function Dialog({ open, ...props }: ComponentPropsWithoutRef<typeof DialogPrimitive.Root>) {
+  const opener = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (open && !wasOpen.current) opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!open && wasOpen.current) {
+      const el = opener.current;
+      // Only when nothing else took focus meanwhile (e.g. the dialog's action opened another page or dialog).
+      setTimeout(() => { if (el?.isConnected && (!document.activeElement || document.activeElement === document.body)) el.focus(); }, 50);
+    }
+    wasOpen.current = !!open;
+  }, [open]);
+  return <DialogPrimitive.Root open={open} {...props} />;
+}
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
 
@@ -22,6 +36,7 @@ export function DialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
       <DialogPrimitive.Content
+
         className={cn(
           "fixed left-1/2 top-[8vh] z-50 flex max-h-[84vh] w-[calc(100vw-2rem)] -translate-x-1/2 flex-col overflow-hidden rounded-xl border bg-card shadow-pop focus:outline-none data-[state=open]:animate-scale-in",
           widths[size], className,

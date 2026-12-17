@@ -9,7 +9,7 @@ async function signIn(page: Page, email: string, password: string) {
   await expect(page).toHaveURL(/\/$/);
 }
 
-const PAGES = ["/", "/patients", "/inbox", "/assistant", "/settings/profile", "/settings/print", "/settings/clinical"];
+const PAGES = ["/", "/patients", "/inbox", "/assistant", "/library", "/audit", "/admin/dashboard", "/settings/profile", "/settings/print", "/settings/clinical", "/settings/models", "/settings/retrieval", "/settings/branding", "/settings/users"];
 
 test.setTimeout(240_000);
 for (const theme of ["light", "dark"]) {

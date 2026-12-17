@@ -39,7 +39,9 @@ export function accentVars(hex: string, dark: boolean): Record<string, string> {
   const contrastWhite = (li: number) => 1.05 / (hslLuminance(h, s, li) + 0.05);
   // Body-size text on the accent (buttons, avatars) must reach WCAG AA, 4.5:1. In the light theme the accent is darkened
   // just enough for white text to pass; a light accent such as yellow gets dark text instead.
-  if (!dark) while (lAdj > 30 && contrastWhite(lAdj) < 4.5 && contrastWhite(lAdj) >= 3) lAdj -= 1;
+  // The dark theme lifts the accent for use as text; the same rule applies down to a floor of 48 %.
+  const floor = dark ? 48 : 30;
+  while (lAdj > floor && contrastWhite(lAdj) < 4.5 && contrastWhite(lAdj) >= 3) lAdj -= 1;
   const fg = contrastWhite(lAdj) >= 3 ? "0 0% 100%" : "222 47% 11%";
   return {
     "--primary": `${h} ${s}% ${lAdj}%`,

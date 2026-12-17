@@ -1,11 +1,13 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useQueryClient } from "@tanstack/react-query";
-import { Inbox, Menu, MessageSquarePlus, Moon, Plus, Search, Sun, Upload, UserPlus } from "lucide-react";
+import { toast } from "sonner";
+import { Menu, MessageSquarePlus, Moon, Plus, Search, Sun, Upload, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useBranding, useInbox, useMe, useSavePreferences, useSite } from "@/api/hooks";
 import { ForcePasswordChange, MfaEnrolmentRequired } from "@/features/auth/SecurityGate";
 import { useAppearance } from "@/app/appearance";
+import { useDefaultTitle } from "@/lib/pageTitle";
 import { Button, Select, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Kbd, SheetContent, Spinner, Tooltip } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { AdminBanner } from "./AdminBanner";
@@ -68,7 +70,7 @@ function TopBar() {
             <button className={cn(iconBtn, "md:hidden")} aria-label="Open navigation"><Menu /></button>
           </DialogPrimitive.Trigger>
           <SheetContent title={<BrandMark />} width="max-w-[290px] left-0 right-auto border-l-0 border-r">
-            <nav className="space-y-4 p-3">
+            <nav aria-label="Menu" className="space-y-4 p-3">
               {NAV.map((g) => (
                 <div key={g.group}>
                   <div className="text-label mb-1 px-2">{g.group}</div>
@@ -85,23 +87,26 @@ function TopBar() {
 
         <BrandMark className="shrink-0" showText />
 
-        <nav className="glass mx-auto hidden items-center gap-1 rounded-full border border-white/70 p-1 shadow-card dark:border-white/[0.06] md:flex">
+        <nav aria-label="Main" className="glass mx-auto hidden min-w-0 items-center gap-1 rounded-full border border-white/70 p-1 shadow-card dark:border-white/[0.06] md:flex">
           {primary.map((item) => (
             <NavLink
-              key={item.to} to={item.to} end={item.to === "/"}
+              key={item.to} to={item.to} end={item.to === "/"} title={item.label}
               className={({ isActive }) => cn(
-                "relative flex items-center gap-2 rounded-full px-4 py-2 text-[0.84rem] font-medium transition-all",
+                "relative flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-[0.84rem] font-medium transition-all",
+                // Labels give way to icons (still read by screen readers, and shown as tooltips) when the window is too
+                // narrow for the whole header: earlier for people with more menu items.
+                primary.length >= 8 ? "max-[1419px]:px-3" : "max-[1169px]:px-3",
                 isActive && !coveredByLonger(item.to, window.location.pathname) ? "bg-strong text-strong-foreground shadow-card" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground",
               )}
             >
               <item.icon className="size-4" strokeWidth={1.9} />
-              {item.label}
-              {item.badge === "inbox" && urgent > 0 && <span className="ml-0.5 rounded-full bg-danger px-1.5 text-[0.65rem] font-semibold leading-[1.1rem] text-white num">{urgent > 99 ? "99+" : urgent}</span>}
+              <span className={primary.length >= 8 ? "max-[1419px]:sr-only" : "max-[1169px]:sr-only"}>{item.label}</span>
+              {item.badge === "inbox" && urgent > 0 && <span className="ml-0.5 rounded-full bg-[#d63232] px-1.5 text-[0.65rem] font-semibold leading-[1.1rem] text-white num" title={`${urgent} need attention`}>{urgent > 999 ? "999+" : urgent}<span className="sr-only"> need attention</span></span>}
             </NavLink>
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 md:ml-0">
+        <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
           {me && me.branches.length > 1 && (
             <Select size="sm" className="hidden w-44 sm:flex" value={me.branch_id ?? undefined} options={me.branches.map((b) => ({ value: b.id, label: b.name }))}
               onValueChange={(v) => saveBranch(v)} />
@@ -114,11 +119,6 @@ function TopBar() {
               {resolvedTheme === "dark" ? <Sun /> : <Moon />}
             </button>
           </Tooltip>
-          {clinical && <Tooltip content="Inbox">
-            <Link to="/inbox" className={cn(iconBtn, "gap-1.5 px-3 w-auto")} aria-label={`Inbox, ${urgent} need attention`}>
-              <Inbox /><span className="text-[0.8rem] font-semibold text-foreground num">{urgent}</span>
-            </Link>
-          </Tooltip>}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="strong" className="hidden h-10 rounded-xl px-3.5 sm:inline-flex"><Plus /> New</Button>
@@ -132,7 +132,7 @@ function TopBar() {
           <UserMenu />
         </div>
       </div>
-      <nav className="mt-3 flex gap-1 overflow-x-auto md:hidden">
+      <nav aria-label="Main (narrow window)" className="mt-3 flex gap-1 overflow-x-auto md:hidden">
         {primary.map((item) => (
           <NavLink key={item.to} to={item.to} end={item.to === "/"} className={({ isActive }) => cn("flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium", isActive && !coveredByLonger(item.to, window.location.pathname) ? "bg-strong text-strong-foreground" : "glass border text-muted-foreground")}>
             <item.icon className="size-3.5" /> {item.label}
@@ -147,7 +147,7 @@ function Rail() {
   const { data: me } = useMe();
   const { data: site } = useSite(!!me);
   return (
-    <aside className="no-print sticky top-[88px] hidden h-fit shrink-0 md:block">
+    <aside aria-label="Tools and settings" className="no-print sticky top-[88px] hidden h-fit shrink-0 md:block">
       <div className="glass flex flex-col items-center gap-1.5 rounded-full border border-white/70 p-1.5 shadow-card dark:border-white/[0.06]">
         {visibleFor(RAIL_NAV, me, site).map((item) => (
           <Tooltip key={item.to} content={item.label} side="right">
@@ -173,6 +173,15 @@ function Rail() {
   );
 }
 
+/** The tab title for an address: the menu item it belongs to (a screen can refine it, e.g. with a patient's name). */
+function titleFor(path: string): string | null {
+  if (path === "/") return "Dashboard";
+  const hit = [...PRIMARY_NAV, ...RAIL_NAV]
+    .filter((i) => i.to !== "/" && (path === i.to || path.startsWith(i.to + "/")))
+    .sort((a, b) => b.to.length - a.to.length)[0];
+  return hit?.label ?? null;
+}
+
 export function AppShell() {
   const { data: me, isLoading, isError } = useMe();
   const { data: branding } = useBranding();
@@ -180,6 +189,15 @@ export function AppShell() {
   const location = useLocation();
   const qc = useQueryClient();
   useGoShortcuts();
+  useDefaultTitle(titleFor(location.pathname));
+
+  // Said once, then forgotten: someone sent away from a page they may not open (or that does not exist) is told why.
+  useEffect(() => {
+    const st = location.state as { denied?: string; missing?: boolean } | null;
+    if (!st?.denied && !st?.missing) return;
+    toast.info(st.denied ? `Your role does not include ${st.denied}.` : "That page does not exist, so you were brought here.");
+    navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [location.state, location.pathname, location.search, navigate]);
 
   useEffect(() => {
     const onUnauthorized = () => {
@@ -204,10 +222,12 @@ export function AppShell() {
   return (
     <CommandPaletteProvider>
       <div className="min-h-screen">
+        <a href="#main" className="no-print sr-only z-50 rounded-md bg-card px-3 py-2 text-sm font-medium shadow-pop focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+          onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>Skip to main content</a>
         <TopBar />
         <div className="mx-auto flex w-full max-w-[1680px] gap-4 px-3 pb-6 md:px-6">
           <Rail />
-          <main className={cn("min-w-0 flex-1", !fullBleed && "pb-2")}>
+          <main id="main" tabIndex={-1} className={cn("min-w-0 flex-1 focus:outline-none", !fullBleed && "pb-2")}>
             {me.is_support && <SupportBanner until={me.support_until ?? null} />}
             {me.role === "admin" && !fullBleed && !me.is_support && <AdminBanner />}
             {me.role === "admin" && !me.is_support && <AutoOnboarding />}

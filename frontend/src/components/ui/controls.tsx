@@ -29,7 +29,8 @@ export function Select({
     <SelectPrimitive.Root value={value} onValueChange={onValueChange} disabled={disabled}>
       <SelectPrimitive.Trigger
         id={id}
-        aria-label={ariaLabel}
+        // A picker whose chosen option has no text would be an unnamed button to a screen reader.
+        aria-label={ariaLabel ?? (id ? undefined : String(options.find((o) => o.value === value)?.label ?? placeholder))}
         className={cn(
           "flex w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 text-left text-sm shadow-xs transition-colors focus:outline-none focus-visible:border-primary/60 focus-visible:ring-[3px] focus-visible:ring-ring/15 disabled:opacity-60 data-[placeholder]:text-muted-foreground",
           size === "sm" ? "h-8 text-[0.8rem]" : "h-9", className,
@@ -96,13 +97,13 @@ export function Checkbox({ className, ...props }: ComponentPropsWithoutRef<typeo
 }
 
 /* ---------- Slider ---------- */
-export function Slider({ className, ...props }: ComponentPropsWithoutRef<typeof SliderPrimitive.Root>) {
+export function Slider({ className, "aria-label": label, ...props }: ComponentPropsWithoutRef<typeof SliderPrimitive.Root>) {
   return (
     <SliderPrimitive.Root className={cn("relative flex w-full touch-none select-none items-center py-1.5", className)} {...props}>
       <SliderPrimitive.Track className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-muted">
         <SliderPrimitive.Range className="absolute h-full bg-primary" />
       </SliderPrimitive.Track>
-      <SliderPrimitive.Thumb className="block size-4 rounded-full border-2 border-primary bg-card shadow transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/20" />
+      <SliderPrimitive.Thumb aria-label={label} className="block size-4 rounded-full border-2 border-primary bg-card shadow transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/20" />
     </SliderPrimitive.Root>
   );
 }

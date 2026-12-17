@@ -14,7 +14,7 @@ const PROFILES = [
 function SliderField({ label, value, onChange, min, max, step = 1, hint }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; hint?: string }) {
   return (
     <Field label={<span className="flex w-full justify-between"><span>{label}</span><span className="font-mono text-xs text-muted-foreground">{value}</span></span>} hint={hint}>
-      <Slider value={[value]} min={min} max={max} step={step} onValueChange={([v]) => onChange(v)} />
+      <Slider aria-label={label} value={[value]} min={min} max={max} step={step} onValueChange={([v]) => onChange(v)} />
     </Field>
   );
 }

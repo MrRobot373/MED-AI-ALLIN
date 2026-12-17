@@ -191,7 +191,7 @@ function Feedback() {
 
 export default function AuditPage() {
   const { data: me } = useMe();
-  if (me && me.role !== "admin") return <Navigate to="/" replace />;
+  if (me && me.role !== "admin") return <Navigate to="/" state={{ denied: "the audit log" }} replace />;
   return (
     <div>
       <PageHeader title="Audit log" description="A complete trail of sign-ins, chart access, AI usage, document handling and configuration changes." />

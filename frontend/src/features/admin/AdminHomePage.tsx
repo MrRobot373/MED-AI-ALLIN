@@ -39,7 +39,7 @@ export default function AdminHomePage() {
   const { data: me } = useMe();
   const { data: o, isLoading } = useQuery({ queryKey: ["admin-overview"], queryFn: () => api<Overview>("/api/admin/overview"), enabled: me?.role === "admin" });
   const [wizard, setWizard] = useState(false);
-  if (me && me.role !== "admin") return <Navigate to="/" replace />;
+  if (me && me.role !== "admin") return <Navigate to="/" state={{ denied: "Administration" }} replace />;
   if (isLoading || !o) return <Skeleton className="h-96" />;
   const u = o.users;
   const attention = [
