@@ -1,5 +1,14 @@
 # Changelog
 
+## UX follow-up (2026-12-17)
+
+- **Doctor's home** leads with the day's work; document preview moves to the second column; the "needs attention"
+  card shows once per session. **Patient chart** tabs grouped (Orders & results, Medicines, History, More).
+  **Overview** shows summary first and hides empty score cards. **Forms** show inline messages under each field.
+  **Consent** has no default answer. Worklist always has a heading.
+- Browser suite runs on Firefox and WebKit too (`E2E_BROWSER=firefox|webkit`); print and screen-reader checks and a
+  usability test kit: docs/UX_REVIEW.md §7, docs/USABILITY_TEST_KIT.md.
+
 ## After M10 — several processes, M10.1 suites, rename, hosted (D1–D3) (2026-12-14)
 
 - **Several app processes or machines:** background jobs run in one process at a time (leader lock), with

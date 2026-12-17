@@ -69,3 +69,58 @@ test("someone sent away from a page they may not open is told why", async ({ pag
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText(/Your role does not include/)).toBeVisible();
 });
+
+// ---- the four structural fixes from docs/UX_REVIEW.md
+const DOCTOR = ["ananya.rao@demo-clinic.example", "Clinic@2026"] as const;
+
+test("the doctor's home leads with the day's work, not a document preview", async ({ page }) => {
+  await signIn(page, ...DOCTOR);
+  await page.goto("/");
+  const today = page.getByText("Today's patients").first();
+  await expect(today).toBeVisible();
+  const box = (await today.boundingBox())!;
+  expect(box.y, "Today's patients is visible without scrolling on a 900 px screen even with people in the queue").toBeLessThan(600);
+  expect(box.x, "the work column is on the left").toBeLessThan(500);
+});
+
+test("the patient chart groups its pages under names that say what is inside", async ({ page }) => {
+  await signIn(page, ...DOCTOR);
+  const patients = (await (await page.request.get("/api/patients?q=Verma")).json()) as { id: string }[];
+  await page.goto(`/patients/${patients[0].id}`);
+  const nav = page.getByRole("navigation", { name: "Patient chart" });
+  await expect(nav.getByRole("button")).toHaveCount(4); // Orders & results, Medicines, History, More
+  await nav.getByRole("button", { name: /Orders & results/ }).click();
+  await page.getByRole("menuitem", { name: "Results" }).click();
+  await expect(page).toHaveURL(/\/results$/);
+  await expect(nav.getByRole("button", { name: /Orders & results, now on Results/ })).toBeVisible();
+  // from a grouped page to a plain tab and back to the overview (links must not be relative to the current page)
+  await nav.getByRole("link", { name: "Overview" }).click();
+  await expect(page).toHaveURL(new RegExp(`/patients/${patients[0].id}$`));
+});
+
+test("a form says what is wrong next to each field, not in the browser's bubble", async ({ page }) => {
+  await signIn(page, ...DESK);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Register new patient" }).click();
+  await page.getByRole("button", { name: /^Register patient$/ }).last().click();
+  await expect(page.getByText("First name is required.")).toBeVisible();
+  await expect(page.getByText("Last name is required.")).toBeVisible(); // every mistake at once
+  await expect(page.getByLabel("First name")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByLabel("First name")).toBeFocused();
+  await page.getByLabel("First name").fill("Asha");
+  await expect(page.getByText("First name is required.")).toHaveCount(0); // clears as it is fixed
+});
+
+test("consent starts with nothing chosen: the patient's answer must be picked", async ({ page }) => {
+  await signIn(page, ...DESK);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Register new patient" }).click();
+  await page.getByLabel("First name").fill("Consent");
+  await page.getByLabel("Last name").fill(`Default ${Date.now() % 100000}`);
+  await page.getByRole("button", { name: /^Register patient$/ }).last().click();
+  const dialog = page.getByTestId("consent-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("radio", { name: /Agrees|Does not agree|Withdraws/, checked: true }).or(dialog.getByRole("button", { name: /Agrees|Does not agree|Withdraws/, pressed: true }))).toHaveCount(0);
+  await expect(dialog.getByRole("checkbox", { checked: true })).toHaveCount(0);
+  await expect(page.getByTestId("consent-save")).toBeDisabled();
+});

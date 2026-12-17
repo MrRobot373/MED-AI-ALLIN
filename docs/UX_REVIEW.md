@@ -9,9 +9,10 @@ patient (scan, ECG, prescription, orders).
 keyboard focus, time to settle); measured tasks done by clicking through the interface; keyboard and dialog tests;
 screenshots of the main screens read one by one.
 
-**Not covered:** real users (no usability session with doctors or reception), a real screen reader, real monitors and
-operating systems, other browsers than Chromium, printing. Everything below is evidence from the test, not a
-substitute for watching five people use it.
+**Follow-up (same day):** the top four findings are fixed (§3b); Firefox and WebKit, printing and a screen-reader
+approximation were tested (§7). **Still not covered, because it cannot be done from here:** real users (no usability
+session with doctors or reception) and a real screen reader (NVDA, JAWS, VoiceOver). `USABILITY_TEST_KIT.md` is the
+kit for both. Everything below is evidence from the test, not a substitute for watching five people use it.
 
 ## 1. Verdict
 
@@ -62,16 +63,24 @@ fix; most of those were fixed in this round (§3). What remains is mostly *hiera
 Regression tests added in `frontend/e2e/ux.spec.ts` (tab titles, skip link, header fit at 3 widths, focus return,
 explanation on redirect); the accessibility test now covers 14 screens instead of 7. Browser suite: **24 / 24 pass.**
 
+## 3b. Top four findings: fixed
+
+| # | Was | Now |
+|---|---|---|
+| UX-20 | Doctor's home led with a large document preview; today's list started halfway down the screen; "My queue" was a tall empty card | Work first, on the left: workload, My queue (one line when empty), Today's patients. The document preview is the second column |
+| UX-21 | Patient chart: 15 tabs, near-synonyms | Overview and Consultation, then four named menus: **Orders & results** (orders, results, scans, ECG, documents), **Medicines** (prescriptions, medications), **History** (timeline, encounters, problems), **More** (letters, assistant, tools). The button says where you are ("Orders & results · Results") |
+| UX-22 | Overview showed three empty cards for a patient with no labs | Score header and "Key areas of concern" appear only when there are results; otherwise one line says how to get them. Work column first here too |
+| UX-23 | The browser's own validation bubble | Inline message under each field ("First name is required."), red field, announced to screen readers, focus on the first problem, cleared as you fix it (`lib/inlineValidation.ts`) |
+| UX-24 | Consent defaulted to "Agrees" with both purposes ticked | Nothing is chosen: the patient's answer and at least one purpose must be picked before Save is enabled |
+| UX-25 | A floating "N items need attention" card covered the viewer on every visit | Shown once per session (dismiss remembered) |
+
+Tests: `ux.spec.ts` now has 9 tests (4 new); `clinical-flow.spec.ts` follows the new chart menus. Browser suite: **28 / 28 on
+Chromium**; unit tests 8 / 8.
+
 ## 4. Open findings (not fixed), by value
 
 | # | Sev. | Finding | Suggested change |
 |---|---|---|---|
-| UX-20 | **Medium** | **The doctor's home puts a large document preview first** (680 px wide, full height: the oldest unreviewed report, here a wrong-patient warning). The daily work, *My queue* and *Today's patients*, sits right of it, and today's list starts halfway down a 900 px screen. "My queue" shows a tall empty card when nobody waits. | Lead with *My queue* + *Today's patients*; make document review a compact card that links to the inbox. |
-| UX-21 | **Medium** | **Patient chart: 15 tabs, five pairs of near-synonyms** (Reports vs Results, Prescriptions vs Medications, Consultation vs Encounters, plus Orders, Scans, ECG, Timeline, Letters, Problems, Assistant, Clinical tools). People will guess wrong which holds what. | Group: Overview · Visits (Consultation, Encounters, Timeline) · Orders & results (Orders, Results, Scans, ECG, Reports) · Medicines (Prescriptions, Medications) · More. |
-| UX-22 | **Medium** | **Patient Overview is dominated by the latest document's preview** while *Clinical snapshot* and *Key areas of concern* show empty states ("0 of 0 markers") for a patient with no labs: three large cards say nothing. | Summary first (allergies, active problems, medicines, last visit, open orders); the preview as a side card. |
-| UX-23 | **Medium** | **Validation uses the browser's own bubble** ("Please fill out this field."): unstyled, one field at a time, wording in the browser's language, gone on the next keystroke. Only one form uses inline messages. | Inline messages under each field (the `Field` component already supports `error`). |
-| UX-24 | **Medium** (compliance) | **Consent defaults to "Agrees" with both purposes ticked.** A signature or witness is still required, so it cannot be saved blind, but a default "yes" is weak evidence of an informed choice. | No default: staff must pick *Agrees / Does not agree / Withdraws* and tick the purposes. |
-| UX-25 | Low–Med | **A floating card ("101 items need attention", "4 new findings") sits over the document viewer** at the bottom left of the dashboard and the chart, and repeats the Inbox count. | Show once per session, top-right, auto-dismiss; or remove (the Inbox badge already says it). |
 | UX-26 | Low–Med | **Very small text:** hospital name under the logo 10.5 px; menu group labels ("PERSONAL", "ORGANISATION") and count badges 9.75 px. | Raise to 11–12 px minimum for a clinical product. |
 | UX-27 | Low | **Two navigation systems:** top pills plus a left icon-only rail (Tools, Library, Administration, Audit, Settings). Labelled for screen readers and tooltips, but new users must hover to learn them; the shortcuts (G P …) have no cheat-sheet (`?` does nothing). | Show rail labels on wide windows; add a `?` shortcut list. |
 | UX-28 | Low | **Settings pages all have the heading "Settings"**; the section is only in the side list. | Heading = the section name. |
@@ -92,6 +101,29 @@ explanation on redirect); the accessibility test now covers 14 screens instead o
 | From today's list to a finalised prescription (diagnosis typed, one quick-add medicine) | Doctor | **6**, about 8 seconds | Prescription opens pre-filled with the notes' diagnosis |
 | Find a patient by name and open the chart | Anyone | **1 shortcut + 1 key**: Ctrl+K, type, Enter | |
 | Reach the first patient in the list by keyboard | Anyone | 41 Tab presses before the fix; now Tab, Enter (skip link), then the list | |
+
+## 7. The "not covered" items
+
+**Other browsers.** Firefox and WebKit (Safari's engine) were installed and the whole browser suite run in each
+(`E2E_BROWSER=firefox|webkit npx playwright test`). On a fresh demo database: Firefox 26 pass + 2 timeouts that pass on
+re-run; WebKit 27 + 1 that passed on re-run. The failures moved from run to run and appeared only with two workers on a
+small container, so they are load timeouts, not engine differences. No layout or behaviour difference was found in the
+tests. The ECG upload tests pass only once per database (the duplicate guard rightly refuses the same recording twice).
+Not tested: Safari on macOS itself, Edge, older versions.
+
+**Printing.** Server PDFs (prescription, imaging report, ECG report, investigation order) were generated and read:
+A4, one page each, clinic header, patient line, table, signature, QR "scan to verify", footer, correct text. Pages
+printed from the browser (dashboard, chart, results, prescriptions, timeline, inbox) hide the header, menus, footer
+and buttons (`no-print`), and nothing of the app's chrome leaks into the text. Small things left: a missing age prints
+as "—"; the browser print of the chart includes the document thumbnails; the inbox prints 10 pages. Token slip: needs a
+patient marked arrived, not generated in this pass.
+
+**Screen reader (approximation).** Not a real screen reader. An accessibility-tree check of 7 screens found landmarks
+labelled, one H1 on each, no unnamed controls, no images without alt, live regions present, dialogs named. One gap
+found and fixed: the Worklist page had no heading when the user belongs to no department. A real NVDA/JAWS/VoiceOver
+pass is still needed; the checklist is in `USABILITY_TEST_KIT.md`.
+
+**Real users.** Cannot be done from here. The kit has tasks, success measures and an observation sheet for five people.
 
 ## 6. Repeat
 

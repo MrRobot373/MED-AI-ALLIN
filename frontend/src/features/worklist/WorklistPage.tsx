@@ -54,8 +54,11 @@ export default function WorklistPage() {
   if (isLoading) return <Skeleton className="h-64" />;
   if (!lists?.length)
     return (
-      <EmptyState icon={<ClipboardList />} title="No department worklist"
-        description="Worklists belong to departments such as radiology, the laboratory or cardiology. Ask your administrator to add you to your department." />
+      <div className="space-y-4">
+        <PageHeader eyebrow="Department" title="Worklist" />
+        <EmptyState icon={<ClipboardList />} title="No department worklist"
+          description="Worklists belong to departments such as radiology, the laboratory or cardiology. Ask your administrator to add you to your department." />
+      </div>
     );
   if (!departmentId || !lists.some((d) => d.id === departmentId)) {
     const first = lists.find((d) => d.member) ?? lists[0];

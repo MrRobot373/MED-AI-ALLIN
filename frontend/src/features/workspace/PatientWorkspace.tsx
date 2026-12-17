@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Activity, AlertTriangle, Archive, ArchiveRestore, CalendarClock, ChevronLeft, Download, IdCard, Eye, FileText, FlaskConical, LayoutDashboard,
+  Activity, AlertTriangle, Archive, ArchiveRestore, CalendarClock, ChevronDown, ChevronLeft, Download, IdCard, Eye, FileText, FlaskConical, LayoutDashboard,
   Mail, MessagesSquare, MoreHorizontal, Pill, Pencil, Stethoscope, Trash2, Wand2, HeartPulse, ClipboardPen, Microscope, FileSignature, ShieldCheck, ScanLine, Waves,
 } from "lucide-react";
 import { useState } from "react";
@@ -39,6 +39,63 @@ const TABS: { to: string; label: string; icon: typeof Activity; end?: boolean; m
   { to: "assistant", label: "Assistant", icon: MessagesSquare, module: "ai_assistant" },
   { to: "tools", label: "Clinical tools", icon: Wand2, module: TOOL_MODULES },
 ];
+
+/** The chart's 15 pages in six places: the daily ones stay in view, the rest sit under a name that says what is inside. */
+type ChartTab = (typeof TABS)[number];
+const GROUPS: ({ tab: string } | { menu: string; icon: typeof Activity; tabs: string[] })[] = [
+  { tab: "" },
+  { tab: "consult" },
+  { menu: "Orders & results", icon: Microscope, tabs: ["orders", "results", "imaging", "ecg", "documents"] },
+  { menu: "Medicines", icon: Pill, tabs: ["prescriptions", "medications"] },
+  { menu: "History", icon: CalendarClock, tabs: ["timeline", "encounters", "problems"] },
+  { menu: "More", icon: MoreHorizontal, tabs: ["letters", "assistant", "tools"] },
+];
+
+const pillBase = "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.8rem] font-medium transition-all";
+const pillOn = "bg-strong text-strong-foreground shadow-card";
+const pillOff = "text-muted-foreground hover:bg-muted/80 hover:text-foreground";
+
+function ChartNav({ here, me, documentCount }: { here: string; me: ReturnType<typeof useMe>["data"]; documentCount?: number }) {
+  const navigate = useNavigate();
+  const { patientId = "" } = useParams();
+  const visible = (key: string) => TABS.find((t) => t.to === key && (!t.module || hasModule(me, t.module)));
+  return (
+    <nav aria-label="Patient chart" className="glass no-print mb-5 flex w-fit max-w-full flex-wrap gap-1 rounded-full border border-white/70 p-1 shadow-card dark:border-white/[0.06]">
+      {GROUPS.map((g) => {
+        if ("tab" in g) {
+          const t = visible(g.tab);
+          return t ? (
+            <NavLink key={t.label} to={t.to} end={t.end} className={({ isActive }) => cn(pillBase, isActive ? pillOn : pillOff)}>
+              <t.icon className="size-4" /> {t.label}
+            </NavLink>
+          ) : null;
+        }
+        const items = g.tabs.map(visible).filter((t): t is ChartTab => !!t);
+        if (!items.length) return null;
+        const current = items.find((t) => t.to === here);
+        const Icon = g.icon;
+        return (
+          <DropdownMenu key={g.menu}>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className={cn(pillBase, current ? pillOn : pillOff)} aria-label={current ? `${g.menu}, now on ${current.label}` : g.menu}>
+                <Icon className="size-4" /> {current ? `${g.menu} · ${current.label}` : g.menu}
+                <ChevronDown className="size-3.5 opacity-70" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56" align="start">
+              {items.map((t) => (
+                <DropdownMenuItem key={t.label} onSelect={() => navigate(`/patients/${patientId}${t.to ? `/${t.to}` : ""}`)} className={cn(t.to === here && "font-semibold")}>
+                  <t.icon /> {t.label}
+                  {t.to === "documents" && documentCount != null && <span className="ml-auto rounded-full bg-muted px-1.5 text-[0.65rem] num">{documentCount}</span>}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      })}
+    </nav>
+  );
+}
 
 export default function PatientWorkspace() {
   const { patientId = "" } = useParams();
@@ -140,17 +197,7 @@ export default function PatientWorkspace() {
         </div>
       </div>
 
-      <nav aria-label="Patient chart" className="glass no-print mb-5 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-white/70 p-1 shadow-card dark:border-white/[0.06]">
-        {TABS.filter((t) => !t.module || hasModule(me, t.module)).map((t) => (
-          <NavLink
-            key={t.label} to={t.to} end={t.end}
-            className={({ isActive }) => cn("flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[0.8rem] font-medium transition-all min-[1536px]:px-3.5", isActive ? "bg-strong text-strong-foreground shadow-card" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground")}
-          >
-            <t.icon className="size-4 max-[1535px]:hidden" /> {t.label}
-            {t.to === "documents" && overview && <span className="rounded-full bg-black/10 px-1.5 text-[0.65rem] num dark:bg-white/10">{overview.counts.documents}</span>}
-          </NavLink>
-        ))}
-      </nav>
+      <ChartNav here={here} me={me} documentCount={overview?.counts.documents} />
 
       <Outlet context={{ patient, canWrite, can: (p: string) => can(me, p) }} />
       {me?.role === "admin" && <ChartAccessDialog patientId={patient.id} open={accessOpen} onOpenChange={setAccessOpen} />}

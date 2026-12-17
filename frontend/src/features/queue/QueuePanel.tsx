@@ -7,7 +7,7 @@ import { qk } from "@/api/hooks";
 import type { Appointment, QueueStatus, QueueSummary, QueueView } from "@/api/types";
 import {
   Badge, Button, Card, CardHeader, Dialog, DialogContent, DropdownMenu, DropdownMenuContent, DropdownMenuItem,
-  DropdownMenuSeparator, DropdownMenuTrigger, EmptyState, Field, Input, Skeleton,
+  DropdownMenuSeparator, DropdownMenuTrigger, Field, Input, Skeleton,
 } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -158,7 +158,7 @@ export function QueueList({ target, clinical, showDone = true }: { target: Targe
   if (isLoading) return <Skeleton className="h-32" />;
   const items = (data?.items ?? []).filter((a) => showDone || !["done", "no_show"].includes(a.queue_status ?? ""));
   const waiting = (data?.items ?? []).filter((a) => a.queue_status === "waiting");
-  if (!items.length) return <EmptyState compact icon={<Users />} title="Nobody in the queue" description="Patients get a token when the desk marks them as arrived." />;
+  if (!items.length) return <p className="flex items-center gap-2 px-1 py-3 text-sm text-muted-foreground"><Users className="size-4 shrink-0" /> Nobody in the queue. Patients get a token when the desk marks them as arrived.</p>;
   return <ul className="divide-y divide-border/60">{items.map((a) => <TokenRow key={a.id} a={a} waiting={waiting} clinical={clinical} />)}</ul>;
 }
 

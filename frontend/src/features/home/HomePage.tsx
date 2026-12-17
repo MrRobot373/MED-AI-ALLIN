@@ -100,7 +100,9 @@ export default function HomePage() {
   const qc = useQueryClient();
   const [docId, setDocId] = useState<string | null>(null);
   const [details, setDetails] = useState<string | null>(null);
-  const [dismissed, setDismissed] = useState(false);
+  // The "items need attention" card is shown once per browser session; the Inbox menu item carries the count after that.
+  const [dismissed, setDismissedState] = useState(() => sessionStorage.getItem("medai.nudge.dismissed") === "1");
+  const setDismissed = (v: boolean) => { setDismissedState(v); try { sessionStorage.setItem("medai.nudge.dismissed", v ? "1" : "0"); } catch { /* private mode */ } };
   const [busy, setBusy] = useState(false);
 
   const docs = useMemo(() => queue.data ?? [], [queue.data]);
@@ -145,38 +147,7 @@ export default function HomePage() {
         </div>
       </div>
 
-      <div className="grid gap-[var(--gap)] xl:grid-cols-[1.08fr_1fr]">
-        <ReportViewer
-          className="h-[calc(100vh-170px)] min-h-[560px] min-w-0 xl:sticky xl:top-[88px]"
-          documents={docs}
-          selectedId={docId}
-          onSelect={setDocId}
-          onDetails={setDetails}
-          emptyTitle="Review queue is clear"
-          emptyText="New reports, radiology and ECGs awaiting review across your patients appear here."
-          subtitle={(d) => {
-            const q = d as QueueDocument;
-            return <Link to={`/patients/${q.patient_id}`} className="font-medium underline-offset-2 hover:underline">{q.patient_name} · {q.patient_mrn}</Link>;
-          }}
-          actions={(d) => (
-            <>
-              <Link to={`/patients/${d.patient_id}/documents?doc=${d.id}`} className={pill} title="Open chart"><Users className="size-3.5" /><span className="hidden 2xl:inline">Open chart</span></Link>
-              {canWrite && d.status === "ready" && <button className={pill} disabled={busy} onClick={() => markReviewed(d.id)} title="Mark as reviewed"><Check className="size-3.5" /><span className="hidden 2xl:inline">Reviewed</span></button>}
-            </>
-          )}
-          overlay={!dismissed && open > 0 && (
-            <InsightCard
-              count={open} title={open === 1 ? "Item needs attention" : "Items need attention"} icon={<Inbox className="size-4" />}
-              text={urgent ? `${urgent} urgent — including suspected wrong-patient documents.` : "Abnormal results, documents and AI drafts waiting for review."}
-              onDismiss={() => setDismissed(true)}
-              primary={<>
-                <button onClick={() => navigate("/inbox")} className="flex w-full items-center justify-between rounded-xl bg-sky-200/90 px-3 py-2 text-[0.8rem] font-medium text-slate-900 hover:bg-sky-100">Open inbox <Inbox className="size-4" /></button>
-                <button onClick={() => setDismissed(true)} className="flex w-full items-center justify-between rounded-xl bg-white/10 px-3 py-2 text-[0.8rem] font-medium text-white/80 hover:bg-white/15">Dismiss <span>×</span></button>
-              </>}
-            />
-          )}
-        />
-
+      <div className="grid gap-[var(--gap)] xl:grid-cols-[1fr_1.08fr]">
         <div className="min-w-0 space-y-[var(--gap)]">
           <WorkloadHeader open={open} urgent={urgent} docs={docs.length} name={name} />
           {hasModule(me, "tokens") && me?.permissions?.includes("clinical.treating") && <MyQueueCard />}
@@ -257,6 +228,36 @@ export default function HomePage() {
             </Tabs>
           </Card>
         </div>
+        <ReportViewer
+          className="h-[calc(100vh-170px)] min-h-[560px] min-w-0 xl:sticky xl:top-[88px]"
+          documents={docs}
+          selectedId={docId}
+          onSelect={setDocId}
+          onDetails={setDetails}
+          emptyTitle="Review queue is clear"
+          emptyText="New reports, radiology and ECGs awaiting review across your patients appear here."
+          subtitle={(d) => {
+            const q = d as QueueDocument;
+            return <Link to={`/patients/${q.patient_id}`} className="font-medium underline-offset-2 hover:underline">{q.patient_name} · {q.patient_mrn}</Link>;
+          }}
+          actions={(d) => (
+            <>
+              <Link to={`/patients/${d.patient_id}/documents?doc=${d.id}`} className={pill} title="Open chart"><Users className="size-3.5" /><span className="hidden 2xl:inline">Open chart</span></Link>
+              {canWrite && d.status === "ready" && <button className={pill} disabled={busy} onClick={() => markReviewed(d.id)} title="Mark as reviewed"><Check className="size-3.5" /><span className="hidden 2xl:inline">Reviewed</span></button>}
+            </>
+          )}
+          overlay={!dismissed && open > 0 && (
+            <InsightCard
+              count={open} title={open === 1 ? "Item needs attention" : "Items need attention"} icon={<Inbox className="size-4" />}
+              text={urgent ? `${urgent} urgent — including suspected wrong-patient documents.` : "Abnormal results, documents and AI drafts waiting for review."}
+              onDismiss={() => setDismissed(true)}
+              primary={<>
+                <button onClick={() => navigate("/inbox")} className="flex w-full items-center justify-between rounded-xl bg-sky-200/90 px-3 py-2 text-[0.8rem] font-medium text-slate-900 hover:bg-sky-100">Open inbox <Inbox className="size-4" /></button>
+                <button onClick={() => setDismissed(true)} className="flex w-full items-center justify-between rounded-xl bg-white/10 px-3 py-2 text-[0.8rem] font-medium text-white/80 hover:bg-white/15">Dismiss <span>×</span></button>
+              </>}
+            />
+          )}
+        />
       </div>
 
       <div className="grid gap-[var(--gap)] xl:grid-cols-[1.4fr_1fr]">

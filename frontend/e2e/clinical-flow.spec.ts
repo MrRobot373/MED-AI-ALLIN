@@ -17,10 +17,13 @@ test("clinician reviews a chart and asks an evidence-grounded question", async (
   await expect(page.getByText("LCM-10238").first()).toBeVisible();
   await expect(page.getByText("Diabetic nephropathy").first()).toBeVisible();
 
-  await page.getByRole("link", { name: "Results", exact: true }).click();
+  const chart = page.getByRole("navigation", { name: "Patient chart" });
+  await chart.getByRole("button", { name: /Orders & results/ }).click();
+  await page.getByRole("menuitem", { name: "Results" }).click();
   await expect(page.getByText("Creatinine").first()).toBeVisible();
 
-  await page.getByRole("link", { name: "Assistant", exact: true }).last().click();
+  await chart.getByRole("button", { name: /^More/ }).click();
+  await page.getByRole("menuitem", { name: "Assistant" }).click();
   await page.getByPlaceholder(/Ask about Kavita Joshi/).fill("How has kidney function changed?");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: /Why this answer/ }).first()).toBeVisible({ timeout: 30_000 });

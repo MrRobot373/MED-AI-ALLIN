@@ -95,8 +95,9 @@ export function ConsentDialog({ open, onOpenChange, patientId, patientName }: { 
   const { data: site } = useSite();
   const cfg = site?.consent;
   const qc = useQueryClient();
-  const [purposes, setPurposes] = useState<ConsentPurpose[]>(["records", "ai"]);
-  const [decision, setDecision] = useState<ConsentDecision>("given");
+  // Nothing is chosen for the patient: staff must pick the answer and what it covers (a default "yes" is no evidence of a choice).
+  const [purposes, setPurposes] = useState<ConsentPurpose[]>([]);
+  const [decision, setDecision] = useState<ConsentDecision | null>(null);
   const [method, setMethod] = useState<ConsentMethod>("signature");
   const [signature, setSignature] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -112,7 +113,7 @@ export function ConsentDialog({ open, onOpenChange, patientId, patientName }: { 
   const methods = useMemo(() => allowedKey.split(",").filter(Boolean) as ConsentMethod[], [allowedKey]);
   useEffect(() => {
     if (open) {
-      setPurposes(["records", "ai"]); setDecision("given"); setSignature(null); setFile(null); setSomeoneElse(false);
+      setPurposes([]); setDecision(null); setSignature(null); setFile(null); setSomeoneElse(false);
       setGivenBy(""); setRelation(""); setWitness(""); setNote(""); setError(null);
     }
   }, [open]);
@@ -121,6 +122,7 @@ export function ConsentDialog({ open, onOpenChange, patientId, patientName }: { 
   const toggle = (p: ConsentPurpose, on: boolean) => setPurposes((cur) => (on ? [...new Set([...cur, p])] : cur.filter((x) => x !== p)));
 
   const save = async () => {
+    if (!decision) return;
     setBusy(true);
     setError(null);
     try {
@@ -153,7 +155,7 @@ export function ConsentDialog({ open, onOpenChange, patientId, patientName }: { 
 
   const wording = (p: ConsentPurpose) => (p === "records" ? cfg?.records_wording : cfg?.ai_wording);
   const needWitness = method === "verbal" && decision === "given" && cfg?.witness_for_verbal;
-  const ready = purposes.length > 0
+  const ready = !!decision && purposes.length > 0
     && (decision !== "given" || method !== "signature" || !!signature)
     && (decision !== "given" || method !== "paper" || !!file)
     && (!needWitness || !!witness.trim());
@@ -188,9 +190,9 @@ export function ConsentDialog({ open, onOpenChange, patientId, patientName }: { 
             </div>
           )}
 
-          <Field label="The patient's answer">
+          <Field label="The patient's answer" required hint={!decision ? "Ask the patient, then choose their answer and tick what it covers." : undefined}>
             <Segmented<ConsentDecision>
-              value={decision}
+              value={decision as ConsentDecision}
               onChange={setDecision}
               options={[
                 { value: "given", label: "Agrees" },

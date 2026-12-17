@@ -159,7 +159,8 @@ export default function OverviewTab() {
   const navigate = useNavigate();
   const [docId, setDocId] = useState<string | null>(null);
   const [detailsId, setDetailsId] = useState<string | null>(null);
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissed, setDismissedState] = useState(() => sessionStorage.getItem("medai.nudge.dismissed") === "1");
+  const setDismissed = (v: boolean) => { setDismissedState(v); try { sessionStorage.setItem("medai.nudge.dismissed", v ? "1" : "0"); } catch { /* private mode */ } };
   const [running, setRunning] = useState(false);
   const [fresh, setFresh] = useState<AIRun | null>(null);
 
@@ -205,31 +206,12 @@ export default function OverviewTab() {
 
   return (
     <div className="space-y-[var(--gap)]">
-      <div className="grid gap-[var(--gap)] xl:grid-cols-[1.08fr_1fr]">
-        <ReportViewer
-          className="h-[calc(100vh-220px)] min-h-[560px] min-w-0 xl:sticky xl:top-[88px]"
-          documents={viewerDocs}
-          selectedId={docId}
-          onSelect={setDocId}
-          onDetails={setDetailsId}
-          emptyAction={canWrite && <Button size="sm" variant="strong" className="rounded-full" onClick={() => navigate("../documents", { relative: "path" })}>Upload reports</Button>}
-          overlay={!dismissed && findings > 0 && (
-            <InsightCard
-              count={findings} title={findings === 1 ? "New finding" : "New findings"} icon={<Sparkles className="size-4" />}
-              text="Abnormal results, new reports or document checks waiting for your review."
-              onDismiss={() => setDismissed(true)}
-              primary={<>
-                <button onClick={() => navigate("/inbox")} className="flex w-full items-center justify-between rounded-xl bg-sky-200/90 px-3 py-2 text-[0.8rem] font-medium text-slate-900 hover:bg-sky-100">Review in inbox <Inbox className="size-4" /></button>
-                <button onClick={() => setDismissed(true)} className="flex w-full items-center justify-between rounded-xl bg-white/10 px-3 py-2 text-[0.8rem] font-medium text-white/80 hover:bg-white/15">Dismiss <span>×</span></button>
-              </>}
-            />
-          )}
-        />
-
+      <div className="grid gap-[var(--gap)] xl:grid-cols-[1fr_1.08fr]">
         <div className="min-w-0 space-y-[var(--gap)]">
-          <ScoreHeader scores={scores ?? []} abnormal={abnormal} total={series.length} />
+          {series.length > 0 && <ScoreHeader scores={scores ?? []} abnormal={abnormal} total={series.length} />}
           {change && <ChangeCards s={change} onOpen={(id) => setDocId(id)} />}
 
+          {series.length > 0 ? (
           <Card>
             <CardHeader title="Key areas of concern" description="Latest values outside the range stated by the source" actions={<Button size="icon-sm" variant="secondary" className="rounded-full" asChild><Link to="../results" relative="path" aria-label="All results"><ArrowUpRight /></Link></Button>} />
             <div className="card-pad">
@@ -238,6 +220,9 @@ export default function OverviewTab() {
               )}
             </div>
           </Card>
+          ) : (
+            <p className="flex items-center gap-2 rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground"><FlaskConical className="size-4 shrink-0" /> No lab results recorded yet. Upload a lab report and its values appear here.</p>
+          )}
 
           <Card>
             <Tabs key={actions.length ? "plan" : "meds"} defaultValue={actions.length ? "plan" : "meds"}>
@@ -275,6 +260,25 @@ export default function OverviewTab() {
             </Tabs>
           </Card>
         </div>
+        <ReportViewer
+          className="h-[calc(100vh-220px)] min-h-[560px] min-w-0 xl:sticky xl:top-[88px]"
+          documents={viewerDocs}
+          selectedId={docId}
+          onSelect={setDocId}
+          onDetails={setDetailsId}
+          emptyAction={canWrite && <Button size="sm" variant="strong" className="rounded-full" onClick={() => navigate("../documents", { relative: "path" })}>Upload reports</Button>}
+          overlay={!dismissed && findings > 0 && (
+            <InsightCard
+              count={findings} title={findings === 1 ? "New finding" : "New findings"} icon={<Sparkles className="size-4" />}
+              text="Abnormal results, new reports or document checks waiting for your review."
+              onDismiss={() => setDismissed(true)}
+              primary={<>
+                <button onClick={() => navigate("/inbox")} className="flex w-full items-center justify-between rounded-xl bg-sky-200/90 px-3 py-2 text-[0.8rem] font-medium text-slate-900 hover:bg-sky-100">Review in inbox <Inbox className="size-4" /></button>
+                <button onClick={() => setDismissed(true)} className="flex w-full items-center justify-between rounded-xl bg-white/10 px-3 py-2 text-[0.8rem] font-medium text-white/80 hover:bg-white/15">Dismiss <span>×</span></button>
+              </>}
+            />
+          )}
+        />
       </div>
 
       <div className="grid gap-[var(--gap)] xl:grid-cols-[1.4fr_1fr]">
