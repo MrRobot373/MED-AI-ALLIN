@@ -86,10 +86,10 @@ git clone https://github.com/MrRobot373/MED-AI-ALLIN.git medai
 cd medai
 ```
 
-The version to test is on the development branch until it is merged:
+The version to test is on `main`:
 
 ```bat
-git checkout claude/dreamy-brown-3hfwrc
+git checkout main
 ```
 
 ---
