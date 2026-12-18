@@ -10,6 +10,8 @@
   (they refuse requests without them).
 - **docs/TEST_PLAN.md** (every scenario and feature, permissions, failures, AI quality, security, installation, sign-off)
   and **docs/SETUP_WINDOWS.md** (set up a Windows PC, enter the API key, start testing).
+- **docs/testing-guide.html**: the step-by-step guide (docs/TESTING_GUIDE.md), setup and test plan as one offline page
+  with tick boxes, Pass / Fail / Blocked / N/A per test and round, notes, bug reports, progress, CSV and backup export.
 
 ## UX follow-up (2026-12-17)
 

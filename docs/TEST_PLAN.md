@@ -8,7 +8,9 @@ This is the step-by-step plan for testing **everything** MED-AI does before it i
 - what happens when people make mistakes, when the AI fails, and when the network or disk fails;
 - installation, backup, updates and security.
 
-Set up first with [SETUP_WINDOWS.md](SETUP_WINDOWS.md).
+Set up first with [SETUP_WINDOWS.md](SETUP_WINDOWS.md). The day-by-day order is in [TESTING_GUIDE.md](TESTING_GUIDE.md).
+All three, with tick boxes, Pass / Fail buttons, bug reports and export to Excel, are in **`docs/testing-guide.html`**
+(open it in Chrome, Edge or Firefox; it works offline).
 
 > **About "100 % sure".** No test plan can prove that software has no faults. This plan's job is to make
 > sure that:

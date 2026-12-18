@@ -16,6 +16,8 @@ per-hospital modules, roles and customization.
 | [docs/MED-AI-DESIGN.md](docs/MED-AI-DESIGN.md) | Design decisions (roles and permissions, tenancy) |
 | [docs/DESIGN.md](docs/DESIGN.md) | The UI design system — every screen follows it |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | What changed, milestone by milestone |
+| [docs/testing-guide.html](docs/testing-guide.html) | **Interactive testing page** (open in a browser): step-by-step guide, setup and the whole test plan with tick boxes, results and bug reports. Rebuild with `python tools/qa/build_testing_guide.py` |
+| [docs/TESTING_GUIDE.md](docs/TESTING_GUIDE.md) | Testing step by step, day by day |
 | [docs/SETUP_WINDOWS.md](docs/SETUP_WINDOWS.md) | Set up a Windows PC for testing, with your own AI models and API key |
 | [docs/TEST_PLAN.md](docs/TEST_PLAN.md) | The complete test plan before the first customer: scenarios, every feature, sign-off |
 | [docs/ANALYSIS.md](docs/ANALYSIS.md) | Analysis of the three source projects |

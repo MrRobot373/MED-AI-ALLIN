@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MED-AI — testing guide and checklist</title>
+<!-- Built by tools/qa/build_testing_guide.py from docs/TESTING_GUIDE.md, SETUP_WINDOWS.md, TEST_PLAN.md and
+     USABILITY_TEST_KIT.md. Edit those, then run the script again. Works offline; results stay in this browser. -->
+<style>
+:root{
+  --bg:#f5f7fa;--card:#fff;--ink:#16202e;--muted:#5b6678;--line:#dfe4ec;--brand:#1d4ed8;--brand-soft:#e8efff;
+  --pass:#137a3a;--pass-soft:#e3f5e9;--fail:#b42318;--fail-soft:#fde8e6;--block:#9a5b00;--block-soft:#fff1d6;
+  --na:#5b6678;--na-soft:#eef0f4;--radius:10px;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:150px}
+body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--brand)}
+code{font:0.88em/1.4 ui-monospace,"Cascadia Mono",Consolas,monospace;background:#eef1f6;border-radius:4px;padding:1px 5px}
+header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 3px #0000000d}
+.bar{display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:16px;white-space:nowrap}
+.brand span{color:var(--muted);font-weight:500}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{padding:6px 12px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:500;font-size:14px}
+.tab:hover{background:var(--na-soft)}
+.tab.on{background:var(--brand);color:#fff}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:0 18px 10px}
+.tools label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+input[type=text],input[type=search],select,textarea{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:#fff;color:var(--ink)}
+input[type=search]{width:220px}
+button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;color:var(--ink)}
+button:hover{background:var(--na-soft)}
+button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+button.primary:hover{filter:brightness(1.08)}
+button.danger{color:var(--fail);border-color:#f3c3bd}
+:focus-visible{outline:3px solid #93b4ff;outline-offset:1px}
+.summary{margin-left:auto;font-size:13px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-flex;gap:4px;align-items:center;border-radius:999px;padding:2px 9px;font-weight:600;font-size:12.5px}
+.pill.pass{background:var(--pass-soft);color:var(--pass)}.pill.fail{background:var(--fail-soft);color:var(--fail)}
+.pill.blocked{background:var(--block-soft);color:var(--block)}.pill.na{background:var(--na-soft);color:var(--na)}
+.meter{width:140px;height:8px;background:var(--na-soft);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--pass)}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:0}
+nav{position:sticky;top:112px;height:calc(100vh - 112px);overflow:auto;padding:14px 10px 40px 14px;border-right:1px solid var(--line);background:#fbfcfe}
+.navdoc{margin-bottom:8px}
+.navtitle{display:flex;justify-content:space-between;font-weight:700;text-decoration:none;color:var(--ink);padding:5px 8px;border-radius:6px}
+.navsub{display:none;margin:2px 0 6px}
+.navdoc.open .navsub{display:block}
+.navsub a{display:flex;justify-content:space-between;gap:6px;text-decoration:none;color:var(--muted);font-size:13px;padding:3px 8px;border-radius:6px}
+.navsub a.nav3{padding-left:20px;font-size:12.5px}
+.navsub a:hover,.navtitle:hover{background:var(--na-soft);color:var(--ink)}
+.prog{font-size:11.5px;color:var(--muted);white-space:nowrap;font-weight:600}
+.prog.full{color:var(--pass)}.prog.bad{color:var(--fail)}
+main{padding:22px 34px 80px;max-width:1180px}
+.doc h1{font-size:26px;margin:0 0 10px}
+.doc h2{font-size:21px;margin:34px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
+.doc h3{font-size:17px;margin:24px 0 8px}
+.doc h4{font-size:15px;margin:18px 0 6px}
+.doc blockquote{margin:14px 0;padding:10px 16px;background:var(--brand-soft);border-left:4px solid var(--brand);border-radius:6px}
+.tablewrap{overflow:auto;margin:10px 0 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:#f0f3f8;text-align:left;font-weight:600;font-size:13px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.rescol{width:205px;min-width:205px}
+tr.testrow.s-pass{background:#f4fbf6}tr.testrow.s-fail{background:#fff6f5}
+tr.testrow.s-blocked{background:#fffaf0}tr.testrow.s-na{background:#f8f9fb}
+.res{display:flex;gap:3px;flex-wrap:wrap}
+.res button{padding:3px 7px;font-weight:700;min-width:30px}
+.res button[data-s=pass][aria-pressed=true]{background:var(--pass);color:#fff;border-color:var(--pass)}
+.res button[data-s=fail][aria-pressed=true]{background:var(--fail);color:#fff;border-color:var(--fail)}
+.res button[data-s=blocked][aria-pressed=true]{background:var(--block);color:#fff;border-color:var(--block)}
+.res button[data-s=na][aria-pressed=true]{background:var(--na);color:#fff;border-color:var(--na)}
+.res .bugbtn{color:var(--fail);font-weight:600}
+.meta{font-size:11.5px;color:var(--muted);margin-top:4px}
+.note textarea{width:100%;min-height:54px;margin-top:6px;font-size:13px}
+.checklist{list-style:none;padding-left:4px}
+.checklist li{margin:4px 0}
+.checklist label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:6px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
+.checklist input{margin-top:4px;width:17px;height:17px;flex:none}
+.checklist li.s-done label{background:var(--pass-soft);border-color:#bfe5cb}
+.checklist li.s-done span{color:var(--muted)}
+.secdone{margin-left:12px;font-size:12.5px;font-weight:500;color:var(--muted);display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:1px 10px;vertical-align:middle;cursor:pointer;background:#fff}
+.secdone.s-done{background:var(--pass-soft);color:var(--pass);border-color:#bfe5cb}
+.code{position:relative;margin:8px 0 14px}
+.code pre{margin:0;background:#0f172a;color:#e2e8f0;border-radius:8px;padding:12px 70px 12px 14px;overflow:auto}
+.code pre code{background:none;color:inherit;padding:0;font-size:13.5px}
+.code .copy{position:absolute;top:7px;right:7px;background:#1e293b;color:#e2e8f0;border-color:#334155}
+.idlink{font-weight:600;text-decoration:none;border-bottom:1px dotted}
+.flash{animation:flash 1.6s}
+@keyframes flash{0%,40%{box-shadow:0 0 0 3px #f59e0b inset}100%{box-shadow:none}}
+article.filtering>p,article.filtering>blockquote,article.filtering>.code,article.filtering>ul:not(.checklist),article.filtering>ol:not(.checklist),article.filtering>hr{display:none}
+.hidden-row{display:none}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin:12px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.cards .panel{margin:0;text-align:center}
+.cards b{display:block;font-size:26px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.grid2 .full{grid-column:1/-1}
+.grid2 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.grid2 textarea{min-height:70px}
+.bug{border-left:4px solid var(--fail)}
+.bug.st-Fixed,.bug.st-Retested-pass{border-left-color:var(--pass)}
+.bug h4{margin:0 0 4px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:9px 16px;border-radius:8px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.muted{color:var(--muted)}
+.right{text-align:right}
+@media (max-width:1000px){.layout{grid-template-columns:1fr}nav{display:none}main{padding:16px}}
+@media print{
+  header,nav,.res button,.copy,.secdone input,.noprint{display:none!important}
+  .layout{display:block}main{padding:0;max-width:none}
+  .tablewrap{overflow:visible;border:0}
+  .code pre{background:#fff;color:#000;border:1px solid #ccc}
+  tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">MED-AI <span>testing guide</span></div>
+    <div class="tabs" role="navigation" aria-label="Sections">%%TABS%%</div>
+    <div class="summary" id="summary" aria-live="polite"></div>
+  </div>
+  <div class="tools">
+    <label>Tester <input type="text" id="tester" placeholder="Your name" autocomplete="name"></label>
+    <label>Round <select id="round">
+      <option value="1">Round 1 — function, test AI</option>
+      <option value="2">Round 2 — real AI and API key</option>
+      <option value="3">Round 3 — customer installation</option>
+    </select></label>
+    <input type="search" id="q" placeholder="Search tests (e.g. allergy, T-RX, S05)" aria-label="Search tests">
+    <label>Show <select id="filter">
+      <option value="all">Everything</option>
+      <option value="todo">Not done yet</option>
+      <option value="fail">Failed</option>
+      <option value="blocked">Blocked</option>
+      <option value="done">Done</option>
+    </select></label>
+    <button type="button" id="exportCsv" title="Results of this round as a spreadsheet (opens in Excel)">Export CSV</button>
+    <button type="button" id="exportJson" title="Everything: all rounds, notes and bugs">Export backup</button>
+    <button type="button" id="importJson">Import backup</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+    <button type="button" id="printBtn">Print</button>
+  </div>
+</header>
+<div class="layout">
+  <nav aria-label="Contents">%%NAV%%</nav>
+  <main id="main">
+    %%DOCS%%
+    <article class="doc" id="doc-results" data-doc="results" hidden></article>
+    <article class="doc" id="doc-bugs" data-doc="bugs" hidden></article>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script id="items" type="application/json">%%ITEMS%%</script>
+<script>
+(() => {
+"use strict";
+const ITEMS = JSON.parse(document.getElementById("items").textContent);
+const BYKEY = Object.fromEntries(ITEMS.map((i) => [i.key, i]));
+const DOCNAMES = { start: "Start here", setup: "Setup (Windows)", plan: "Test plan", ux: "Usability kit" };
+const STATUS = { pass: "Pass", fail: "Fail", blocked: "Blocked", na: "N/A", done: "Done" };
+const STORE = "medai-testing-v1";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const now = () => { const d = new Date(); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+
+// ---------- state ----------
+function fresh() { return { tester: "", round: "1", results: { 1: {}, 2: {}, 3: {} }, bugs: [], nextBug: 1 }; }
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && s.results) return Object.assign(fresh(), s); } catch (e) { /* fall through */ }
+  return fresh();
+}
+let S = load();
+const R = () => (S.results[S.round] ||= {});
+let saveWarned = false;
+function save() {
+  S.updated = new Date().toISOString();
+  try { localStorage.setItem(STORE, JSON.stringify(S)); }
+  catch (e) { if (!saveWarned) { saveWarned = true; alert("This browser does not let the page save. Use Export backup often, or open the file in Chrome or Edge."); } }
+  progress();
+}
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2200); }
+
+function setStatus(key, s) {
+  const r = R(); const cur = r[key] || {};
+  if (!s) { if (cur.n) r[key] = { n: cur.n }; else delete r[key]; }
+  else r[key] = { ...cur, s, d: now(), t: S.tester };
+  save(); paint(key);
+}
+function setNote(key, n) { const r = R(); r[key] = { ...(r[key] || {}), n }; if (!n && !r[key].s) delete r[key]; save(); }
+
+// ---------- controls on the page ----------
+function buildControls() {
+  $$("tr.testrow").forEach((tr) => {
+    const key = tr.dataset.key;
+    tr.lastElementChild.innerHTML =
+      `<div class="res" role="group" aria-label="Result">` +
+      ["pass", "fail", "blocked", "na"].map((s) => `<button type="button" data-s="${s}" aria-pressed="false" title="${STATUS[s]}">${{ pass: "✓", fail: "✗", blocked: "!", na: "N/A" }[s]}<span class="sr">${s === "na" ? "" : " " + STATUS[s]}</span></button>`).join("") +
+      `<button type="button" class="notebtn" title="Add a note">✎</button><button type="button" class="bugbtn" hidden title="Write a bug report">+ Bug</button></div>` +
+      `<div class="meta"></div><div class="note" hidden><textarea aria-label="Note for ${esc(BYKEY[key]?.id || key)}" placeholder="What you saw, AI time, bug IDs"></textarea></div>`;
+    $$(".res [data-s]", tr).forEach((b) => b.addEventListener("click", () => {
+      const cur = (R()[key] || {}).s;
+      setStatus(key, cur === b.dataset.s ? null : b.dataset.s);
+      if (b.dataset.s === "fail" && cur !== "fail") { const n = $(".note", tr); n.hidden = false; $("textarea", n).focus(); }
+    }));
+    $(".notebtn", tr).addEventListener("click", () => { const n = $(".note", tr); n.hidden = !n.hidden; if (!n.hidden) $("textarea", n).focus(); });
+    $("textarea", tr).addEventListener("input", (e) => setNote(key, e.target.value));
+    $(".bugbtn", tr).addEventListener("click", () => newBugFor(key));
+  });
+  $$("li.checkitem, label.secdone").forEach((el) => {
+    const key = el.dataset.key;
+    $("input", el).addEventListener("change", (e) => setStatus(key, e.target.checked ? "done" : null));
+  });
+  $$(".code .copy").forEach((b) => b.addEventListener("click", async () => {
+    const text = b.nextElementSibling.innerText;
+    try { await navigator.clipboard.writeText(text); } catch (e) {
+      const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+    }
+    b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1200);
+  }));
+}
+function paint(key) {
+  const r = R()[key] || {};
+  $$(`[data-key="${CSS.escape(key)}"]`).forEach((el) => {
+    el.classList.remove("s-pass", "s-fail", "s-blocked", "s-na", "s-done");
+    if (r.s) el.classList.add("s-" + r.s);
+    if (el.matches("tr.testrow")) {
+      $$(".res [data-s]", el).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s === r.s)));
+      $(".meta", el).textContent = r.s ? `${STATUS[r.s]} · ${r.d}${r.t ? " · " + r.t : ""}` : "";
+      $(".bugbtn", el).hidden = !(r.s === "fail" || r.s === "blocked");
+      const ta = $("textarea", el); if (document.activeElement !== ta) ta.value = r.n || "";
+      if (r.n) $(".note", el).hidden = false;
+    } else {
+      $("input", el).checked = r.s === "done";
+    }
+  });
+}
+function paintAll() { ITEMS.forEach((i) => paint(i.key)); progress(); applyFilter(); }
+
+// ---------- progress ----------
+function counts(items) {
+  const c = { total: items.length, pass: 0, fail: 0, blocked: 0, na: 0, done: 0, run: 0 };
+  const r = R();
+  items.forEach((i) => { const s = (r[i.key] || {}).s; if (s) { c[s]++; c.run++; } });
+  return c;
+}
+function progText(c) { return `${c.run}/${c.total}`; }
+function progress() {
+  const all = counts(ITEMS);
+  const pct = all.total ? Math.round((all.run / all.total) * 100) : 0;
+  $("#summary").innerHTML = `<span>Round ${esc(S.round)}: <b>${all.run}</b> of ${all.total} done (${pct}%)</span><span class="meter" aria-hidden="true"><i style="width:${pct}%"></i></span>` +
+    `<span class="pill pass">✓ ${all.pass + all.done}</span><span class="pill fail">✗ ${all.fail}</span><span class="pill blocked">! ${all.blocked}</span><span class="pill na">N/A ${all.na}</span>`;
+  $$(".navdoc").forEach((nd) => {
+    const doc = nd.dataset.doc; const its = ITEMS.filter((i) => i.doc === doc); const c = counts(its);
+    const p = $(".navtitle .prog", nd); p.textContent = its.length ? progText(c) : ""; p.className = "prog" + (c.fail ? " bad" : c.run === c.total && c.total ? " full" : "");
+    $$(".nav2", nd).forEach((a) => {
+      const its2 = its.filter((i) => i.part === a.dataset.part); const c2 = counts(its2); const p2 = $(".prog", a);
+      p2.textContent = its2.length ? progText(c2) + (c2.fail ? ` · ✗${c2.fail}` : "") : "";
+      p2.className = "prog" + (c2.fail ? " bad" : c2.run === c2.total && c2.total ? " full" : "");
+    });
+  });
+  if (current === "results") renderResults();
+}
+
+// ---------- navigation ----------
+let current = "start";
+function show(doc, targetId) {
+  if (!document.getElementById("doc-" + doc)) doc = "start";
+  current = doc;
+  $$("article.doc").forEach((a) => (a.hidden = a.dataset.doc !== doc));
+  $$(".tab").forEach((t) => t.classList.toggle("on", t.dataset.doc === doc));
+  $$(".navdoc").forEach((n) => n.classList.toggle("open", n.dataset.doc === doc));
+  if (doc === "results") renderResults();
+  if (doc === "bugs") renderBugs();
+  applyFilter();
+  requestAnimationFrame(() => {
+    const el = targetId && document.getElementById(targetId);
+    if (el) { el.scrollIntoView({ block: "start" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1700); }
+    else window.scrollTo(0, 0);
+  });
+}
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!h) return show("start");
+  const doc = h.split("--")[0];
+  show(doc, h.includes("--") ? h : null);
+}
+window.addEventListener("hashchange", route);
+function goTo(key) {
+  const it = BYKEY[key]; if (!it) return;
+  show(it.doc);
+  requestAnimationFrame(() => { const el = $(`[data-key="${CSS.escape(key)}"]`); if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1700); } });
+}
+
+// ---------- search and filter ----------
+function applyFilter() {
+  const q = $("#q").value.trim().toLowerCase(); const f = $("#filter").value; const r = R();
+  const art = document.getElementById("doc-" + current); if (!art || !["start", "setup", "plan", "ux"].includes(current)) return;
+  const active = !!q || f !== "all";
+  art.classList.toggle("filtering", active);
+  $$("tr.testrow, li.checkitem", art).forEach((el) => {
+    const s = (r[el.dataset.key] || {}).s;
+    const okF = f === "all" || (f === "todo" && !s) || (f === "fail" && s === "fail") || (f === "blocked" && s === "blocked") || (f === "done" && s && s !== "fail" && s !== "blocked");
+    const okQ = !q || el.textContent.toLowerCase().includes(q) || (BYKEY[el.dataset.key]?.section || "").toLowerCase().includes(q);
+    el.classList.toggle("hidden-row", !(okF && okQ));
+  });
+  $$(".tablewrap", art).forEach((w) => {
+    const rows = $$("tr.testrow", w);
+    w.style.display = active && (!rows.length || rows.every((x) => x.classList.contains("hidden-row"))) ? "none" : "";
+  });
+  $$("ul.checklist, ol.checklist", art).forEach((l) => { l.style.display = active && $$("li.checkitem", l).every((x) => x.classList.contains("hidden-row")) ? "none" : ""; });
+}
+$("#q").addEventListener("input", applyFilter);
+$("#filter").addEventListener("change", applyFilter);
+
+// ---------- results page ----------
+function renderResults() {
+  const art = $("#doc-results");
+  const r = R();
+  const all = counts(ITEMS);
+  let h = `<h1>Results — Round ${esc(S.round)}</h1><p class="muted">Change the round at the top. Each round is kept separately. ${S.updated ? "Last change: " + esc(S.updated.slice(0, 16).replace("T", " ")) : ""}</p>`;
+  h += `<div class="cards"><div class="panel"><b>${all.run}/${all.total}</b>done</div><div class="panel"><b style="color:var(--pass)">${all.pass + all.done}</b>passed / ticked</div><div class="panel"><b style="color:var(--fail)">${all.fail}</b>failed</div><div class="panel"><b style="color:var(--block)">${all.blocked}</b>blocked</div><div class="panel"><b>${all.na}</b>not applicable</div><div class="panel"><b>${S.bugs.filter((b) => !/Fixed|pass/.test(b.state)).length}</b>open bugs</div></div>`;
+  h += `<h2>By part</h2><div class="tablewrap"><table><thead><tr><th>Document</th><th>Part</th><th class="right">Items</th><th class="right">Done</th><th class="right">Pass</th><th class="right">Fail</th><th class="right">Blocked</th><th class="right">N/A</th><th class="right">Not run</th></tr></thead><tbody>`;
+  const parts = []; ITEMS.forEach((i) => { const k = i.doc + "\u0001" + i.part; if (!parts.includes(k)) parts.push(k); });
+  parts.forEach((k) => {
+    const [doc, part] = k.split("\u0001"); const c = counts(ITEMS.filter((i) => i.doc === doc && i.part === part));
+    h += `<tr><td>${esc(DOCNAMES[doc])}</td><td>${esc(part)}</td><td class="right">${c.total}</td><td class="right">${c.run}</td><td class="right">${c.pass + c.done}</td><td class="right" style="color:var(--fail)">${c.fail || ""}</td><td class="right" style="color:var(--block)">${c.blocked || ""}</td><td class="right">${c.na || ""}</td><td class="right">${c.total - c.run}</td></tr>`;
+  });
+  h += `</tbody></table></div>`;
+  const bad = ITEMS.filter((i) => ["fail", "blocked"].includes((r[i.key] || {}).s));
+  h += `<h2>Failed and blocked (${bad.length})</h2>`;
+  if (!bad.length) h += `<p class="muted">None in this round.</p>`;
+  else {
+    h += `<div class="tablewrap"><table><thead><tr><th>ID</th><th>Test</th><th>Result</th><th>Note</th><th>Bug</th></tr></thead><tbody>`;
+    bad.forEach((i) => {
+      const x = r[i.key]; const bugs = S.bugs.filter((b) => b.test === (i.id || i.key)).map((b) => b.id).join(", ");
+      h += `<tr><td><a href="#" data-goto="${esc(i.key)}">${esc(i.id || i.section)}</a></td><td>${esc(i.label)}</td><td><span class="pill ${x.s}">${STATUS[x.s]}</span></td><td>${esc(x.n || "")}</td><td>${bugs ? esc(bugs) : `<button type="button" data-newbug="${esc(i.key)}">+ Bug</button>`}</td></tr>`;
+    });
+    h += `</tbody></table></div>`;
+  }
+  h += `<h2>All rounds</h2><div class="tablewrap"><table><thead><tr><th>Round</th><th class="right">Done</th><th class="right">Pass</th><th class="right">Fail</th><th class="right">Blocked</th></tr></thead><tbody>`;
+  ["1", "2", "3"].forEach((rd) => {
+    const rr = S.results[rd] || {}; const c = { run: 0, pass: 0, fail: 0, blocked: 0 };
+    ITEMS.forEach((i) => { const s = (rr[i.key] || {}).s; if (s) { c.run++; if (s === "pass" || s === "done") c.pass++; if (s === "fail") c.fail++; if (s === "blocked") c.blocked++; } });
+    h += `<tr><td>Round ${rd}</td><td class="right">${c.run}/${ITEMS.length}</td><td class="right">${c.pass}</td><td class="right">${c.fail}</td><td class="right">${c.blocked}</td></tr>`;
+  });
+  h += `</tbody></table></div><div class="panel noprint"><b>Start this round again</b><p class="muted">Removes every result and note of Round ${esc(S.round)} in this browser. Bugs and other rounds stay. Export a backup first.</p><button type="button" class="danger" id="resetRound">Clear Round ${esc(S.round)}</button></div>`;
+  art.innerHTML = h;
+  $$("[data-goto]", art).forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); goTo(a.dataset.goto); }));
+  $$("[data-newbug]", art).forEach((b) => b.addEventListener("click", () => newBugFor(b.dataset.newbug)));
+  $("#resetRound").addEventListener("click", () => {
+    if (confirm(`Clear all results and notes of Round ${S.round}?`) && confirm("Are you sure? This cannot be undone (unless you exported a backup).")) {
+      S.results[S.round] = {}; save(); paintAll(); renderResults(); toast("Round cleared");
+    }
+  });
+}
+
+// ---------- bugs ----------
+const BUGFIELDS = [
+  ["title", "Short title", "text", "full"], ["test", "Found in test (ID)", "text"], ["severity", "Severity", ["S1 Critical", "S2 Major", "S3 Minor", "S4 Cosmetic"]],
+  ["round", "Round", ["1", "2", "3"]], ["state", "State", ["Open", "Fixed", "Retested-pass", "Retested-fail", "Won't fix"]],
+  ["account", "Account used", "text"], ["browser", "Browser and screen size", "text"], ["patient", "Patient (demo name and MRN only)", "text"],
+  ["frequency", "Happens", ["always", "sometimes", "once"]], ["steps", "Steps to repeat", "area", "full"], ["expected", "Expected", "area", "full"],
+  ["actual", "What happened", "area", "full"], ["evidence", "Evidence (screenshot name, server window lines — never the API key)", "area", "full"], ["fixedIn", "Fixed in (commit) / re-tested by, date", "text", "full"],
+];
+let editing = null;
+function bugText(b) {
+  return `ID:            ${b.id}            Found in test: ${b.test || "-"}   Round: ${b.round}\nSeverity:      ${b.severity}   State: ${b.state}\nTitle:         ${b.title}\nWho / where:   account ${b.account || "-"}  browser/screen ${b.browser || "-"}\nPatient:       ${b.patient || "-"}\nSteps:\n${b.steps || "-"}\nExpected:      ${b.expected || "-"}\nWhat happened: ${b.actual || "-"}\nEvidence:      ${b.evidence || "-"}\nHappens:       ${b.frequency}\nFixed in:      ${b.fixedIn || "-"}\nReported by:   ${b.reporter || "-"} on ${b.created}`;
+}
+function renderBugs() {
+  const art = $("#doc-bugs");
+  const b = editing;
+  let h = `<h1>Bug reports</h1><p class="muted">One report per problem. Severity: S1 harm, wrong patient's data, data loss or no way to work · S2 a main task cannot be done or is done wrongly · S3 awkward or slow, with a workaround · S4 looks wrong only. Never ship with an open S1 or S2.</p>`;
+  h += `<div class="panel noprint"><h2 style="margin-top:0;border:0;padding:0">${b ? (b.id ? "Edit " + esc(b.id) : "New bug") : "New bug"}</h2><form id="bugform" class="grid2">`;
+  const cur = b || { severity: "S2 Major", round: S.round, state: "Open", frequency: "always" };
+  BUGFIELDS.forEach(([k, label, type, full]) => {
+    const v = esc(cur[k] || ""); let input;
+    if (Array.isArray(type)) input = `<select name="${k}">${type.map((o) => `<option${o === cur[k] ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+    else if (type === "area") input = `<textarea name="${k}">${v}</textarea>`;
+    else input = `<input type="text" name="${k}" value="${v}"${k === "title" ? " required" : ""}>`;
+    h += `<label class="${full ? "full" : ""}">${esc(label)}${input}</label>`;
+  });
+  h += `<div class="full"><button class="primary" type="submit">${b && b.id ? "Save changes" : "Add bug"}</button> <button type="button" id="bugcancel">Clear form</button></div></form></div>`;
+  h += `<h2>All bugs (${S.bugs.length}) <button type="button" id="bugCsv" class="noprint">Export bugs CSV</button></h2>`;
+  const order = { "S1 Critical": 1, "S2 Major": 2, "S3 Minor": 3, "S4 Cosmetic": 4 };
+  [...S.bugs].sort((a, c) => (order[a.severity] - order[c.severity]) || a.id.localeCompare(c.id)).forEach((x) => {
+    h += `<div class="panel bug st-${esc(x.state)}"><h4>${esc(x.id)} · ${esc(x.severity)} · ${esc(x.state)} — ${esc(x.title)}</h4><div class="muted">Test ${esc(x.test || "-")} · Round ${esc(x.round)} · ${esc(x.reporter || "")} ${esc(x.created)}</div>` +
+      (x.actual ? `<p>${esc(x.actual)}</p>` : "") +
+      `<div class="noprint"><button type="button" data-edit="${esc(x.id)}">Edit</button> <button type="button" data-copy="${esc(x.id)}">Copy as text</button>${x.testKey ? ` <button type="button" data-goto="${esc(x.testKey)}">Open the test</button>` : ""} <button type="button" class="danger" data-del="${esc(x.id)}">Delete</button></div></div>`;
+  });
+  art.innerHTML = h;
+  $("#bugform").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const fd = Object.fromEntries(new FormData(e.target).entries());
+    if (editing && editing.id) Object.assign(S.bugs.find((x) => x.id === editing.id), fd);
+    else {
+      const id = "BUG-" + String(S.nextBug++).padStart(3, "0");
+      const bug = { id, ...fd, testKey: editing?.testKey, created: now(), reporter: S.tester };
+      S.bugs.push(bug);
+      if (bug.testKey) { const r = S.results[bug.round] ||= {}; const x = r[bug.testKey] || {}; if (!(x.n || "").includes(id)) r[bug.testKey] = { ...x, n: ((x.n ? x.n + " " : "") + id).trim() }; paint(bug.testKey); }
+      toast(id + " added");
+    }
+    editing = null; save(); renderBugs();
+  });
+  $("#bugcancel").addEventListener("click", () => { editing = null; renderBugs(); });
+  $("#bugCsv").addEventListener("click", exportBugs);
+  $$("[data-edit]", art).forEach((x) => x.addEventListener("click", () => { editing = { ...S.bugs.find((b) => b.id === x.dataset.edit) }; renderBugs(); window.scrollTo(0, 0); }));
+  $$("[data-copy]", art).forEach((x) => x.addEventListener("click", async () => {
+    const t = bugText(S.bugs.find((b) => b.id === x.dataset.copy));
+    try { await navigator.clipboard.writeText(t); toast("Copied"); } catch (e) { prompt("Copy this text:", t); }
+  }));
+  $$("[data-del]", art).forEach((x) => x.addEventListener("click", () => { if (confirm("Delete " + x.dataset.del + "?")) { S.bugs = S.bugs.filter((b) => b.id !== x.dataset.del); save(); renderBugs(); } }));
+  $$("[data-goto]", art).forEach((x) => x.addEventListener("click", () => goTo(x.dataset.goto)));
+}
+function newBugFor(key) {
+  const it = BYKEY[key] || {}; const r = R()[key] || {};
+  editing = { testKey: key, test: it.id || it.section, title: "", round: S.round, severity: "S2 Major", state: "Open", frequency: "always",
+    expected: it.expected || "", steps: `${it.section || ""}: ${it.label || ""}`, actual: r.n || "" };
+  location.hash = "#bugs"; if (current === "bugs") renderBugs();
+}
+
+// ---------- export / import ----------
+function download(name, text, type) {
+  const blob = new Blob([text], { type }); const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const csvCell = (v) => { const s = String(v ?? ""); return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const stamp = () => now().replace(/[: ]/g, "-");
+function exportCsv() {
+  const rows = [["Round", "Document", "Part", "Section", "Test ID", "Test", "Expected", "Result", "Note", "Tester", "Date"]];
+  const r = R();
+  ITEMS.forEach((i) => { const x = r[i.key] || {}; rows.push([S.round, DOCNAMES[i.doc], i.part, i.section, i.id, i.label, i.expected, x.s ? STATUS[x.s] : "Not run", x.n || "", x.t || "", x.d || ""]); });
+  download(`medai-results-round${S.round}-${stamp()}.csv`, "\ufeff" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
+  toast("Results exported");
+}
+function exportBugs() {
+  const cols = ["id", "title", "severity", "state", "test", "round", "account", "browser", "patient", "frequency", "steps", "expected", "actual", "evidence", "fixedIn", "reporter", "created"];
+  download(`medai-bugs-${stamp()}.csv`, "\ufeff" + [cols, ...S.bugs.map((b) => cols.map((c) => b[c] || ""))].map((r) => r.map(csvCell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
+}
+$("#exportCsv").addEventListener("click", exportCsv);
+$("#exportJson").addEventListener("click", () => { download(`medai-testing-backup-${stamp()}.json`, JSON.stringify({ format: "medai-testing", version: 1, ...S }, null, 1), "application/json"); toast("Backup saved to Downloads"); });
+$("#importJson").addEventListener("click", () => $("#importFile").click());
+$("#importFile").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d.results) throw new Error("not a testing backup");
+    if (!confirm("Replace everything in this browser with the backup from " + (d.updated || "the file") + "?")) return;
+    S = Object.assign(fresh(), d); delete S.format; delete S.version; save(); $("#tester").value = S.tester; $("#round").value = S.round; paintAll(); route(); toast("Backup loaded");
+  } catch (err) { alert("This file could not be read as a testing backup: " + err.message); }
+  e.target.value = "";
+});
+$("#printBtn").addEventListener("click", () => window.print());
+$("#tester").value = S.tester;
+$("#tester").addEventListener("input", (e) => { S.tester = e.target.value; save(); });
+$("#round").value = S.round;
+$("#round").addEventListener("change", (e) => { S.round = e.target.value; save(); paintAll(); if (current === "bugs") renderBugs(); toast("Round " + S.round); });
+window.addEventListener("storage", (e) => { if (e.key === STORE) { S = load(); paintAll(); } });
+
+buildControls();
+paintAll();
+route();
+})();
+</script>
+<style>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}</style>
+</body>
+</html>

@@ -328,7 +328,7 @@ From now on, always start with `scripts\run.bat`. Do **not** run `scripts\demo.b
 3. **Imaging** → any X-ray: the AI draft report is there (or press **Draft with AI**).
 4. **ECG** → any ECG: AI findings and measurements (this one is local, no API).
 
-Now follow [TEST_PLAN.md](TEST_PLAN.md).
+Now follow [TEST_PLAN.md](TEST_PLAN.md), most easily in the interactive page **`docs\testing-guide.html`** (double-click it: tick steps, mark tests, write bug reports, export to Excel).
 
 ---
 
