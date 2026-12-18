@@ -30,7 +30,7 @@ export function Dropzone({ onFiles, multiple = true, accept = ACCEPT, hint, clas
       {children ?? (
         <>
           <div className="mb-2 flex size-10 items-center justify-center rounded-full bg-card text-primary shadow-xs ring-1 ring-border"><UploadCloud className="size-5" /></div>
-          <p className="text-sm font-medium">Drop files here or <span className="text-primary">browse</span></p>
+          <p className="text-sm font-medium">Drop files here or <span className="font-semibold text-primary-soft-foreground underline underline-offset-2">browse</span></p>
           <p className="mt-1 text-xs text-muted-foreground">{hint ?? "PDF, Word, Excel, CSV, text, JSON or images · scanned pages are read by the vision model"}</p>
         </>
       )}

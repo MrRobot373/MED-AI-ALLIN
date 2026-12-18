@@ -58,7 +58,7 @@ export default function MedicationsTab() {
           <EmptyState icon={<Pill />} title="No medications documented" description="Nothing is assumed — only documented medications are listed." />
         ) : (
           <Table>
-            <THead><TR><TH>Medication</TH><TH>Dose & schedule</TH><TH>Indication</TH><TH>Started</TH><TH>Status</TH><TH /></TR></THead>
+            <THead><TR><TH>Medication</TH><TH>Dose & schedule</TH><TH>Indication</TH><TH>Started</TH><TH>Status</TH><TH><span className="sr-only">Actions</span></TH></TR></THead>
             <TBody>
               {rows.map((m) => (
                 <TR key={m.id}>

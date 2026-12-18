@@ -134,9 +134,9 @@ function DeskRow({ a, onUpload }: { a: Appointment; onUpload: () => void }) {
       <Avatar name={a.patient?.name ?? "?"} size="sm" />
       <div className="min-w-0 flex-1">
         <Link to={`/patients/${a.patient_id}`} className="text-[0.85rem] font-semibold hover:underline">{a.patient?.name}</Link>
-        <div className="text-[0.72rem] text-muted-foreground">{a.patient?.mrn} · {a.patient?.age ?? "—"} y · {sexLabel(a.patient?.sex ?? "unknown")}{a.patient?.phone ? ` · ${a.patient.phone}` : ""} · {a.reason ?? "—"}{a.clinician || a.department ? ` · ${a.clinician?.full_name ?? a.department?.name}` : ""}</div>
+        <div className="text-[0.74rem] text-muted-foreground">{a.patient?.mrn} · {a.patient?.age ?? "—"} y · {sexLabel(a.patient?.sex ?? "unknown")}{a.patient?.phone ? ` · ${a.patient.phone}` : ""} · {a.reason ?? "—"}{a.clinician || a.department ? ` · ${a.clinician?.full_name ?? a.department?.name}` : ""}</div>
       </div>
-      <span className={cn("rounded-full px-2 py-0.5 text-[0.68rem] font-medium", a.status === "arrived" ? "bg-primary-soft text-primary-soft-foreground" : a.status === "seen" ? "bg-success-soft text-success-foreground" : "bg-muted text-muted-foreground")}>
+      <span className={cn("rounded-full px-2 py-0.5 text-[0.74rem] font-medium", a.status === "arrived" ? "bg-primary-soft text-primary-soft-foreground" : a.status === "seen" ? "bg-success-soft text-success-foreground" : "bg-muted text-muted-foreground")}>
         {a.queue_status ? STATUS_LABEL[a.queue_status] : { expected: "Expected", arrived: "Waiting", seen: "Seen", cancelled: "Cancelled" }[a.status]}
       </span>
       <div className="flex gap-1">

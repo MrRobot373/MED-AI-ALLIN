@@ -8,7 +8,7 @@ export function SettingsCard({ title, description, children, footer, badge }: { 
   return (
     <Card>
       <div className="flex items-start justify-between gap-4 border-b px-[var(--card-pad)] py-4">
-        <div><h3 className="text-[0.95rem] font-semibold tracking-tight">{title}</h3>{description && <p className="mt-0.5 text-[0.8rem] text-muted-foreground">{description}</p>}</div>
+        <div><h2 className="text-[0.95rem] font-semibold tracking-tight">{title}</h2>{description && <p className="mt-0.5 text-[0.8rem] text-muted-foreground">{description}</p>}</div>
         {badge}
       </div>
       <div className="card-pad space-y-5">{children}</div>
@@ -85,7 +85,7 @@ export function ModelInput({ value, onChange, fetchBody, placeholder, id: inputI
         <Button size="sm" variant="secondary" onClick={fetchModels} loading={busy} className="h-9"><RefreshCw /> Fetch models</Button>
       </div>
       {error ? <p className="text-xs text-danger">{error}</p> : models.length > 0 && (
-        <div className="flex flex-wrap gap-1">{models.slice(0, 24).map((m) => <button key={m} type="button" onClick={() => onChange(m)} className={cn("rounded-md border px-2 py-0.5 font-mono text-[0.7rem] transition-colors hover:border-primary/50", m === value ? "border-primary bg-primary-soft text-primary-soft-foreground" : "bg-card text-muted-foreground")}>{m}</button>)}</div>
+        <div className="flex flex-wrap gap-1">{models.slice(0, 24).map((m) => <button key={m} type="button" onClick={() => onChange(m)} className={cn("rounded-md border px-2 py-0.5 font-mono text-[0.74rem] transition-colors hover:border-primary/50", m === value ? "border-primary bg-primary-soft text-primary-soft-foreground" : "bg-card text-muted-foreground")}>{m}</button>)}</div>
       )}
     </div>
   );

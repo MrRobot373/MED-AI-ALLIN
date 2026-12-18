@@ -67,7 +67,7 @@ export function ImagingSection() {
                     {!r.is_active && <Badge tone="neutral">Off</Badge>}
                   </div>
                   <p className="line-clamp-2 text-[0.8rem] text-muted-foreground">{r.instructions}</p>
-                  <div className="text-[0.72rem] text-muted-foreground">{deptName(r.department_id)} · version {r.version}{r.updated_at ? ` · ${fmtRelative(r.updated_at)}` : ""}</div>
+                  <div className="text-[0.74rem] text-muted-foreground">{deptName(r.department_id)} · version {r.version}{r.updated_at ? ` · ${fmtRelative(r.updated_at)}` : ""}</div>
                 </div>
                 <Button size="icon-sm" variant="ghost" aria-label="Edit" onClick={() => setEditing(r)}><Pencil /></Button>
                 <Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={() => remove(r)}><Trash2 /></Button>

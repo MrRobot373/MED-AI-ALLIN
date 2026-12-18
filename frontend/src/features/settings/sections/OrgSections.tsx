@@ -190,16 +190,16 @@ export function UsersSection() {
   return (
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between border-b px-[var(--card-pad)] py-4">
-        <div><h3 className="flex items-center gap-2 text-[0.95rem] font-semibold"><Users className="size-4 text-primary" /> Users</h3><p className="text-[0.8rem] text-muted-foreground">Each person has a role (what they may do, see Roles) and works for the whole hospital or only some doctors and departments.</p></div>
+        <div><h2 className="flex items-center gap-2 text-[0.95rem] font-semibold"><Users className="size-4 text-primary" /> Users</h2><p className="text-[0.8rem] text-muted-foreground">Each person has a role (what they may do, see Roles) and works for the whole hospital or only some doctors and departments.</p></div>
         <div className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => setImporting(true)}><FileUp /> Import</Button><Button size="sm" onClick={() => setOpen(true)}><UserPlus /> Add user</Button></div>
       </div>
       {isLoading ? <div className="p-4"><Skeleton className="h-40" /></div> : (
         <Table>
-          <THead><TR><TH>User</TH><TH>Role</TH><TH>Status</TH><TH>Last sign-in</TH><TH /></TR></THead>
+          <THead><TR><TH>User</TH><TH>Role</TH><TH>Status</TH><TH>Last sign-in</TH><TH><span className="sr-only">Actions</span></TH></TR></THead>
           <TBody>
             {data?.map((u) => (
               <TR key={u.id}>
-                <TD><div className="flex items-center gap-3"><Avatar name={u.full_name} size="sm" /><div><div className="font-medium">{u.full_name}{u.id === me?.id && <span className="ml-1.5 text-xs text-muted-foreground">(you)</span>}</div><div className="text-xs text-muted-foreground">{u.email}{u.specialty ? ` · ${u.specialty}` : ""}{u.role !== "admin" && u.branches.length > 1 ? ` · ${u.branches.map((b) => b.code).join(", ")}` : ""}</div>{u.role !== "admin" && u.scope === "assigned" && <div className="mt-0.5 text-[0.7rem] text-muted-foreground"><Badge tone="primary" className="mr-1">Assigned</Badge>{[...(u.doctors ?? []).map((d) => d.full_name), ...(u.departments ?? []).map((d) => d.name)].join(", ") || "Own patients only"}</div>}</div></div></TD>
+                <TD><div className="flex items-center gap-3"><Avatar name={u.full_name} size="sm" /><div><div className="font-medium">{u.full_name}{u.id === me?.id && <span className="ml-1.5 text-xs text-muted-foreground">(you)</span>}</div><div className="text-xs text-muted-foreground">{u.email}{u.specialty ? ` · ${u.specialty}` : ""}{u.role !== "admin" && u.branches.length > 1 ? ` · ${u.branches.map((b) => b.code).join(", ")}` : ""}</div>{u.role !== "admin" && u.scope === "assigned" && <div className="mt-0.5 text-[0.74rem] text-muted-foreground"><Badge tone="primary" className="mr-1">Assigned</Badge>{[...(u.doctors ?? []).map((d) => d.full_name), ...(u.departments ?? []).map((d) => d.name)].join(", ") || "Own patients only"}</div>}</div></div></TD>
                 <TD className="w-52"><Select size="sm" ariaLabel={`Role of ${u.full_name}`} value={u.role_id ? `c:${u.role_id}` : u.role} disabled={u.id === me?.id} onValueChange={(v) => patch(u, v.startsWith("c:") ? { role_id: v.slice(2) } : { role: v }, "Role updated")} options={roleOptions} /></TD>
                 <TD><div className="flex flex-wrap gap-1"><Badge tone={u.is_active ? "success" : "neutral"}>{u.is_active ? "Active" : "Deactivated"}</Badge>{u.locked_until && new Date(u.locked_until) > new Date() && <Badge tone="danger">Locked</Badge>}{u.mfa_enabled ? <Badge tone="primary">2-step</Badge> : u.mfa_required ? <Badge tone="warning">No 2-step</Badge> : null}{u.must_change_password && <Badge tone="warning">New password pending</Badge>}</div></TD>
                 <TD className="text-xs text-muted-foreground">{u.last_login_at ? fmtRelative(u.last_login_at) : "Never"}</TD>
@@ -275,7 +275,7 @@ export function SystemSection() {
       {me?.role === "admin" && <div className="lg:col-span-2"><SecurityChecklist /></div>}
       <SettingsCard title="Service health" description={`Checked ${fmtDateTime(health?.checked_at)}`} badge={health && <Badge tone={STATUS_TONE[health.status]} className="capitalize">{health.status}</Badge>}
         footer={<Button size="sm" variant="secondary" loading={isFetching} onClick={async () => qc.setQueryData(["health"], await api("/api/system/health", { query: { refresh: true } }))}><RefreshCw /> Re-check now</Button>}>
-        <div className="-my-2 divide-y">{health?.components.map((c) => <div key={c.component} className="py-1"><ComponentRow c={c} /><div className="pl-[18px] text-[0.7rem] text-muted-foreground">{c.latency_ms} ms</div></div>) ?? <Skeleton className="h-40" />}</div>
+        <div className="-my-2 divide-y">{health?.components.map((c) => <div key={c.component} className="py-1"><ComponentRow c={c} /><div className="pl-[18px] text-[0.74rem] text-muted-foreground">{c.latency_ms} ms</div></div>) ?? <Skeleton className="h-40" />}</div>
       </SettingsCard>
       <SettingsCard title="About this deployment">
         {info ? (

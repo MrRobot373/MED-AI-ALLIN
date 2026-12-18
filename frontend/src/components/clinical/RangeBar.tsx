@@ -38,7 +38,7 @@ export function RangeBar({ value, low, high, className }: { value: number | null
         {high !== null && <span className="absolute top-0 h-full w-px bg-white/90" style={{ left: pos(high) }} />}
         <span className="absolute -top-1 h-[18px] w-1 -translate-x-1/2 rounded-full bg-foreground shadow ring-2 ring-card" style={{ left: pos(value) }} />
       </div>
-      <div className="relative h-3 text-[0.65rem] text-muted-foreground num">
+      <div className="relative h-3 text-[0.74rem] text-muted-foreground num">
         {low !== null && <span className="absolute -translate-x-1/2" style={{ left: pos(low) }}>{fmtNum(low)}</span>}
         {high !== null && <span className="absolute -translate-x-1/2" style={{ left: pos(high) }}>{fmtNum(high)}</span>}
       </div>

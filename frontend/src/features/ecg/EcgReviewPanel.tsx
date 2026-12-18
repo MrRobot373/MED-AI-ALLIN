@@ -78,7 +78,7 @@ export function EcgReviewPanel({ rec }: { rec: EcgRecording }) {
                 <li key={s.statement} className={cn("flex items-center gap-2 px-3 py-1.5", d === "rejected" && "text-muted-foreground line-through")} data-testid="ecg-statement" data-code={s.statement}>
                   <div className="min-w-0 flex-1">
                     <span className="font-medium">{name(s.statement)}</span>
-                    <span className="ml-2 text-[0.72rem] text-muted-foreground no-underline">{Math.round(s.probability * 100)}% · {s.confidence}</span>
+                    <span className="ml-2 text-[0.74rem] text-muted-foreground no-underline">{Math.round(s.probability * 100)}% · {s.confidence}</span>
                   </div>
                   {editable ? (
                     <div className="flex gap-1">
@@ -113,7 +113,7 @@ export function EcgReviewPanel({ rec }: { rec: EcgRecording }) {
               const edited = draft.edits[x.key];
               return (
                 <div key={x.key} className="rounded-lg border px-2 py-1.5">
-                  <div className="text-[0.7rem] text-muted-foreground">{x.label}</div>
+                  <div className="text-[0.74rem] text-muted-foreground">{x.label}</div>
                   {editable && x.key !== "qtc_bazett_ms" ? (
                     <Input size={1} inputMode="numeric" className="h-7 px-1.5 text-[0.85rem]" aria-label={x.label} data-testid={`ecg-measure-${x.key}`}
                       value={edited ?? ""} placeholder={m[x.key] != null ? String(Math.round(m[x.key]! * 10) / 10) : "—"}
@@ -127,13 +127,13 @@ export function EcgReviewPanel({ rec }: { rec: EcgRecording }) {
                         });
                       }} />
                   ) : (
-                    <div className="font-semibold tabular-nums">{fmt(x.key === "qtc_bazett_ms" ? rec.final.measurements[x.key] : edited ?? m[x.key], x.unit)}{edited != null && <span className="ml-1 text-[0.7rem] font-normal text-info-foreground">edited</span>}</div>
+                    <div className="font-semibold tabular-nums">{fmt(x.key === "qtc_bazett_ms" ? rec.final.measurements[x.key] : edited ?? m[x.key], x.unit)}{edited != null && <span className="ml-1 text-[0.74rem] font-normal text-info-foreground">edited</span>}</div>
                   )}
                 </div>
               );
             })}
           </div>
-          {editable && <p className="mt-1 text-[0.72rem] text-muted-foreground">Empty boxes keep the engine's value. QTc is worked out again from a corrected QT.</p>}
+          {editable && <p className="mt-1 text-[0.74rem] text-muted-foreground">Empty boxes keep the engine's value. QTc is worked out again from a corrected QT.</p>}
           {!!rec.summary.unusable_leads?.length && <p className="mt-1 text-[0.75rem] text-warning-foreground">Unusable leads: {rec.summary.unusable_leads.join(", ")}.</p>}
         </section>
       )}
@@ -143,7 +143,7 @@ export function EcgReviewPanel({ rec }: { rec: EcgRecording }) {
           <div className="text-label mb-1.5">Beats</div>
           <div className="grid grid-cols-5 gap-1.5 text-center" data-testid="holter-counts">
             {([["total", "All"], ["N", "Normal"], ["S", "Supravent."], ["V", "Ventricular"], ["F", "Fusion"]] as const).map(([k, l]) => (
-              <div key={k} className="rounded-lg border px-1 py-1.5"><div className="text-[0.68rem] text-muted-foreground">{l}</div><div className="font-semibold tabular-nums" data-testid={`holter-count-${k}`}>{rec.counts![k]}</div></div>
+              <div key={k} className="rounded-lg border px-1 py-1.5"><div className="text-[0.74rem] text-muted-foreground">{l}</div><div className="font-semibold tabular-nums" data-testid={`holter-count-${k}`}>{rec.counts![k]}</div></div>
             ))}
           </div>
           {rec.counts.changed > 0 && <p className="mt-1 text-[0.75rem] text-muted-foreground">{rec.counts.changed} beat{rec.counts.changed > 1 ? "s" : ""} relabelled.</p>}

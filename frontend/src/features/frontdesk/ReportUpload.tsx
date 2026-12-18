@@ -103,7 +103,7 @@ export function ReportUpload({ patientId, compact }: { patientId: string; compac
         <div className="space-y-2">
           <Dropzone compact={compact} onFiles={uploadFiles}>
             <div className="mb-2 flex size-10 items-center justify-center rounded-full bg-card text-primary shadow-xs ring-1 ring-border">{orderId === "auto" ? <FileUp className="size-5" /> : <Link2 className="size-5" />}</div>
-            <p className="text-sm font-medium">Drop reports or scans here, or <span className="text-primary">browse</span></p>
+            <p className="text-sm font-medium">Drop reports or scans here, or <span className="font-semibold text-primary-soft-foreground underline underline-offset-2">browse</span></p>
             <p className="mt-1 text-xs text-muted-foreground">Several at once · PDF, photos of printed reports, Word, DICOM</p>
           </Dropzone>
           <Button type="button" variant="secondary" size="sm" className="w-full" onClick={() => camera.current?.click()}><Camera /> Take a photo</Button>
@@ -118,7 +118,7 @@ export function ReportUpload({ patientId, compact }: { patientId: string; compac
               {pages.map((p, i) => (
                 <li key={p.key} className="group relative overflow-hidden rounded-lg border bg-card">
                   <img src={p.url} alt={`Page ${i + 1}`} className="aspect-[3/4] w-full object-cover" />
-                  <span className="absolute left-1 top-1 rounded bg-black/60 px-1.5 text-[0.65rem] font-semibold text-white">{i + 1}</span>
+                  <span className="absolute left-1 top-1 rounded bg-black/60 px-1.5 text-[0.74rem] font-semibold text-white">{i + 1}</span>
                   <button type="button" onClick={() => removePage(p.key)} aria-label={`Remove page ${i + 1}`} className="absolute right-1 top-1 rounded-full bg-black/60 p-0.5 text-white"><X className="size-3.5" /></button>
                 </li>
               ))}

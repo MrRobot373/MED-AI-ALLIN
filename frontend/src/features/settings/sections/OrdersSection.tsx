@@ -84,7 +84,7 @@ export function OrdersSection() {
       <Card>
         <div className="flex flex-col gap-3 border-b px-[var(--card-pad)] py-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h3 className="text-[0.95rem] font-semibold tracking-tight">Tests doctors can order</h3>
+            <h2 className="text-[0.95rem] font-semibold tracking-tight">Tests doctors can order</h2>
             <p className="mt-0.5 text-[0.8rem] text-muted-foreground">Doctors pick from this list. Each test goes to its department, and its preparation is printed on the patient's order slip. Doctors can still type a test that is not here.</p>
           </div>
           <div className="flex shrink-0 gap-2">

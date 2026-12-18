@@ -61,7 +61,7 @@ def audit_key() -> bytes:
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w") as f:
             f.write(secrets.token_hex(32))
-    _key_cache = path.read_text().strip().encode()
+    _key_cache = path.read_text(encoding="utf-8").strip().encode()
     return _key_cache
 
 

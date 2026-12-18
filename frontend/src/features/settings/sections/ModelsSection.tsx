@@ -12,6 +12,7 @@ export const LLM_PRESETS = [
   { id: "openrouter", name: "OpenRouter", provider: "openai", base_url: "https://openrouter.ai/api/v1", needsKey: true },
   { id: "groq", name: "Groq", provider: "openai", base_url: "https://api.groq.com/openai/v1", needsKey: true },
   { id: "together", name: "Together AI", provider: "openai", base_url: "https://api.together.xyz/v1", needsKey: true },
+  { id: "nvidia", name: "NVIDIA API", provider: "openai", base_url: "https://integrate.api.nvidia.com/v1", needsKey: true },
 ];
 
 const matchPreset = (provider: string, url: string) => LLM_PRESETS.find((p) => p.provider === provider && p.base_url === url?.replace(/\/$/, ""))?.id ?? "custom";

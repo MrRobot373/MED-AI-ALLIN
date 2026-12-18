@@ -17,10 +17,10 @@ function SourceCard({ s, active, onOpenDocument }: { s: Source; active: boolean;
   return (
     <div ref={ref} className={cn("rounded-lg border bg-card p-3 transition-all", active && "border-primary ring-2 ring-primary/20", s.cited === false && "opacity-70")}>
       <div className="flex items-start gap-2">
-        <span className={cn("mt-0.5 rounded px-1.5 py-0.5 font-mono text-[0.68rem] font-semibold", meta.chip)}>{s.label}</span>
+        <span className={cn("mt-0.5 rounded px-1.5 py-0.5 font-mono text-[0.74rem] font-semibold", meta.chip)}>{s.label}</span>
         <div className="min-w-0 flex-1">
           <div className="text-[0.82rem] font-medium leading-snug">{s.document_title}</div>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[0.7rem] text-muted-foreground">
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[0.74rem] text-muted-foreground">
             <meta.icon className="size-3" /> {meta.label}
             {s.page && <span>· page {s.page}</span>}
             {s.section && <span className="truncate">· {s.section}</span>}
@@ -31,7 +31,7 @@ function SourceCard({ s, active, onOpenDocument }: { s: Source; active: boolean;
         {s.cited === false && <Badge tone="outline" className="shrink-0">not cited</Badge>}
       </div>
       {s.excerpt && <p className="mt-2 line-clamp-5 whitespace-pre-line text-[0.78rem] leading-relaxed text-muted-foreground">{s.excerpt.replace(/^#{1,6}\s*/gm, "").replace(/_([^_]+)_/g, "$1").trim()}</p>}
-      <div className="mt-2 flex items-center gap-3 text-[0.7rem] text-muted-foreground">
+      <div className="mt-2 flex items-center gap-3 text-[0.74rem] text-muted-foreground">
         {s.rerank_score != null && <span className="num">rerank {s.rerank_score.toFixed(2)}</span>}
         {s.dense_rank != null && <span className="num">dense #{s.dense_rank}</span>}
         {s.lexical_rank != null && <span className="num">BM25 #{s.lexical_rank}</span>}
@@ -45,9 +45,9 @@ function SourceCard({ s, active, onOpenDocument }: { s: Source; active: boolean;
 function Stage({ label, value, ms }: { label: string; value: number | string | undefined; ms?: number }) {
   return (
     <div className="flex flex-1 flex-col items-center rounded-lg border bg-subtle px-2 py-2 text-center">
-      <span className="text-[0.65rem] font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
+      <span className="text-[0.74rem] font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
       <span className="text-base font-semibold num">{value ?? "—"}</span>
-      {ms !== undefined && <span className="text-[0.65rem] text-muted-foreground num">{ms} ms</span>}
+      {ms !== undefined && <span className="text-[0.74rem] text-muted-foreground num">{ms} ms</span>}
     </div>
   );
 }

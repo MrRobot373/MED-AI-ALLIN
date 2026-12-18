@@ -50,7 +50,7 @@ function useRefresh() {
 export function TokenBadge({ a, className }: { a: Pick<Appointment, "token_no" | "queue_status">; className?: string }) {
   if (a.token_no == null) return null;
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.7rem] font-semibold num", STATUS_STYLE[a.queue_status ?? "waiting"], className)} title={STATUS_LABEL[a.queue_status ?? "waiting"]}>
+    <span className={cn("inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.74rem] font-semibold num", STATUS_STYLE[a.queue_status ?? "waiting"], className)} title={STATUS_LABEL[a.queue_status ?? "waiting"]}>
       #{a.token_no}
     </span>
   );
@@ -78,7 +78,7 @@ function TokenRow({ a, waiting, clinical }: { a: Appointment; waiting: Appointme
       <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl text-base font-bold num", STATUS_STYLE[status])}>{a.token_no}</span>
       <div className="min-w-0 flex-1">
         <div className="truncate text-[0.85rem] font-semibold">{a.patient?.name}</div>
-        <div className="truncate text-[0.72rem] text-muted-foreground">
+        <div className="truncate text-[0.74rem] text-muted-foreground">
           {STATUS_LABEL[status]}{a.patient?.mrn ? ` · ${a.patient.mrn}` : ""}{a.reason ? ` · ${a.reason}` : ""}{a.queue_note ? ` · moved: ${a.queue_note}` : ""}
         </div>
       </div>
@@ -195,7 +195,7 @@ export function QueueBoard({ className }: { className?: string }) {
                       {open === q.key ? <ChevronDown className="size-4 shrink-0" /> : <ChevronRight className="size-4 shrink-0" />}
                       <span className="min-w-0">
                         <span className="block truncate text-[0.85rem] font-semibold">{q.name}{q.room ? <span className="font-normal text-muted-foreground"> · Room {q.room}</span> : null}</span>
-                        <span className="block text-[0.72rem] text-muted-foreground">
+                        <span className="block text-[0.74rem] text-muted-foreground">
                           {q.calling.length ? <>Now: {q.calling.map((t) => <Badge key={t} tone="warning" className="mr-1 num">#{t}</Badge>)}</> : "Nobody called"} · {q.waiting} waiting · {q.done} done
                         </span>
                       </span>

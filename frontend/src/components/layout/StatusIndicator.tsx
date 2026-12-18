@@ -19,7 +19,7 @@ export function ComponentRow({ c }: { c: HealthComponent }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[0.8rem] font-medium">{LABELS[c.component] ?? c.component}</span>
-          <span className="text-[0.7rem] capitalize text-muted-foreground">{c.status}</span>
+          <span className="text-[0.74rem] capitalize text-muted-foreground">{c.status}</span>
         </div>
         <p className={cn("truncate text-xs", c.error ? "text-danger" : "text-muted-foreground")} title={c.error ?? c.detail}>{c.error ?? c.detail}</p>
       </div>

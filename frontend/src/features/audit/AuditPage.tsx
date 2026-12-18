@@ -82,7 +82,7 @@ function AuditLog() {
       )}
       {isLoading ? <div className="space-y-2 p-4">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-8" />)}</div> : !data?.items.length ? <EmptyState icon={<ScrollText />} title="No matching events" /> : (
         <Table>
-          <THead><TR><TH>Time</TH><TH>User</TH><TH>Action</TH><TH>Summary</TH><TH /></TR></THead>
+          <THead><TR><TH>Time</TH><TH>User</TH><TH>Action</TH><TH>Summary</TH><TH><span className="sr-only">Actions</span></TH></TR></THead>
           <TBody>
             {data.items.map((r) => (
               <Fragment key={r.id}>
@@ -97,10 +97,10 @@ function AuditLog() {
                   <tr className="border-b bg-subtle"><td colSpan={5} className="px-4 py-3 text-xs">
                     <div className="grid gap-x-6 gap-y-1 sm:grid-cols-3">
                       <div><span className="text-muted-foreground">Exact time:</span> {fmtDateTime(r.at)}</div>
-                      <div><span className="text-muted-foreground">Entity:</span> {r.entity_type ?? "—"} {r.entity_id && <code className="text-[0.7rem]">{r.entity_id}</code>}</div>
+                      <div><span className="text-muted-foreground">Entity:</span> {r.entity_type ?? "—"} {r.entity_id && <code className="text-[0.74rem]">{r.entity_id}</code>}</div>
                       <div><span className="text-muted-foreground">IP:</span> {r.ip ?? "—"}</div>
                     </div>
-                    {Object.keys(r.details ?? {}).length > 0 && <pre className="mt-2 overflow-x-auto rounded-md bg-card p-2 font-mono text-[0.7rem]">{JSON.stringify(r.details, null, 2)}</pre>}
+                    {Object.keys(r.details ?? {}).length > 0 && <pre className="mt-2 overflow-x-auto rounded-md bg-card p-2 font-mono text-[0.74rem]">{JSON.stringify(r.details, null, 2)}</pre>}
                   </td></tr>
                 )}
               </Fragment>
@@ -148,13 +148,13 @@ function LogSettings() {
   return (
     <div className="grid gap-[var(--gap)] lg:grid-cols-2">
       <Card className="card-pad space-y-4">
-        <div><h3 className="flex items-center gap-2 text-[0.95rem] font-semibold"><ShieldCheck className="size-4 text-primary" /> Integrity</h3><p className="text-[0.8rem] text-muted-foreground">Every entry is chained to the previous one with a secret key, so a changed or removed entry is detected. An anchor kept outside MED-AI (printed or e-mailed) also proves nothing was cut off.</p></div>
+        <div><h2 className="flex items-center gap-2 text-[0.95rem] font-semibold"><ShieldCheck className="size-4 text-primary" /> Integrity</h2><p className="text-[0.8rem] text-muted-foreground">Every entry is chained to the previous one with a secret key, so a changed or removed entry is detected. An anchor kept outside MED-AI (printed or e-mailed) also proves nothing was cut off.</p></div>
         <Field label="Anchor to check (optional)"><Input value={anchorLine} onChange={(e) => setAnchorLine(e.target.value)} placeholder="entry:hash" className="font-mono text-xs" /></Field>
         <div className="flex flex-wrap gap-2"><Button size="sm" onClick={verify}><ShieldCheck /> Verify the log</Button><Button size="sm" variant="secondary" onClick={takeAnchor}>Take an anchor</Button></div>
         {check && <p data-testid="verify-result" className={cn("rounded-md px-3 py-2 text-sm", check.ok ? "bg-success-soft text-success-foreground" : "bg-danger-soft text-danger-foreground")}>{check.message}</p>}
       </Card>
       <Card className="card-pad space-y-4">
-        <div><h3 className="flex items-center gap-2 text-[0.95rem] font-semibold"><Settings2 className="size-4 text-primary" /> Settings</h3><p className="text-[0.8rem] text-muted-foreground">How long entries are kept and what counts as unusual.</p></div>
+        <div><h2 className="flex items-center gap-2 text-[0.95rem] font-semibold"><Settings2 className="size-4 text-primary" /> Settings</h2><p className="text-[0.8rem] text-muted-foreground">How long entries are kept and what counts as unusual.</p></div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Keep entries for" hint={`Days; at least ${draft.min_retention_days}. Empty keeps everything.`}><Input type="number" min={draft.min_retention_days} value={draft.retention_days ?? ""} onChange={(e) => setDraft({ ...draft, retention_days: e.target.value ? Number(e.target.value) : null })} placeholder="Keep everything" /></Field>
           <Field label="Alert after failed sign-ins" hint="For one account within a day"><Input type="number" min={2} max={100} value={draft.failed_signin_threshold} onChange={(e) => setDraft({ ...draft, failed_signin_threshold: Number(e.target.value) })} /></Field>

@@ -77,8 +77,8 @@ function ChartNav({ here, me, documentCount }: { here: string; me: ReturnType<ty
         return (
           <DropdownMenu key={g.menu}>
             <DropdownMenuTrigger asChild>
-              <button type="button" className={cn(pillBase, current ? pillOn : pillOff)} aria-label={current ? `${g.menu}, now on ${current.label}` : g.menu}>
-                <Icon className="size-4" /> {current ? `${g.menu} · ${current.label}` : g.menu}
+              <button type="button" className={cn(pillBase, current ? pillOn : pillOff)} >
+                <Icon className="size-4" /> {g.menu}{current && `: ${current.label}`}
                 <ChevronDown className="size-3.5 opacity-70" />
               </button>
             </DropdownMenuTrigger>
@@ -86,7 +86,7 @@ function ChartNav({ here, me, documentCount }: { here: string; me: ReturnType<ty
               {items.map((t) => (
                 <DropdownMenuItem key={t.label} onSelect={() => navigate(`/patients/${patientId}${t.to ? `/${t.to}` : ""}`)} className={cn(t.to === here && "font-semibold")}>
                   <t.icon /> {t.label}
-                  {t.to === "documents" && documentCount != null && <span className="ml-auto rounded-full bg-muted px-1.5 text-[0.65rem] num">{documentCount}</span>}
+                  {t.to === "documents" && documentCount != null && <span className="ml-auto rounded-full bg-muted px-1.5 text-[0.74rem] num">{documentCount}</span>}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>

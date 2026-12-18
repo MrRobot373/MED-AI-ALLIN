@@ -16,6 +16,8 @@ per-hospital modules, roles and customization.
 | [docs/MED-AI-DESIGN.md](docs/MED-AI-DESIGN.md) | Design decisions (roles and permissions, tenancy) |
 | [docs/DESIGN.md](docs/DESIGN.md) | The UI design system — every screen follows it |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | What changed, milestone by milestone |
+| [docs/SETUP_WINDOWS.md](docs/SETUP_WINDOWS.md) | Set up a Windows PC for testing, with your own AI models and API key |
+| [docs/TEST_PLAN.md](docs/TEST_PLAN.md) | The complete test plan before the first customer: scenarios, every feature, sign-off |
 | [docs/ANALYSIS.md](docs/ANALYSIS.md) | Analysis of the three source projects |
 | [docs/FEATURES.md](docs/FEATURES.md) | Features of the clinic core as inherited from med-ai |
 | Guides | [Doctor](docs/DOCTOR_GUIDE.md) · [Reception](docs/FRONT_DESK_GUIDE.md) · [Radiology](docs/RADIOLOGY_GUIDE.md) · [Hospital admin](docs/ADMIN_GUIDE.md) · [Superadmin console](docs/PLATFORM-CONSOLE.md) · [Operations](docs/OPERATIONS.md) · [Partner API](docs/PARTNER_API.md) |

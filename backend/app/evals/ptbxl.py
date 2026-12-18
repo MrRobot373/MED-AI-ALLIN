@@ -66,7 +66,7 @@ def download(count: int = 300, progress=print) -> int:
 def read(name: str) -> tuple[dict, float]:
     """One record as {lead: samples in mV} and its sampling rate (WFDB format 16)."""
     base = folder()
-    head = (base / f"{name}.hea").read_text().splitlines()
+    head = (base / f"{name}.hea").read_text(encoding="utf-8", errors="replace").splitlines()
     n_sig, fs, n = int(head[0].split()[1]), float(head[0].split()[2]), int(head[0].split()[3])
     gains, baselines, names = [], [], []
     for line in head[1 : 1 + n_sig]:

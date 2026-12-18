@@ -79,7 +79,7 @@ export function Viewer({ files, className }: { files: ImagingFile[]; className?:
       className={cn("relative flex flex-col overflow-hidden rounded-2xl bg-slate-950 text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-primary", full && "rounded-none", className)}>
       <div className="flex flex-wrap items-center gap-1 border-b border-white/10 bg-slate-900/80 px-2 py-1.5">
         <Tool label="Zoom out (−)" onClick={() => set({ zoom: clampZoom(view.zoom / 1.2) })}><Minus /></Tool>
-        <span className="w-12 text-center text-[0.72rem] tabular-nums text-slate-300">{Math.round(view.zoom * 100)}%</span>
+        <span className="w-12 text-center text-[0.74rem] tabular-nums text-slate-300">{Math.round(view.zoom * 100)}%</span>
         <Tool label="Zoom in (+)" onClick={() => set({ zoom: clampZoom(view.zoom * 1.2) })}><Plus /></Tool>
         <span className="mx-1 h-5 w-px bg-white/10" />
         <Popover>
@@ -107,7 +107,7 @@ export function Viewer({ files, className }: { files: ImagingFile[]; className?:
           className="pointer-events-none absolute inset-0 m-auto max-h-full max-w-full object-contain transition-[filter]" style={{ transform, filter }} />
         {loading && <div className="absolute inset-0 flex items-center justify-center"><Spinner className="size-6 text-slate-300" /></div>}
         {broken && <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-sm text-slate-400"><ImageOff className="size-6" />This image could not be shown.</div>}
-        <div className="pointer-events-none absolute left-3 top-2 text-[0.7rem] leading-4 text-slate-300/90">
+        <div className="pointer-events-none absolute left-3 top-2 text-[0.74rem] leading-4 text-slate-300/90">
           <div>{file.filename}</div>
           {frames > 1 && <div data-testid="viewer-frame">Frame {frame + 1} / {frames}</div>}
           {view.enhanced && <div className="text-sky-300">Enhanced view</div>}
@@ -119,7 +119,7 @@ export function Viewer({ files, className }: { files: ImagingFile[]; className?:
           <Slider aria-label="Frame" min={0} max={frames - 1} step={1} value={[frame]} onValueChange={([v]) => setFrame(v)} />
           <div className="flex shrink-0 gap-1">
             {file.key_frames.map((k) => (
-              <button key={k} onClick={() => setFrame(k)} className={cn("rounded px-1.5 text-[0.68rem] tabular-nums", k === frame ? "bg-white/20 text-white" : "text-slate-400 hover:text-white")}>{k + 1}</button>
+              <button key={k} onClick={() => setFrame(k)} className={cn("rounded px-1.5 text-[0.74rem] tabular-nums", k === frame ? "bg-white/20 text-white" : "text-slate-400 hover:text-white")}>{k + 1}</button>
             ))}
           </div>
         </div>
@@ -130,7 +130,7 @@ export function Viewer({ files, className }: { files: ImagingFile[]; className?:
             <button key={f.id} role="tab" aria-selected={i === index} onClick={() => setIndex(i)} title={f.filename}
               className={cn("relative size-14 shrink-0 overflow-hidden rounded-md bg-black ring-2", i === index ? "ring-primary" : "ring-transparent opacity-70 hover:opacity-100")}>
               <img src={previewUrl(f.id)} alt="" loading="lazy" className="size-full object-cover" />
-              {f.frames > 1 && <span className="absolute bottom-0 right-0 rounded-tl bg-black/70 px-1 text-[0.6rem]">{f.frames}</span>}
+              {f.frames > 1 && <span className="absolute bottom-0 right-0 rounded-tl bg-black/70 px-1 text-[0.74rem]">{f.frames}</span>}
             </button>
           ))}
         </div>

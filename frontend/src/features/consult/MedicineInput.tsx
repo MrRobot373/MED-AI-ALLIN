@@ -50,7 +50,7 @@ export function MedicineInput({ value, onChange, onPick, disabled, autoFocus }: 
               <Pill className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
               <span className="min-w-0">
                 <span className="block text-[0.82rem] font-medium">{o.label} <span className="font-normal text-muted-foreground">· {o.form}</span></span>
-                <span className="block truncate text-[0.72rem] text-muted-foreground">{o.brand ? o.generic_label : o.class}</span>
+                <span className="block truncate text-[0.74rem] text-muted-foreground">{o.brand ? o.generic_label : o.class}</span>
               </span>
             </button>
           ))}

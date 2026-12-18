@@ -13,7 +13,7 @@ export default function AssistantTab() {
   const [viewKey, setViewKey] = useState("draft-0");
   return (
     <Card className="flex h-[calc(100vh-17rem)] min-h-[560px] overflow-hidden">
-      <aside className="hidden w-64 shrink-0 flex-col border-r bg-subtle md:flex">
+      <aside aria-label="Conversations" className="hidden w-64 shrink-0 flex-col border-r bg-subtle md:flex">
         <div className="border-b p-3"><Button className="w-full" size="sm" onClick={() => { setActive(null); setViewKey(`draft-${Date.now()}`); }}><MessageSquarePlus /> New conversation</Button></div>
         <div className="flex-1 overflow-y-auto"><ConversationList items={data ?? []} activeId={active} onSelect={(id) => { setActive(id); setViewKey(id); }} loading={isLoading} /></div>
       </aside>

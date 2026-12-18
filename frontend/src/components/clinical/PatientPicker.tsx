@@ -29,7 +29,7 @@ export function PatientPicker({ value, onChange, placeholder = "Select a patient
               <Avatar name={p.full_name} size="xs" />
               <span className="font-medium">{p.full_name}</span>
               <span className="text-xs text-muted-foreground">{p.mrn}</span>
-              {p.outside_scope && <span className="rounded bg-muted px-1.5 text-[0.65rem] text-muted-foreground">not on your list</span>}
+              {p.outside_scope && <span className="rounded bg-muted px-1.5 text-[0.74rem] text-muted-foreground">not on your list</span>}
               {value?.id === p.id && <Check className="ml-auto size-4 text-primary" />}
             </button>
           ))}

@@ -64,7 +64,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   };
 
   const item = "flex cursor-default items-center gap-2.5 rounded-md px-2.5 py-2 text-sm aria-selected:bg-muted [&_svg]:size-4 [&_svg]:text-muted-foreground";
-  const group = "px-1 py-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-[0.68rem] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground";
+  const group = "px-1 py-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-[0.74rem] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground";
 
   return (
     <PaletteContext.Provider value={{ open: () => setOpen(true) }}>
@@ -109,7 +109,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
               .map((i) => (
                 <Command.Item key={i.to} value={`go ${i.label}`} onSelect={() => go(i.to)} className={item}>
                   <i.icon /> {i.label}
-                  {i.shortcut && <span className="ml-auto text-[0.7rem] text-muted-foreground">{i.shortcut}</span>}
+                  {i.shortcut && <span className="ml-auto text-[0.74rem] text-muted-foreground">{i.shortcut}</span>}
                 </Command.Item>
               ))}
             <Command.Item value="go all patients list" onSelect={() => go("/patients")} className={item}><Users /> All patients</Command.Item>
@@ -122,7 +122,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
             ))}
           </Command.Group>
         </Command.List>
-        <div className="flex items-center gap-3 border-t bg-subtle px-3.5 py-2 text-[0.7rem] text-muted-foreground">
+        <div className="flex items-center gap-3 border-t bg-subtle px-3.5 py-2 text-[0.74rem] text-muted-foreground">
           <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> navigate</span>
           <span className="flex items-center gap-1"><Kbd>↵</Kbd> open</span>
           <span className="ml-auto flex items-center gap-1"><Kbd>Ctrl</Kbd><Kbd>K</Kbd> toggle</span>

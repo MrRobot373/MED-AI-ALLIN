@@ -92,7 +92,7 @@ test("the patient chart groups its pages under names that say what is inside", a
   await nav.getByRole("button", { name: /Orders & results/ }).click();
   await page.getByRole("menuitem", { name: "Results" }).click();
   await expect(page).toHaveURL(/\/results$/);
-  await expect(nav.getByRole("button", { name: /Orders & results, now on Results/ })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Orders & results: Results" })).toBeVisible();
   // from a grouped page to a plain tab and back to the overview (links must not be relative to the current page)
   await nav.getByRole("link", { name: "Overview" }).click();
   await expect(page).toHaveURL(new RegExp(`/patients/${patients[0].id}$`));

@@ -57,7 +57,7 @@ Do each with the monitor off or eyes closed, keyboard only. Pass = a blind user 
 3. **Landmarks:** the landmark list (NVDA `D`, VoiceOver rotor) shows Main navigation, Tools and settings, Main, and on a chart "Patient chart".
 4. **Headings:** `H` moves through headings in a sensible order; one level-1 on each page.
 5. **Dashboard:** "Today's patients" reads time, name, status and the Open button's patient; the queue count is announced.
-6. **Chart menus:** the button says "Orders & results, now on Results"; arrow keys move through items; Escape closes and keeps focus on the button.
+6. **Chart menus:** the button says "Orders & results: Results"; arrow keys move through items; Escape closes and keeps focus on the button.
 7. **Forms:** leave "First name" empty and submit: the message is read ("First name is required."), focus is on the field, and fixing it clears the message.
 8. **Dialogs:** opening says the dialog's name; Tab stays inside; closing returns to the button that opened it.
 9. **Consent:** the three answers read as a group; Save is announced as unavailable until one is chosen.

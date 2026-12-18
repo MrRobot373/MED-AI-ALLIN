@@ -107,6 +107,31 @@ async def test_embeddings_both_protocols(monkeypatch):
     assert q == [0.0, 1.0]
 
 
+async def test_nvidia_embeddings_say_query_or_passage(monkeypatch):
+    bodies = []
+
+    def handler(request: httpx.Request):
+        body = json.loads(request.content)
+        bodies.append((request.url.host, body))
+        return httpx.Response(
+            200, json={"data": [{"index": i, "embedding": [1.0, 0.0]} for i, _ in enumerate(body["input"])]}
+        )
+
+    _patch(monkeypatch, emb_mod, handler)
+    nv = emb_mod.Embedder(
+        EmbeddingConfig(
+            provider="openai", base_url="https://integrate.api.nvidia.com/v1", model="nvidia/nv-embedqa-e5-v5"
+        )
+    )
+    await nv.embed_documents(["a", "b"])
+    await nv.embed_query("q")
+    other = emb_mod.Embedder(EmbeddingConfig(provider="openai", base_url="https://api.openai.com/v1", model="e"))
+    await other.embed_query("q")
+    assert bodies[0][1]["input_type"] == "passage" and bodies[0][1]["truncate"] == "END"
+    assert bodies[1][1]["input_type"] == "query"
+    assert "input_type" not in bodies[2][1]  # OpenAI refuses fields it does not know
+
+
 async def test_remote_reranker_cohere_and_tei_shapes(monkeypatch):
     def cohere(request):
         return httpx.Response(

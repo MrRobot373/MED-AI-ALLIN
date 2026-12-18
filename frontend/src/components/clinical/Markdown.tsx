@@ -11,7 +11,7 @@ function CitationChip({ label, onClick, active }: { label: string; onClick?: (l:
     <button
       type="button"
       onClick={() => onClick?.(label)}
-      className={cn("mx-0.5 inline-flex h-[1.15rem] -translate-y-px items-center rounded px-1 align-middle font-mono text-[0.68rem] font-semibold transition-all hover:ring-1 hover:ring-current", tone, active && "ring-1 ring-current")}
+      className={cn("mx-0.5 inline-flex h-[1.15rem] -translate-y-px items-center rounded px-1 align-middle font-mono text-[0.74rem] font-semibold transition-all hover:ring-1 hover:ring-current", tone, active && "ring-1 ring-current")}
       title={label === "R" ? "Structured patient record" : `Source ${label}`}
     >
       {label}

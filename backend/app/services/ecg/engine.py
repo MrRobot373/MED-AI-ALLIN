@@ -22,7 +22,7 @@ from app.services import runtime_config
 
 logger = get_logger(__name__)
 
-STATEMENT_NAMES: dict[str, str] = json.loads((Path(__file__).parent / "statements.json").read_text())
+STATEMENT_NAMES: dict[str, str] = json.loads((Path(__file__).parent / "statements.json").read_text(encoding="utf-8"))
 
 _lock = threading.Lock()
 _base = None

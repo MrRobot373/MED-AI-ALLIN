@@ -22,7 +22,7 @@ export function Separator({ className, orientation = "horizontal" }: { className
 
 export function Kbd({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <kbd className={cn("inline-flex h-5 min-w-5 items-center justify-center rounded border bg-muted px-1 font-sans text-[0.65rem] font-medium text-muted-foreground", className)}>
+    <kbd className={cn("inline-flex h-5 min-w-5 items-center justify-center rounded border bg-muted px-1 font-sans text-[0.74rem] font-medium text-muted-foreground", className)}>
       {children}
     </kbd>
   );
@@ -40,7 +40,7 @@ const AVATAR_TONES = [
 
 export function Avatar({ name, size = "md", className }: { name: string; size?: "xs" | "sm" | "md" | "lg" | "xl"; className?: string }) {
   const hash = [...name].reduce((a, c) => a + c.charCodeAt(0), 0);
-  const sizes = { xs: "size-6 text-[0.6rem]", sm: "size-7 text-[0.65rem]", md: "size-9 text-xs", lg: "size-11 text-sm", xl: "size-14 text-base" };
+  const sizes = { xs: "size-6 text-[0.74rem]", sm: "size-7 text-[0.74rem]", md: "size-9 text-xs", lg: "size-11 text-sm", xl: "size-14 text-base" };
   return (
     <span aria-hidden="true" className={cn("inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold", AVATAR_TONES[hash % AVATAR_TONES.length], sizes[size], className)}>
       {initials(name)}

@@ -112,7 +112,7 @@ function Playground() {
                     <Badge tone={p.scope === "patient" ? "info" : "primary"} square className="font-mono">{p.label}</Badge>
                     <span className="font-medium">{p.document_title}</span>
                     {p.section && <span className="text-xs text-muted-foreground">· {p.section}</span>}
-                    <span className="ml-auto flex gap-3 text-[0.7rem] text-muted-foreground num">
+                    <span className="ml-auto flex gap-3 text-[0.74rem] text-muted-foreground num">
                       {p.dense_rank && <span>dense #{p.dense_rank}</span>}{p.lexical_rank && <span>BM25 #{p.lexical_rank}</span>}<span>RRF {p.fused_score.toFixed(4)}</span>{p.rerank_score != null && <span>rerank {p.rerank_score.toFixed(3)}</span>}
                     </span>
                   </div>
@@ -163,7 +163,7 @@ export default function LibraryPage() {
               <button onClick={() => setDomain(null)} className={cn("flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-sm", !domain ? "bg-primary-soft font-medium text-primary-soft-foreground" : "hover:bg-muted")}>All specialties <span className="text-xs num">{total}</span></button>
               {grouped.map(([group, list]) => (
                 <div key={group} className="mt-3">
-                  <div className="text-label px-2.5 pb-1 !text-[0.64rem]">{group}</div>
+                  <div className="text-label px-2.5 pb-1 !text-[0.74rem]">{group}</div>
                   {list.map((d) => (
                     <button key={d.id} onClick={() => setDomain(d.id)} className={cn("flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-[0.8rem]", domain === d.id ? "bg-primary-soft font-medium text-primary-soft-foreground" : d.count ? "hover:bg-muted" : "text-muted-foreground hover:bg-muted")}>
                       <span className="truncate">{d.name}</span>{d.count > 0 && <span className="text-xs num">{d.count}</span>}

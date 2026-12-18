@@ -186,7 +186,7 @@ def cmd_doctor(_args) -> int:
     try:
         st.data_dir.mkdir(parents=True, exist_ok=True)
         probe = st.data_dir / ".doctor"
-        probe.write_text("x")
+        probe.write_text("x", encoding="utf-8")
         probe.unlink()
         free = shutil.disk_usage(st.data_dir).free / 1024**3
         add(

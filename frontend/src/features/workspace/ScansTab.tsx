@@ -39,7 +39,7 @@ export default function ScansTab() {
                         {s.has_red_flag && <Badge tone="danger"><AlertTriangle /> Urgent</Badge>}
                       </div>
                       {s.impression && s.status === "signed" && <p className="mt-0.5 line-clamp-2 whitespace-pre-line text-[0.8rem]">{s.impression}</p>}
-                      <div className="text-[0.72rem] text-muted-foreground">
+                      <div className="text-[0.74rem] text-muted-foreground">
                         {fmtDate(s.study_date ?? s.created_at)}{s.number ? ` · ${s.number}` : ""} · {s.images} file{s.images === 1 ? "" : "s"}{s.signed_by ? ` · signed by ${s.signed_by}` : ""}
                       </div>
                     </div>

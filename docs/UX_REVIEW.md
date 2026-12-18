@@ -68,7 +68,7 @@ explanation on redirect); the accessibility test now covers 14 screens instead o
 | # | Was | Now |
 |---|---|---|
 | UX-20 | Doctor's home led with a large document preview; today's list started halfway down the screen; "My queue" was a tall empty card | Work first, on the left: workload, My queue (one line when empty), Today's patients. The document preview is the second column |
-| UX-21 | Patient chart: 15 tabs, near-synonyms | Overview and Consultation, then four named menus: **Orders & results** (orders, results, scans, ECG, documents), **Medicines** (prescriptions, medications), **History** (timeline, encounters, problems), **More** (letters, assistant, tools). The button says where you are ("Orders & results · Results") |
+| UX-21 | Patient chart: 15 tabs, near-synonyms | Overview and Consultation, then four named menus: **Orders & results** (orders, results, scans, ECG, documents), **Medicines** (prescriptions, medications), **History** (timeline, encounters, problems), **More** (letters, assistant, tools). The button says where you are ("Orders & results: Results") |
 | UX-22 | Overview showed three empty cards for a patient with no labs | Score header and "Key areas of concern" appear only when there are results; otherwise one line says how to get them. Work column first here too |
 | UX-23 | The browser's own validation bubble | Inline message under each field ("First name is required."), red field, announced to screen readers, focus on the first problem, cleared as you fix it (`lib/inlineValidation.ts`) |
 | UX-24 | Consent defaulted to "Agrees" with both purposes ticked | Nothing is chosen: the patient's answer and at least one purpose must be picked before Save is enabled |
@@ -77,11 +77,22 @@ explanation on redirect); the accessibility test now covers 14 screens instead o
 Tests: `ux.spec.ts` now has 9 tests (4 new); `clinical-flow.spec.ts` follows the new chart menus. Browser suite: **28 / 28 on
 Chromium**; unit tests 8 / 8.
 
+## 3c. Minor accessibility items: fixed (2026-12-18)
+
+| # | Was | Now |
+|---|---|---|
+| UX-26 | Text as small as 9.75 px (hospital name, menu group labels, count badges) | Smallest text 0.74 rem (about 11 px) everywhere |
+| UX-35 | Heading levels skipped (card titles were h3 under the page's h1) on ~70 screens; "browse" link 4.3:1; empty table headers; two unnamed side panels on the Assistant; Assistant without a level-1 heading; chart menu names that did not match their visible text | Card titles are h2; darker "browse" link; table action columns named; side panels labelled; Assistant has a heading; menu button text is its name ("Orders & results: Results") |
+| — | Found by the new sweep: three small contrast cases (finished worklist rows dimmed, "No signature" on the signature box in the dark theme, the selected prescription/letter line in the dark theme); "Choose an image" link in the setup wizard in the dark theme | Fixed |
+| UX-30 (part) | Inbox links smaller than 24 px | Title and patient links have a 24 px minimum height (bulk actions still open) |
+
+A full axe sweep (`tools/qa/axe-sweep.mjs`: 3 roles × 37 screens, light and dark) now reports **no violations of any
+level**.
+
 ## 4. Open findings (not fixed), by value
 
 | # | Sev. | Finding | Suggested change |
 |---|---|---|---|
-| UX-26 | Low–Med | **Very small text:** hospital name under the logo 10.5 px; menu group labels ("PERSONAL", "ORGANISATION") and count badges 9.75 px. | Raise to 11–12 px minimum for a clinical product. |
 | UX-27 | Low | **Two navigation systems:** top pills plus a left icon-only rail (Tools, Library, Administration, Audit, Settings). Labelled for screen readers and tooltips, but new users must hover to learn them; the shortcuts (G P …) have no cheat-sheet (`?` does nothing). | Show rail labels on wide windows; add a `?` shortcut list. |
 | UX-28 | Low | **Settings pages all have the heading "Settings"**; the section is only in the side list. | Heading = the section name. |
 | UX-29 | Low | **Worklist tab "To do" also lists work finished today** (marked "Result sent to doctor") while its counters show 0 waiting. Intended, but the name says otherwise. | Rename ("Open and finished today") or group the finished ones. |
@@ -90,7 +101,6 @@ Chromium**; unit tests 8 / 8.
 | UX-32 | Low | **Dates in date boxes follow the browser's locale** (mm/dd/yyyy on a US-language PC) while the app writes "17 Dec 2026". Indian PCs are normally dd/mm/yyyy. | Set the browser language to English (India); or a text date field. |
 | UX-33 | Low | **ECG review: the trace uses the top 45 % of the screen**, the rest of the left pane is empty; Accept/Reject buttons are small (26 px). | Taller trace; larger buttons. |
 | UX-34 | Low | **Phone / narrow-window code paths still exist** (a slide-out menu, a second menu row) but are not supported or tested. | Show "Use a window at least 1024 px wide" below that, or remove the dead paths. |
-| UX-35 | Minor | Remaining automated findings: heading levels skip (cards use h3 under h1) on ~70 screens; two small contrast cases (the "browse" link on the upload drop zone 3.9:1; one prescription list line 3.7:1); one empty table header on the audit log. | Maintenance pass. |
 
 ## 5. Task effort (measured by clicking through)
 

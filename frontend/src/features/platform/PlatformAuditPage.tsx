@@ -59,7 +59,7 @@ export default function PlatformAuditPage() {
                     <TD className="whitespace-nowrap">{r.user_email ?? "system"}</TD>
                     <TD>
                       <div className="flex items-center gap-2">{r.summary}{r.outcome !== "success" && <Badge tone="danger">{r.outcome}</Badge>}</div>
-                      <div className="font-mono text-[0.68rem] text-muted-foreground">{r.action}</div>
+                      <div className="font-mono text-[0.74rem] text-muted-foreground">{r.action}</div>
                     </TD>
                     <TD>{r.hospital_id ? (names[r.hospital_id] ? <Link className="hover:underline" to={`/platform/hospitals/${r.hospital_id}`}>{names[r.hospital_id]}</Link> : <span className="text-muted-foreground">Deleted</span>) : "—"}</TD>
                     <TD className="font-mono text-xs text-muted-foreground">{r.ip ?? ""}</TD>

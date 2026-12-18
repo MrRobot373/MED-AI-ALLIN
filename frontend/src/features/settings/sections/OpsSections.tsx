@@ -118,7 +118,7 @@ export function BackupSection() {
         description={data.last_verify_at ? `Last check: ${data.last_verify_ok ? "passed" : "FAILED"} ${fmtRelative(data.last_verify_at)}${data.last_verify_message ? ` — ${data.last_verify_message}` : ""}` : "Check a backup at least once a month. A check opens it and confirms every file is intact, without changing anything."}>
         {data.backups.length === 0 ? <p className="text-sm text-muted-foreground">No backups yet.</p> : (
           <Table>
-            <THead><TR><TH>Backup</TH><TH>Size</TH><TH /></TR></THead>
+            <THead><TR><TH>Backup</TH><TH>Size</TH><TH><span className="sr-only">Actions</span></TH></TR></THead>
             <TBody>
               {data.backups.map((b) => (
                 <TR key={b.file}>

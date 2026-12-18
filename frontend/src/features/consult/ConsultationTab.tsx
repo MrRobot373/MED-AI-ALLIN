@@ -198,7 +198,7 @@ function NotesCard({ enc, editable }: { enc: Encounter; editable: boolean }) {
   return (
     <Card>
       <CardHeader icon={<ClipboardPen />} title="Consultation notes"
-        actions={editable && <span className="text-[0.7rem] text-muted-foreground">{state === "saving" ? <span className="flex items-center gap-1"><Spinner className="size-3" /> Saving</span> : state === "saved" ? "Saved" : "Autosaves"}</span>} />
+        actions={editable && <span className="text-[0.74rem] text-muted-foreground">{state === "saving" ? <span className="flex items-center gap-1"><Spinner className="size-3" /> Saving</span> : state === "saved" ? "Saved" : "Autosaves"}</span>} />
       <div className="card-pad space-y-3.5">
         <Field label="Chief complaint"><Input value={f.reason} disabled={!editable} onChange={set("reason")} placeholder="Stomach pain since 2 days" /></Field>
         <Field label="History"><Textarea rows={3} value={f.history} disabled={!editable} onChange={set("history")} placeholder="Onset, character, associated symptoms, relevant negatives…" /></Field>
@@ -207,11 +207,11 @@ function NotesCard({ enc, editable }: { enc: Encounter; editable: boolean }) {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             {VITALS.map((v) => (
               <label key={v.key} className="rounded-lg border border-border/70 bg-card/70 px-2.5 py-1.5">
-                <span className="block text-[0.65rem] font-medium uppercase tracking-wide text-muted-foreground">{v.label}</span>
+                <span className="block text-[0.74rem] font-medium uppercase tracking-wide text-muted-foreground">{v.label}</span>
                 <span className="flex items-baseline gap-1">
                   <input value={vitals[v.key] ?? ""} disabled={!editable} placeholder={v.placeholder} onChange={(e) => setVitals((x) => ({ ...x, [v.key]: e.target.value }))}
                     className="w-full min-w-0 bg-transparent text-[0.9rem] font-semibold num placeholder:font-normal placeholder:text-muted-foreground/60 focus:outline-none" />
-                  <span className="text-[0.65rem] text-muted-foreground">{v.suffix}</span>
+                  <span className="text-[0.74rem] text-muted-foreground">{v.suffix}</span>
                 </span>
               </label>
             ))}
@@ -281,7 +281,7 @@ function DiagnosisCheckCard({ encounterId, run, canRun }: { encounterId: string;
               <div>
                 <MiniHeading>Also consider</MiniHeading>
                 <div className="space-y-1.5">{out.consider.map((c, i) => (
-                  <div key={i} className="rounded-lg border border-border/60 bg-card/70 px-3 py-2 text-[0.8rem]"><b>{c.diagnosis}</b> — {c.why}{c.how_to_check && <div className="text-[0.72rem] text-muted-foreground">Check: {c.how_to_check}</div>}</div>
+                  <div key={i} className="rounded-lg border border-border/60 bg-card/70 px-3 py-2 text-[0.8rem]"><b>{c.diagnosis}</b> — {c.why}{c.how_to_check && <div className="text-[0.74rem] text-muted-foreground">Check: {c.how_to_check}</div>}</div>
                 ))}</div>
               </div>
             )}

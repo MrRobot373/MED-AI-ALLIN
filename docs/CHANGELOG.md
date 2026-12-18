@@ -1,5 +1,16 @@
 # Changelog
 
+## Test readiness (2026-12-18)
+
+- **Accessibility:** heading order, contrast, table headers, landmarks and text size fixed; the axe sweep over 3 roles
+  and 37 screens in both themes is clean.
+- **Windows:** text files are read and written as UTF-8 on every system; `scripts\run.bat` starts without reloading
+  the demo; `demo.bat` also loads the hospital departments; batch files keep Windows line endings.
+- **NVIDIA API** presets for the language model and embeddings; NVIDIA embedders get `input_type` and `truncate`
+  (they refuse requests without them).
+- **docs/TEST_PLAN.md** (every scenario and feature, permissions, failures, AI quality, security, installation, sign-off)
+  and **docs/SETUP_WINDOWS.md** (set up a Windows PC, enter the API key, start testing).
+
 ## UX follow-up (2026-12-17)
 
 - **Doctor's home** leads with the day's work; document preview moves to the second column; the "needs attention"

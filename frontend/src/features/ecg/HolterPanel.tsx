@@ -79,7 +79,7 @@ export function HolterPanel({ rec, editable }: { rec: EcgRecording; editable: bo
           <div className="flex max-h-36 flex-wrap gap-1 overflow-y-auto" data-testid="holter-events">
             {list.slice(0, 400).map((e) => (
               <button key={e.time_s} type="button" onClick={() => jump(e.time_s)}
-                className={cn("rounded-md border px-1.5 py-0.5 text-[0.72rem] tabular-nums transition hover:border-primary/50", focus === e.time_s && "border-primary bg-primary/10")}>
+                className={cn("rounded-md border px-1.5 py-0.5 text-[0.74rem] tabular-nums transition hover:border-primary/50", focus === e.time_s && "border-primary bg-primary/10")}>
                 <b style={{ color: BEAT[e.label]?.color }}>{e.label}</b> {fmtClock(e.time_s)}
               </button>
             ))}

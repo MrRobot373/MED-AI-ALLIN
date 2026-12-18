@@ -18,7 +18,7 @@ export function TR({ className, ...props }: HTMLAttributes<HTMLTableRowElement>)
   return <tr className={cn("border-b transition-colors data-[clickable=true]:cursor-pointer data-[clickable=true]:hover:bg-muted/50", className)} {...props} />;
 }
 export function TH({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th className={cn("h-9 whitespace-nowrap px-4 text-left align-middle text-[0.72rem] font-semibold uppercase tracking-wide text-muted-foreground", className)} {...props} />;
+  return <th className={cn("h-9 whitespace-nowrap px-4 text-left align-middle text-[0.74rem] font-semibold uppercase tracking-wide text-muted-foreground", className)} {...props} />;
 }
 export function TD({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
   return <td className={cn("row-pad px-4 align-middle", className)} {...props} />;

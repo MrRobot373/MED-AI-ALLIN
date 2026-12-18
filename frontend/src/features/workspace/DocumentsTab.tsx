@@ -85,7 +85,7 @@ export default function DocumentsTab() {
                     <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", d.mime_type === "application/dicom" ? "bg-slate-900 text-white" : "bg-card text-primary shadow-xs")}><Icon className="size-4" /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[0.84rem] font-medium">{d.title}</span>
-                      <span className="block text-[0.7rem] text-muted-foreground">{titleCase(d.kind)} · {fmtDate(d.document_date ?? d.created_at)}</span>
+                      <span className="block text-[0.74rem] text-muted-foreground">{titleCase(d.kind)} · {fmtDate(d.document_date ?? d.created_at)}</span>
                       <span className="mt-1 flex flex-wrap gap-1">{d.status !== "ready" && <DocStatusBadge status={d.status} />}<IdentityBadge status={d.identity_status} detail={d.identity_detail} />{d.status === "ready" && <ReviewBadge status={d.review_status} />}</span>
                     </span>
                   </button>

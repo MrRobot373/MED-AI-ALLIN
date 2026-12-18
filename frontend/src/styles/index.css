@@ -186,7 +186,7 @@
     padding-bottom: var(--row-y);
   }
   .text-label {
-    @apply text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-muted-foreground;
+    @apply text-[0.74rem] font-semibold uppercase tracking-[0.06em] text-muted-foreground;
   }
   .num {
     font-variant-numeric: tabular-nums;

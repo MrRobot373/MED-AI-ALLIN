@@ -110,8 +110,8 @@ export function BriefCard({ patientId, canRun: canRunProp, className }: { patien
                     <ol className="space-y-1.5">
                       {out.ask_about.map((q, i) => (
                         <li key={i} className="flex gap-2 text-[0.82rem]">
-                          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-strong text-[0.65rem] font-semibold text-strong-foreground num">{i + 1}</span>
-                          <div><div className="font-medium leading-snug">{q.question}</div>{q.why && <div className="text-[0.72rem] text-muted-foreground">{q.why}</div>}</div>
+                          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-strong text-[0.74rem] font-semibold text-strong-foreground num">{i + 1}</span>
+                          <div><div className="font-medium leading-snug">{q.question}</div>{q.why && <div className="text-[0.74rem] text-muted-foreground">{q.why}</div>}</div>
                         </li>
                       ))}
                     </ol>
@@ -139,7 +139,7 @@ function FactList({ icon, title, items, empty }: { icon: React.ReactNode; title:
     <div className="rounded-xl border border-border/60 bg-card/60 p-3">
       <MiniHeading icon={icon}>{title}</MiniHeading>
       {items.length ? (
-        <ul className="space-y-1.5">{items.map((i) => <li key={i.key} className="text-[0.8rem] leading-snug">{i.text}{i.sub && <div className="text-[0.68rem] text-muted-foreground">{i.sub}</div>}</li>)}</ul>
+        <ul className="space-y-1.5">{items.map((i) => <li key={i.key} className="text-[0.8rem] leading-snug">{i.text}{i.sub && <div className="text-[0.74rem] text-muted-foreground">{i.sub}</div>}</li>)}</ul>
       ) : <p className="text-[0.78rem] text-muted-foreground">{empty}</p>}
     </div>
   );

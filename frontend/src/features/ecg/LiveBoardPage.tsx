@@ -59,7 +59,7 @@ function BedCard({ b }: { b: LiveBed }) {
         </div>
         <div className="text-right">
           <div className="text-[1.6rem] font-semibold tabular-nums leading-none">{b.hr != null ? Math.round(b.hr) : "—"}</div>
-          <div className="text-[0.7rem] text-muted-foreground">bpm (ECG)</div>
+          <div className="text-[0.74rem] text-muted-foreground">bpm (ECG)</div>
         </div>
       </div>
       <Strip bedId={b.id} live={live} />
@@ -74,7 +74,7 @@ function BedCard({ b }: { b: LiveBed }) {
       {b.reason && <p className="text-[0.75rem] text-muted-foreground">{b.reason}</p>}
       {b.flags.map((f) => (
         <div key={f.id} className="flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-[0.8rem] dark:bg-amber-950/30" data-testid="live-flag">
-          <div className="min-w-0 flex-1"><span className="font-medium">{f.text}</span>{f.silent && " (silent mode)"}<div className="text-[0.7rem] text-muted-foreground">{fmtRelative(f.raised_at)} · still seen {fmtRelative(f.last_seen_at)}</div></div>
+          <div className="min-w-0 flex-1"><span className="font-medium">{f.text}</span>{f.silent && " (silent mode)"}<div className="text-[0.74rem] text-muted-foreground">{fmtRelative(f.raised_at)} · still seen {fmtRelative(f.last_seen_at)}</div></div>
           <Button size="xs" variant="secondary" loading={busy === f.id} onClick={() => ack(f)} data-testid="live-flag-ack"><Check /> Reviewed</Button>
         </div>
       ))}

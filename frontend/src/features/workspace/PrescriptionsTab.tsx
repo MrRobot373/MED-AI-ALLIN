@@ -25,7 +25,7 @@ export default function PrescriptionsTab() {
               <span className="text-[0.82rem] font-semibold">{fmtDate(r.date)}</span>
               {r.status === "draft" ? <Badge tone="warning">Draft</Badge> : r.context?.status && r.context.status !== "ok" ? <SeverityBadge severity={r.context.status} label={r.context.status === "critical" ? "Overridden" : "Cautions"} /> : null}
             </div>
-            <div className={cn("mt-0.5 truncate text-[0.72rem]", r.id === current.id ? "text-strong-foreground/75" : "text-muted-foreground")}>{r.diagnosis ?? "No diagnosis"} · {r.items.map((i) => i.drug).join(", ")}</div>
+            <div className={cn("mt-0.5 truncate text-[0.74rem]", r.id === current.id ? "text-strong-foreground/90" : "text-muted-foreground")}>{r.diagnosis ?? "No diagnosis"} · {r.items.map((i) => i.drug).join(", ")}</div>
           </button>
         ))}
       </Card>

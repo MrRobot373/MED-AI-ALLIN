@@ -85,7 +85,7 @@ export default function SettingsPage() {
             if (!visible.length) return null;
             return (
               <div key={g.group}>
-                <div className="text-label mb-1 px-2.5 !text-[0.65rem]">{g.group}</div>
+                <div className="text-label mb-1 px-2.5 !text-[0.74rem]">{g.group}</div>
                 {visible.map((i) => (
                   <NavLink key={i.id} to={`/settings/${i.id}`} className={({ isActive }) => cn("flex items-center gap-2.5 rounded-full px-3 py-1.5 text-[0.84rem] font-medium transition-colors", isActive ? "bg-strong text-strong-foreground shadow-card" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
                     <i.icon className="size-4" /> {i.label}

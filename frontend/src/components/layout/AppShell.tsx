@@ -101,7 +101,7 @@ function TopBar() {
             >
               <item.icon className="size-4" strokeWidth={1.9} />
               <span className={primary.length >= 8 ? "max-[1419px]:sr-only" : "max-[1169px]:sr-only"}>{item.label}</span>
-              {item.badge === "inbox" && urgent > 0 && <span className="ml-0.5 rounded-full bg-[#d63232] px-1.5 text-[0.65rem] font-semibold leading-[1.1rem] text-white num" title={`${urgent} need attention`}>{urgent > 999 ? "999+" : urgent}<span className="sr-only"> need attention</span></span>}
+              {item.badge === "inbox" && urgent > 0 && <span className="ml-0.5 rounded-full bg-[#d63232] px-1.5 text-[0.74rem] font-semibold leading-[1.1rem] text-white num" title={`${urgent} need attention`}>{urgent > 999 ? "999+" : urgent}<span className="sr-only"> need attention</span></span>}
             </NavLink>
           ))}
         </nav>
@@ -232,7 +232,7 @@ export function AppShell() {
             {me.role === "admin" && !fullBleed && !me.is_support && <AdminBanner />}
             {me.role === "admin" && !me.is_support && <AutoOnboarding />}
             <Outlet />
-            {!fullBleed && <footer className="no-print mt-8 text-[0.7rem] text-muted-foreground">{branding?.disclaimer}</footer>}
+            {!fullBleed && <footer className="no-print mt-8 text-[0.74rem] text-muted-foreground">{branding?.disclaimer}</footer>}
           </main>
         </div>
       </div>

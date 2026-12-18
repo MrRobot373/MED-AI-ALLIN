@@ -143,7 +143,7 @@ def _lock() -> Path:
     path = directory() / ".lock"
     if path.exists() and time.time() - path.stat().st_mtime < LOCK_STALE_SECONDS:
         raise AppError("A backup is already running.", status_code=409)
-    path.write_text(str(os.getpid()))
+    path.write_text(str(os.getpid()), encoding="utf-8")
     return path
 
 

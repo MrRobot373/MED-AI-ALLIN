@@ -158,7 +158,7 @@ def poll_folders(db: Session, cfg) -> int:
                 target = dest / f"{f.stem}-{int(time.time())}{f.suffix}"
             shutil.move(str(f), target)
             if not ok:
-                target.with_name(target.name + ".reason.txt").write_text(msg + "\n")
+                target.with_name(target.name + ".reason.txt").write_text(msg + "\n", encoding="utf-8")
             _seen.pop(str(f), None)
             done += 1
     return done

@@ -12,6 +12,7 @@ const EMB_PRESETS = [
   { id: "ollama-nomic", name: "Ollama · nomic-embed-text", provider: "ollama", base_url: "http://localhost:11434", model: "nomic-embed-text" },
   { id: "tei", name: "Text Embeddings Inference", provider: "openai", base_url: "http://localhost:8081/v1", model: "BAAI/bge-m3" },
   { id: "openai", name: "OpenAI", provider: "openai", base_url: "https://api.openai.com/v1", model: "text-embedding-3-small" },
+  { id: "nvidia", name: "NVIDIA API · NV-EmbedQA", provider: "openai", base_url: "https://integrate.api.nvidia.com/v1", model: "nvidia/nv-embedqa-e5-v5" },
   { id: "local", name: "In-process (sentence-transformers)", provider: "local", base_url: "", model: "Qwen/Qwen3-Embedding-0.6B" },
 ];
 const RR_PRESETS = [

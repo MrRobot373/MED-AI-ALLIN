@@ -67,7 +67,7 @@ export function ProfileSection() {
             <Field label="Phone"><Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
           </div>
           <div className="flex items-center gap-4 border-t pt-4">
-            <div className="flex h-16 w-40 items-center justify-center rounded-lg border bg-white">{sig?.data_url ? <img src={sig.data_url} alt="Your signature" className="max-h-14 max-w-36 object-contain" /> : <span className="text-xs text-muted-foreground">No signature</span>}</div>
+            <div className="flex h-16 w-40 items-center justify-center rounded-lg border bg-white">{sig?.data_url ? <img src={sig.data_url} alt="Your signature" className="max-h-14 max-w-36 object-contain" /> : <span className="text-xs text-slate-600">No signature</span>}</div>
             <div className="space-y-1.5">
               <div className="flex gap-2">
                 <Button size="sm" variant="secondary" asChild><label className="cursor-pointer"><PenLine /> {sig?.data_url ? "Replace" : "Upload"} signature<input type="file" accept="image/png,image/jpeg" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void pickSignature(file); e.target.value = ""; }} /></label></Button>

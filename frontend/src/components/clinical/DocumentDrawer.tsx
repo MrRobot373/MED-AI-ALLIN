@@ -81,7 +81,7 @@ export function DocumentDrawer({ docId, onClose, canWrite, kinds }: { docId: str
               <TabsContent value="text" className="mt-4 space-y-3">
                 {doc.status !== "ready" ? <p className="text-sm text-muted-foreground">Available once processing completes.</p> : chunksLoading ? <Skeleton className="h-40" /> : chunks?.map((c) => (
                   <div key={c.id} className="rounded-lg border">
-                    <div className="flex items-center gap-2 border-b bg-subtle px-3 py-1.5 text-[0.7rem] text-muted-foreground"><span className="font-mono">#{c.ordinal + 1}</span>{c.page && <span>page {c.page}</span>}{c.section && <span className="truncate">· {c.section}</span>}<span className="ml-auto">{c.token_count} tokens</span></div>
+                    <div className="flex items-center gap-2 border-b bg-subtle px-3 py-1.5 text-[0.74rem] text-muted-foreground"><span className="font-mono">#{c.ordinal + 1}</span>{c.page && <span>page {c.page}</span>}{c.section && <span className="truncate">· {c.section}</span>}<span className="ml-auto">{c.token_count} tokens</span></div>
                     <pre className="whitespace-pre-wrap px-3 py-2.5 font-sans text-[0.8rem] leading-relaxed">{c.text}</pre>
                   </div>
                 ))}

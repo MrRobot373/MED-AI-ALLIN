@@ -134,7 +134,7 @@ export function HolterStrip({ signal, fs, start, beats, gain = 10, onRelabel, fo
         const c = BEAT[b.label] ?? BEAT.N;
         const style = { left: `${(((b.time_s - start) * SPEED) / W) * 100}%`, color: c.color };
         const chip = (
-          <span className={cn("absolute top-0.5 -translate-x-1/2 rounded px-1 text-[0.68rem] font-bold leading-4", b.label !== b.class && "bg-warning-soft ring-1 ring-warning/40", b.label !== "N" && "bg-card")} style={style}
+          <span className={cn("absolute top-0.5 -translate-x-1/2 rounded px-1 text-[0.74rem] font-bold leading-4", b.label !== b.class && "bg-warning-soft ring-1 ring-warning/40", b.label !== "N" && "bg-card")} style={style}
             title={`${BEAT[b.label]?.label ?? b.label} beat at ${fmtClock(b.time_s)}${b.label !== b.class ? ` (engine: ${b.class})` : ""}`}>{c.short}</span>
         );
         if (!onRelabel) return <span key={b.time_s}>{chip}</span>;

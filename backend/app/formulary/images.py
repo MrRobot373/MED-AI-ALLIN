@@ -41,7 +41,7 @@ def cached(gid: str) -> dict | None:
     if not p.exists():
         return None
     try:
-        return json.loads(p.read_text())
+        return json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
 
@@ -70,7 +70,7 @@ async def fetch(gid: str, query: str, client: httpx.AsyncClient | None = None) -
         if _fresh(meta):
             return meta
         record = await _lookup(gid, query, client)
-        _meta_path(gid).write_text(json.dumps(record))
+        _meta_path(gid).write_text(json.dumps(record), encoding="utf-8")
         return record
 
 

@@ -44,7 +44,7 @@ export function Select({
           <SelectPrimitive.Viewport className="p-1">
             {Object.entries(groups).map(([group, opts]) => (
               <SelectPrimitive.Group key={group}>
-                {group && <SelectPrimitive.Label className="px-2 pb-1 pt-2 text-[0.7rem] font-semibold uppercase tracking-wide text-muted-foreground">{group}</SelectPrimitive.Label>}
+                {group && <SelectPrimitive.Label className="px-2 pb-1 pt-2 text-[0.74rem] font-semibold uppercase tracking-wide text-muted-foreground">{group}</SelectPrimitive.Label>}
                 {opts.map((o) => (
                   <SelectPrimitive.Item key={o.value} value={o.value} className="relative flex cursor-default select-none flex-col rounded-md py-1.5 pl-7 pr-2 text-sm outline-none data-[highlighted]:bg-muted">
                     <span className="absolute left-2 top-2 flex size-4 items-center justify-center">

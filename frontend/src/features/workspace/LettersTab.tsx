@@ -46,7 +46,7 @@ export default function LettersTab() {
         {list.map((l) => (
           <button key={l.id} onClick={() => setSelected(l.id)} className={cn("w-full rounded-xl px-3 py-2.5 text-left transition", l.id === current.id ? "bg-strong text-strong-foreground shadow-card" : "hover:bg-muted")}>
             <div className="flex items-center justify-between gap-2"><span className="text-[0.82rem] font-semibold">{l.title}</span><Badge tone={STATUS_TONE[l.status]}>{l.status === "final" ? "Issued" : l.status === "void" ? "Void" : "Draft"}</Badge></div>
-            <div className={cn("mt-0.5 text-[0.72rem]", l.id === current.id ? "text-strong-foreground/75" : "text-muted-foreground")}>{l.number ?? "Not issued"} · {fmtDate(l.finalized_at ?? l.created_at)}</div>
+            <div className={cn("mt-0.5 text-[0.74rem]", l.id === current.id ? "text-strong-foreground/90" : "text-muted-foreground")}>{l.number ?? "Not issued"} · {fmtDate(l.finalized_at ?? l.created_at)}</div>
           </button>
         ))}
       </Card>
@@ -87,7 +87,7 @@ function LetterEditor({ letter, canWrite, onChanged }: { letter: Letter; canWrit
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b px-[var(--card-pad)] py-3">
-        <div><h3 className="text-[0.95rem] font-semibold">{letter.title}</h3><p className="text-xs text-muted-foreground">{letter.number ? `No. ${letter.number}` : "Draft — not numbered until issued"}{letter.status === "void" && ` · Void: ${letter.void_reason}`}</p></div>
+        <div><h2 className="text-[0.95rem] font-semibold">{letter.title}</h2><p className="text-xs text-muted-foreground">{letter.number ? `No. ${letter.number}` : "Draft — not numbered until issued"}{letter.status === "void" && ` · Void: ${letter.void_reason}`}</p></div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" className="rounded-full" asChild><a href={`/api/letters/${letter.id}/pdf`} target="_blank" rel="noreferrer"><Printer /> {letter.status === "draft" ? "Preview" : "Print"}</a></Button>
           {editable && <Button size="sm" variant="secondary" loading={busy === "save"} onClick={() => run("save", async () => { await save(); }, "Draft saved")} disabled={!dirtyFields && !dirtyBody}>Save draft</Button>}

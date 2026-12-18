@@ -133,7 +133,7 @@ export function PrescriptionBuilder({ rx, review, suggest = null, canWrite, onFi
         title={rx.status === "final" ? `Prescription · ${fmtDate(rx.finalized_at)}` : "Prescription"}
         description={rx.status === "final" ? "Final — part of the record" : "Every line is checked against this patient as you type"}
         actions={<>
-          {editable && <span className="text-[0.7rem] text-muted-foreground">{saving === "saving" ? <span className="flex items-center gap-1"><Spinner className="size-3" /> Checking…</span> : saving === "saved" ? "Saved" : ""}</span>}
+          {editable && <span className="text-[0.74rem] text-muted-foreground">{saving === "saving" ? <span className="flex items-center gap-1"><Spinner className="size-3" /> Checking…</span> : saving === "saved" ? "Saved" : ""}</span>}
           {filled.length > 0 && <SeverityBadge severity={status} label={status === "ok" ? "Checks passed" : `${check?.summary.critical ?? 0} critical · ${check?.summary.warning ?? 0} caution`} />}
           {rx.dispensed_at && <Badge tone="success" title={`Handed over on ${fmtDate(rx.dispensed_at)}`}>Dispensed · {rx.dispensed_by}</Badge>}
           {rx.status === "final" && <Button size="sm" variant="secondary" className="rounded-full" asChild><a href={`/api/prescriptions/${rx.id}/pdf`} target="_blank" rel="noreferrer"><Printer /> Print</a></Button>}
@@ -141,7 +141,7 @@ export function PrescriptionBuilder({ rx, review, suggest = null, canWrite, onFi
       />
       <div className="card-pad space-y-4">
         {facts && (
-          <div className="flex flex-wrap items-center gap-1.5 text-[0.72rem]">
+          <div className="flex flex-wrap items-center gap-1.5 text-[0.74rem]">
             <span className="text-muted-foreground">Checked against:</span>
             <Badge tone="neutral">{facts.age ?? "?"} y{facts.elderly ? " · older adult" : ""}</Badge>
             {facts.weight ? <Badge tone="neutral">{String(facts.weight.value)} kg</Badge> : <Badge tone="outline">weight unknown</Badge>}
@@ -192,8 +192,8 @@ export function PrescriptionBuilder({ rx, review, suggest = null, canWrite, onFi
                         <input value={row.instructions ?? ""} onChange={(e) => update(row.key, { instructions: e.target.value })} placeholder="Instructions — after food, before breakfast…"
                           className="h-7 min-w-[12rem] flex-1 rounded-md border border-transparent bg-transparent px-1.5 text-[0.78rem] text-muted-foreground hover:border-border focus:border-primary/50 focus:outline-none" />
                       ) : row.instructions ? <span className="text-[0.78rem] text-muted-foreground">{row.instructions}</span> : null}
-                      {c && <span className="text-[0.72rem] text-muted-foreground">{c.recognised ? c.description : "Not in formulary"}{Object.keys(c.per_day).length ? ` · ${Object.entries(c.per_day).map(([g, v]) => `${v.toLocaleString()} ${c.generics.find((x) => x.id === g)?.unit ?? "mg"}/day`).join(" + ")}` : ""}</span>}
-                      {row.drug && (c || findings.length > 0) && <span className={cn("ml-auto flex items-center gap-1 text-[0.72rem] font-semibold", m.text)}><m.icon className="size-3.5" /> {m.label}</span>}
+                      {c && <span className="text-[0.74rem] text-muted-foreground">{c.recognised ? c.description : "Not in formulary"}{Object.keys(c.per_day).length ? ` · ${Object.entries(c.per_day).map(([g, v]) => `${v.toLocaleString()} ${c.generics.find((x) => x.id === g)?.unit ?? "mg"}/day`).join(" + ")}` : ""}</span>}
+                      {row.drug && (c || findings.length > 0) && <span className={cn("ml-auto flex items-center gap-1 text-[0.74rem] font-semibold", m.text)}><m.icon className="size-3.5" /> {m.label}</span>}
                       {ai && <Badge tone={VERDICT_TONE[ai.verdict]} title={ai.comment}><Sparkles /> AI: {ai.verdict}{ai.dose_assessment !== "unclear" ? ` · dose ${ai.dose_assessment}` : ""}</Badge>}
                     </div>
                     {findings.filter((f) => f.severity !== "info" || findings.length <= 2).length > 0 && <FindingList findings={findings} dense max={4} />}
@@ -202,7 +202,7 @@ export function PrescriptionBuilder({ rx, review, suggest = null, canWrite, onFi
                       <input value={row.override_reason ?? ""} onChange={(e) => update(row.key, { override_reason: e.target.value })} placeholder="Reason to proceed anyway (required to finalise)"
                         className="h-8 w-full rounded-md border border-danger/30 bg-danger-soft/40 px-2 text-[0.78rem] focus:outline-none focus:ring-2 focus:ring-danger/20" />
                     )}
-                    {row.override_reason && !editable && <p className="text-[0.72rem] text-muted-foreground"><b>Prescriber's reason:</b> {row.override_reason}</p>}
+                    {row.override_reason && !editable && <p className="text-[0.74rem] text-muted-foreground"><b>Prescriber's reason:</b> {row.override_reason}</p>}
                   </div>
                   {editable && row.drug.trim() && <FavouriteStar item={row} />}
                   {editable && <Button size="icon-xs" variant="ghost" aria-label="Remove" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((r) => r.key !== row.key) : [newRow()]))}><X /></Button>}
@@ -225,7 +225,7 @@ export function PrescriptionBuilder({ rx, review, suggest = null, canWrite, onFi
           <Field label="Follow-up">
             <div className="space-y-1.5">
               <Input type="date" aria-label="Follow-up date" value={followUp} disabled={!editable} onChange={(e) => setFollowUp(e.target.value)} />
-              {editable && <div className="flex flex-wrap gap-1">{FOLLOW_UPS.map(([l, n]) => <button key={l} type="button" onClick={() => setFollowUp(plusDays(n))} className="rounded-full border px-2 py-0.5 text-[0.7rem] text-muted-foreground hover:border-primary/40 hover:text-foreground">{l}</button>)}</div>}
+              {editable && <div className="flex flex-wrap gap-1">{FOLLOW_UPS.map(([l, n]) => <button key={l} type="button" onClick={() => setFollowUp(plusDays(n))} className="rounded-full border px-2 py-0.5 text-[0.74rem] text-muted-foreground hover:border-primary/40 hover:text-foreground">{l}</button>)}</div>}
             </div>
           </Field>
         </div>

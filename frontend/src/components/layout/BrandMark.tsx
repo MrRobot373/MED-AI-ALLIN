@@ -11,7 +11,7 @@ export function BrandMark({ className, showText = true }: { className?: string; 
       {showText && (
         <div className="min-w-0 leading-tight">
           <div className="truncate text-[1.05rem] font-semibold tracking-tight">{name}</div>
-          <div className="truncate text-[0.7rem] text-muted-foreground">{b?.organization ?? ""}</div>
+          <div className="truncate text-[0.74rem] text-muted-foreground">{b?.organization ?? ""}</div>
         </div>
       )}
     </Link>

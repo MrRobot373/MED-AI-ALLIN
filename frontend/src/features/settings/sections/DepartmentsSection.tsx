@@ -63,7 +63,7 @@ export function DepartmentsSection() {
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between border-b px-[var(--card-pad)] py-4">
         <div>
-          <h3 className="flex items-center gap-2 text-[0.95rem] font-semibold"><Workflow className="size-4 text-primary" /> Departments</h3>
+          <h2 className="flex items-center gap-2 text-[0.95rem] font-semibold"><Workflow className="size-4 text-primary" /> Departments</h2>
           <p className="text-[0.8rem] text-muted-foreground">OPD, radiology, lab, cardiology… Orders go to the department of the right kind, and its desk can be limited to its own patients.</p>
         </div>
         <Button size="sm" onClick={() => open()}><Plus /> Add department</Button>
@@ -72,7 +72,7 @@ export function DepartmentsSection() {
         <p className="px-[var(--card-pad)] py-8 text-center text-sm text-muted-foreground">No departments yet. Add one for each desk that works on its own: radiology, lab, an OPD…</p>
       ) : (
         <Table>
-          <THead><TR><TH>Department</TH><TH>Where</TH><TH>People</TH><TH>Modules off</TH><TH>Status</TH><TH /></TR></THead>
+          <THead><TR><TH>Department</TH><TH>Where</TH><TH>People</TH><TH>Modules off</TH><TH>Status</TH><TH><span className="sr-only">Actions</span></TH></TR></THead>
           <TBody>
             {data.map((d) => (
               <TR key={d.id}>

@@ -224,7 +224,7 @@ function MeasurementsEditor({ rows, editable, onChange }: { rows: ImagingMeasure
           <Input className="h-8" value={m.value} onChange={(e) => upd(i, { value: e.target.value })} placeholder="Value" aria-label="Value" />
           <Input className="h-8" value={m.unit} onChange={(e) => upd(i, { unit: e.target.value })} placeholder="Unit" aria-label="Unit" />
           <Input className="h-8" value={m.normal ?? ""} onChange={(e) => upd(i, { normal: e.target.value || null })} placeholder="Normal" aria-label="Normal range" />
-          <label className="flex items-center gap-1 text-[0.72rem]"><Checkbox checked={m.abnormal} disabled={!editable} onCheckedChange={(v) => upd(i, { abnormal: !!v })} /> Abnormal</label>
+          <label className="flex items-center gap-1 text-[0.74rem]"><Checkbox checked={m.abnormal} disabled={!editable} onCheckedChange={(v) => upd(i, { abnormal: !!v })} /> Abnormal</label>
           {editable ? <Button size="icon-xs" variant="ghost" aria-label="Remove measurement" onClick={() => onChange(rows.filter((_, j) => j !== i))}><Trash2 /></Button> : <span />}
         </div>
       ))}

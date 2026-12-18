@@ -66,7 +66,7 @@ export default function PlatformDashboard() {
             {data.recent.map((r) => (
               <div key={r.id} className="px-5 py-2.5">
                 <div className="text-[0.82rem]">{r.summary}</div>
-                <div className="mt-0.5 text-[0.7rem] text-muted-foreground" title={fmtDateTime(r.at)}>{r.user_email ?? "system"} · {fmtRelative(r.at)}</div>
+                <div className="mt-0.5 text-[0.74rem] text-muted-foreground" title={fmtDateTime(r.at)}>{r.user_email ?? "system"} · {fmtRelative(r.at)}</div>
               </div>
             ))}
           </div>

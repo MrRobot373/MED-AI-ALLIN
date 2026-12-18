@@ -118,7 +118,7 @@ export function PlanSection() {
                           <TD key={m.key} className="text-center">
                             <div className="inline-flex flex-col items-center gap-1">
                               <Checkbox checked={on} onCheckedChange={(v) => flipPerson(p.id, m.key, v === true)} aria-label={`${m.label} for ${p.full_name}`} />
-                              {on && p.own_off.includes(m.key) && <span className="text-[0.65rem] text-muted-foreground">Hidden by them</span>}
+                              {on && p.own_off.includes(m.key) && <span className="text-[0.74rem] text-muted-foreground">Hidden by them</span>}
                             </div>
                           </TD>
                         );

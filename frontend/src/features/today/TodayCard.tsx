@@ -48,10 +48,10 @@ function TodayRow({ a }: { a: Appointment }) {
         <div className="flex flex-wrap items-center gap-1.5">
           <TokenBadge a={a} />
           <Link to={`/patients/${a.patient_id}`} className="truncate text-[0.85rem] font-semibold hover:underline">{a.patient?.name}</Link>
-          <span className="text-[0.7rem] text-muted-foreground">{a.patient?.age ?? "—"} y · {sexLabel(a.patient?.sex ?? "unknown")}</span>
-          <span className={cn("rounded-full px-2 py-0.5 text-[0.65rem] font-medium", STATUS_STYLE[a.status])}>{STATUS_LABEL[a.status]}</span>
+          <span className="text-[0.74rem] text-muted-foreground">{a.patient?.age ?? "—"} y · {sexLabel(a.patient?.sex ?? "unknown")}</span>
+          <span className={cn("rounded-full px-2 py-0.5 text-[0.74rem] font-medium", STATUS_STYLE[a.status])}>{STATUS_LABEL[a.status]}</span>
         </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[0.72rem] text-muted-foreground">
+        <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[0.74rem] text-muted-foreground">
           <span className="truncate">{a.reason ?? "No reason given"}</span>
           {c?.conditions.slice(0, 2).map((x) => <Badge key={x} tone="neutral" className="max-w-[10rem] truncate">{x}</Badge>)}
           {!!c?.results_back && <Badge tone="warning"><FlaskConical /> {c.results_back} result back</Badge>}

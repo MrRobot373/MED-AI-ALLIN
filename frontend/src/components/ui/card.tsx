@@ -13,7 +13,7 @@ export function CardHeader({
       <div className="flex min-w-0 items-start gap-3">
         {icon && <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-soft-foreground ring-1 ring-primary/10 [&_svg]:size-4">{icon}</div>}
         <div className="min-w-0">
-          <h3 className="truncate text-[0.95rem] font-semibold tracking-tight">{title}</h3>
+          <h2 className="truncate text-[0.95rem] font-semibold tracking-tight">{title}</h2>
           {description && <p className="mt-0.5 text-[0.8rem] text-muted-foreground">{description}</p>}
         </div>
       </div>

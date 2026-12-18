@@ -69,7 +69,7 @@ export function OrderForm({ patientId, encounterId, onDone }: { patientId: strin
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap gap-1.5">
-        {QUICK_TESTS.map((t) => <button key={t} type="button" onClick={() => quick(t)} className={cn("rounded-full border px-2.5 py-1 text-[0.72rem] font-medium transition", test === t || (chosen && matches(chosen, t)) ? "border-strong bg-strong text-strong-foreground" : "text-muted-foreground hover:border-primary/40 hover:text-foreground")}>{t}</button>)}
+        {QUICK_TESTS.map((t) => <button key={t} type="button" onClick={() => quick(t)} className={cn("rounded-full border px-2.5 py-1 text-[0.74rem] font-medium transition", test === t || (chosen && matches(chosen, t)) ? "border-strong bg-strong text-strong-foreground" : "text-muted-foreground hover:border-primary/40 hover:text-foreground")}>{t}</button>)}
       </div>
       <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
         <Input value={test} onChange={(e) => setTest(e.target.value)} placeholder={items.length ? "Search the hospital's tests — e.g. x-ray chest, usg abdomen, hba1c" : "Test or scan — e.g. USG abdomen, MRI lumbar spine"}
@@ -139,12 +139,12 @@ export function OrderRow({ order, canWrite, canAI: canAIProp }: { order: Order; 
             <Badge tone={st.tone}>{st.label}</Badge>
             {order.urgency !== "routine" && <Badge tone="danger">{URGENCY[order.urgency]?.label ?? order.urgency}</Badge>}
           </div>
-          <div className="mt-0.5 text-[0.72rem] text-muted-foreground">
+          <div className="mt-0.5 text-[0.74rem] text-muted-foreground">
             {order.number ? <span className="font-mono">{order.number} · </span> : null}
             Ordered {fmtDate(order.ordered_at)}{order.department ? ` · ${order.department.name}` : ""}{order.scheduled_for && order.status === "scheduled" ? ` · on ${fmtDate(order.scheduled_for, "d MMM, HH:mm")}` : ""}
             {order.result_at ? ` · result ${fmtDate(order.result_at)}` : ""}{order.verified_by ? ` · verified by ${order.verified_by.full_name}` : ""}{order.reason ? ` · ${order.reason}` : ""}
           </div>
-          {order.status_note && order.status === "cancelled" && <p className="mt-0.5 text-[0.72rem] text-muted-foreground">Cancelled: {order.status_note}</p>}
+          {order.status_note && order.status === "cancelled" && <p className="mt-0.5 text-[0.74rem] text-muted-foreground">Cancelled: {order.status_note}</p>}
           {order.result_document && (
             <Link to={`/patients/${order.patient_id}/documents?doc=${order.result_document.id}`} className="mt-1.5 inline-flex items-center gap-1 text-[0.78rem] font-medium text-primary hover:underline"><FileSearch className="size-3.5" /> {order.result_document.title}</Link>
           )}

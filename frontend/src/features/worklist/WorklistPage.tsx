@@ -178,7 +178,7 @@ function WorklistItem({ row, people }: { row: WorklistRow; people: Worklist["peo
 
   return (
     <div data-testid="worklist-row" data-status={row.status} data-order={row.number ?? row.id}
-      className={cn("rounded-xl border bg-card/70 p-3", row.urgency !== "routine" && active ? "border-danger/40" : "border-border/70", !active && "opacity-80")}>
+      className={cn("rounded-xl border bg-card/70 p-3", row.urgency !== "routine" && active ? "border-danger/40" : "border-border/70", !active && "bg-subtle/80")}>
       <div className="flex flex-col gap-3 md:flex-row md:items-start">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -192,7 +192,7 @@ function WorklistItem({ row, people }: { row: WorklistRow; people: Worklist["peo
             <span className="text-muted-foreground"> · {row.patient.mrn}{row.patient.age != null ? ` · ${row.patient.age} y` : ""}{row.patient.sex ? ` · ${sexLabel(row.patient.sex)}` : ""}</span>
           </div>
           {row.reason && <p className="text-[0.78rem]"><span className="text-muted-foreground">Asked:</span> {row.reason}</p>}
-          <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[0.72rem] text-muted-foreground">
+          <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[0.74rem] text-muted-foreground">
             {row.number && <span className="font-mono">{row.number}</span>}
             <span>Ordered {fmtRelative(row.ordered_at)}{row.ordered_by ? ` by ${row.ordered_by.full_name}` : ""}</span>
             {row.scheduled_for && <span className="font-medium text-foreground"><CalendarClock className="mr-0.5 inline size-3" />{fmtDateTime(row.scheduled_for)}</span>}

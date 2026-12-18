@@ -29,12 +29,12 @@ export function FindingList({ findings, dense, max }: { findings: Finding[]; den
             <div className="min-w-0">
               <span className={cn("font-semibold", m.text)}>{f.title}</span>
               <span className="text-foreground/80"> — {f.detail}</span>
-              {f.basis && !dense && <div className="mt-0.5 text-[0.7rem] text-muted-foreground">Based on: {f.basis}</div>}
+              {f.basis && !dense && <div className="mt-0.5 text-[0.74rem] text-muted-foreground">Based on: {f.basis}</div>}
             </div>
           </li>
         );
       })}
-      {max && findings.length > max && <li className="pl-2 text-[0.72rem] text-muted-foreground">+{findings.length - max} more</li>}
+      {max && findings.length > max && <li className="pl-2 text-[0.74rem] text-muted-foreground">+{findings.length - max} more</li>}
     </ul>
   );
 }
@@ -43,7 +43,7 @@ export function FindingList({ findings, dense, max }: { findings: Finding[]; den
 export function RunMeta({ run, onRerun, busy, label = "Regenerate" }: { run: CopilotRun | null | undefined; onRerun?: () => void; busy?: boolean; label?: string }) {
   if (!run) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2 text-[0.7rem] text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-2 text-[0.74rem] text-muted-foreground">
       <Sparkles className="size-3 text-primary" />
       <span>{run.model ?? "AI"} · {fmtRelative(run.created_at)}{run.latency_ms ? ` · ${(run.latency_ms / 1000).toFixed(1)} s` : ""}</span>
       <Badge tone="outline">Draft · verify before acting</Badge>
@@ -73,5 +73,5 @@ export function Bullets({ items, className }: { items: string[]; className?: str
 }
 
 export function MiniHeading({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
-  return <div className="mb-1.5 flex items-center gap-1.5 text-[0.7rem] font-semibold uppercase tracking-wide text-muted-foreground [&_svg]:size-3.5">{icon}{children}</div>;
+  return <div className="mb-1.5 flex items-center gap-1.5 text-[0.74rem] font-semibold uppercase tracking-wide text-muted-foreground [&_svg]:size-3.5">{icon}{children}</div>;
 }

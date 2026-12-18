@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import math
 import threading
+from urllib.parse import urlparse
 
 import httpx
 
@@ -27,6 +28,12 @@ def _normalize(vec: list[float]) -> list[float]:
     return [v / norm for v in vec]
 
 
+def _needs_input_type(base_url: str) -> bool:
+    """NVIDIA API catalogue / NIM endpoints (OpenAI-shaped, but asymmetric embedders need input_type)."""
+    host = (urlparse(base_url).hostname or "").lower()
+    return host.endswith(".nvidia.com") or host == "nvidia.com"
+
+
 class Embedder:
     def __init__(self, cfg: EmbeddingConfig):
         self.cfg = cfg
@@ -34,17 +41,17 @@ class Embedder:
     async def embed_documents(self, texts: list[str]) -> list[list[float]]:
         out: list[list[float]] = []
         for i in range(0, len(texts), self.cfg.batch_size):
-            out.extend(await self._embed(texts[i : i + self.cfg.batch_size]))
+            out.extend(await self._embed(texts[i : i + self.cfg.batch_size], "passage"))
         return [_normalize(v) for v in out]
 
     async def embed_query(self, text: str) -> list[float]:
         query = f"{self.cfg.query_instruction}{text}" if self.cfg.query_instruction else text
-        return _normalize((await self._embed([query]))[0])
+        return _normalize((await self._embed([query], "query"))[0])
 
     async def dimension(self) -> int:
         return len(await self.embed_query("dimension probe"))
 
-    async def _embed(self, texts: list[str]) -> list[list[float]]:
+    async def _embed(self, texts: list[str], kind: str = "passage") -> list[list[float]]:
         if not texts:
             return []
         if self.cfg.provider == "local":
@@ -60,6 +67,9 @@ class Embedder:
             url, payload = f"{base}/api/embed", {"model": self.cfg.model, "input": texts}
         else:
             url, payload = f"{base}/embeddings", {"model": self.cfg.model, "input": texts}
+            if _needs_input_type(base):
+                # NVIDIA's retrieval embedders want to know query from passage, and refuse text over their limit
+                payload |= {"input_type": kind, "truncate": "END"}
         try:
             async with httpx.AsyncClient(timeout=120) as client:
                 resp = await client.post(url, json=payload, headers=headers)

@@ -40,11 +40,11 @@ export function InboxRow({ item, compact }: { item: InboxItem; compact?: boolean
       <div className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg", meta.tone)}><meta.icon className="size-4" /></div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Link to={openTo} className="truncate text-sm font-medium hover:underline">{item.title}</Link>
+          <Link to={openTo} className="inline-flex min-h-6 items-center truncate text-sm font-medium hover:underline">{item.title}</Link>
           {item.priority === "high" && <Badge tone="danger">Urgent</Badge>}
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-          {item.patient_name && <Link to={`/patients/${item.patient_id}`} className="font-medium text-foreground/80 hover:underline">{item.patient_name}</Link>}
+          {item.patient_name && <Link to={`/patients/${item.patient_id}`} className="inline-flex min-h-6 items-center font-medium text-foreground/80 hover:underline">{item.patient_name}</Link>}
           {item.mrn && <span>{item.mrn}</span>}
           {item.detail && <span className="truncate">· {item.detail}</span>}
           <span>· {fmtRelative(item.at)}</span>

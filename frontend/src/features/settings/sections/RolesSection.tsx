@@ -77,7 +77,7 @@ export function RolesSection() {
     <Card className="overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-[var(--card-pad)] py-4">
         <div>
-          <h3 className="flex items-center gap-2 text-[0.95rem] font-semibold"><ShieldCheck className="size-4 text-primary" /> Roles</h3>
+          <h2 className="flex items-center gap-2 text-[0.95rem] font-semibold"><ShieldCheck className="size-4 text-primary" /> Roles</h2>
           <p className="text-[0.8rem] text-muted-foreground">A role is what someone may do. Where it applies (whole hospital or only some doctors and departments) is set per person under Users.</p>
         </div>
         <div className="flex items-center gap-2">
@@ -87,7 +87,7 @@ export function RolesSection() {
       </div>
       {isLoading ? <div className="p-4"><Skeleton className="h-40" /></div> : (
         <Table>
-          <THead><TR><TH>Role</TH><TH>Can</TH><TH>People</TH><TH /></TR></THead>
+          <THead><TR><TH>Role</TH><TH>Can</TH><TH>People</TH><TH><span className="sr-only">Actions</span></TH></TR></THead>
           <TBody>
             {roles?.map((r) => (
               <TR key={r.id ?? r.key}>
@@ -145,7 +145,7 @@ export function RolesSection() {
                         return (
                           <label key={p.key} className="flex items-start gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
                             <Checkbox className="mt-0.5" disabled={implied || adminOnly} checked={implied || edit.permissions.includes(p.key)} onCheckedChange={(v) => toggle(p.key, v === true)} />
-                            <span>{p.label}{p.planned && <span className="ml-1.5 text-[0.68rem] text-muted-foreground">(coming with the module)</span>}{implied && <span className="ml-1.5 text-[0.68rem] text-muted-foreground">(included)</span>}</span>
+                            <span>{p.label}{p.planned && <span className="ml-1.5 text-[0.74rem] text-muted-foreground">(coming with the module)</span>}{implied && <span className="ml-1.5 text-[0.74rem] text-muted-foreground">(included)</span>}</span>
                           </label>
                         );
                       })}

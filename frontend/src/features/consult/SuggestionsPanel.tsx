@@ -82,7 +82,7 @@ export function SuggestionsPanel({ encounterId, run, onAdd, beforeRun }: {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[0.9rem] font-semibold">{s.drug}</span>
                     <Badge tone={KIND[s.kind].tone}>{KIND[s.kind].label}</Badge>
-                    <span className={cn("flex items-center gap-1 text-[0.72rem] font-semibold", m.text)}><m.icon className="size-3.5" /> {m.label}</span>
+                    <span className={cn("flex items-center gap-1 text-[0.74rem] font-semibold", m.text)}><m.icon className="size-3.5" /> {m.label}</span>
                   </div>
                   <div className="mt-0.5 text-[0.78rem] text-muted-foreground">{[s.dose, s.frequency, s.duration_days ? `${s.duration_days} days` : null, s.instructions].filter(Boolean).join(" · ")}{s.generic_label ? ` — ${s.generic_label}` : ""}</div>
                   {s.reason && <p className="mt-1 text-[0.8rem]">{s.reason}</p>}

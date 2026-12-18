@@ -123,7 +123,7 @@ export default function ResultsTab() {
           </Card>
           <Card className="overflow-hidden">
             <Table>
-              <THead><TR><TH>Date</TH><TH>Value</TH><TH>Range</TH><TH>Flag</TH><TH>Source</TH><TH /></TR></THead>
+              <THead><TR><TH>Date</TH><TH>Value</TH><TH>Range</TH><TH>Flag</TH><TH>Source</TH><TH><span className="sr-only">Actions</span></TH></TR></THead>
               <TBody>
                 {series.points.slice().reverse().map((p) => (
                   <TR key={p.id}>
@@ -135,7 +135,7 @@ export default function ResultsTab() {
                       {p.document_id ? (
                         <Link to={`../documents?doc=${p.document_id}`} relative="path" className="group block text-xs" title={p.excerpt ?? ""}>
                           <span className="flex items-center gap-1 font-medium text-primary group-hover:underline"><FileText className="size-3" /> Report{p.page ? `, page ${p.page}` : ""}</span>
-                          {p.excerpt && <span className="block truncate font-mono text-[0.68rem] text-muted-foreground">{p.excerpt}</span>}
+                          {p.excerpt && <span className="block truncate font-mono text-[0.74rem] text-muted-foreground">{p.excerpt}</span>}
                         </Link>
                       ) : <span className="text-xs text-muted-foreground">Entered manually</span>}
                     </TD>

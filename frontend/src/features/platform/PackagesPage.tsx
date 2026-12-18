@@ -27,8 +27,8 @@ export default function PackagesPage() {
               <Card key={p.id} className={cn("flex flex-col p-5", !p.is_active && "opacity-60")}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2"><h3 className="truncate font-semibold tracking-tight">{p.name}</h3>{!p.is_active && <Badge>Retired</Badge>}</div>
-                    <div className="font-mono text-[0.7rem] text-muted-foreground">{p.code}</div>
+                    <div className="flex items-center gap-2"><h2 className="truncate font-semibold tracking-tight">{p.name}</h2>{!p.is_active && <Badge>Retired</Badge>}</div>
+                    <div className="font-mono text-[0.74rem] text-muted-foreground">{p.code}</div>
                   </div>
                   <Button size="sm" variant="ghost" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`}><Pencil /> Edit</Button>
                 </div>
@@ -36,13 +36,13 @@ export default function PackagesPage() {
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {p.modules.map((m) => <Badge key={m} tone={labels[m]?.planned ? "outline" : "primary"}>{labels[m]?.label ?? m}</Badge>)}
                 </div>
-                {(p.customization ?? []).length > 0 && <div className="mt-2 text-[0.72rem] text-muted-foreground">Customize: {(catalogue?.customization ?? []).filter((c) => p.customization.includes(c.key)).map((c) => c.key === "white_label" ? "white-label" : c.key === "menus" ? "menus" : "own fields").join(", ")}</div>}
+                {(p.customization ?? []).length > 0 && <div className="mt-2 text-[0.74rem] text-muted-foreground">Customize: {(catalogue?.customization ?? []).filter((c) => p.customization.includes(c.key)).map((c) => c.key === "white_label" ? "white-label" : c.key === "menus" ? "menus" : "own fields").join(", ")}</div>}
                 <dl className="mt-4 grid grid-cols-3 gap-x-3 gap-y-2 border-t pt-3 text-xs">
                   {(catalogue?.limits ?? Object.keys(LIMIT_LABEL)).map((k) => (
                     <div key={k} className="min-w-0"><dt className="truncate text-muted-foreground">{LIMIT_LABEL[k] ?? k}</dt><dd className="num font-medium">{p.limits[k] ?? "No limit"}</dd></div>
                   ))}
                 </dl>
-                <div className="mt-auto pt-3 text-[0.7rem] text-muted-foreground">{p.hospitals === 1 ? "1 hospital" : `${p.hospitals} hospitals`} on this package</div>
+                <div className="mt-auto pt-3 text-[0.74rem] text-muted-foreground">{p.hospitals === 1 ? "1 hospital" : `${p.hospitals} hospitals`} on this package</div>
               </Card>
             ))}
           </div>

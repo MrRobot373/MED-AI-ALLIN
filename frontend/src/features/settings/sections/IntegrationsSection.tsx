@@ -52,7 +52,7 @@ export function IntegrationsSection() {
       <SettingsCard title={<span className="flex items-center gap-2"><KeyRound className="size-4 text-primary" /> API keys</span>} footer={<Button size="sm" onClick={() => setTokenOpen(true)}><Plus /> New key</Button>}>
         {tokens.length === 0 ? <p className="text-sm text-muted-foreground">No keys yet.</p> : (
           <Table>
-            <THead><TR><TH>Name</TH><TH>Can</TH><TH>Last used</TH><TH /></TR></THead>
+            <THead><TR><TH>Name</TH><TH>Can</TH><TH>Last used</TH><TH><span className="sr-only">Actions</span></TH></TR></THead>
             <TBody>
               {tokens.map((t) => (
                 <TR key={t.id}>

@@ -30,7 +30,7 @@ export function ConsoleMark() {
       <img src="/brand-mark.svg" alt="" className="size-9 shrink-0 rounded-xl bg-white object-contain p-0.5 shadow-xs ring-1 ring-black/5" />
       <div className="min-w-0 leading-tight">
         <div className="truncate text-[1.05rem] font-semibold tracking-tight">MED-AI</div>
-        <div className="truncate text-[0.7rem] text-muted-foreground">Provider console</div>
+        <div className="truncate text-[0.74rem] text-muted-foreground">Provider console</div>
       </div>
     </div>
   );

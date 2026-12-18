@@ -37,7 +37,7 @@ export function ConversationList({ items, activeId, onSelect, loading }: { items
     <div className="space-y-4 p-2">
       {groups.map(([g, list]) => (
         <div key={g}>
-          <div className="text-label px-2 pb-1 !text-[0.65rem]">{g}</div>
+          <div className="text-label px-2 pb-1 !text-[0.74rem]">{g}</div>
           {list.map((c) => (
             <div key={c.id} className={cn("group flex items-center rounded-lg pr-1 transition-colors", c.id === activeId ? "bg-primary-soft text-primary-soft-foreground" : "hover:bg-muted")}>
               <button onClick={() => onSelect(c.id)} className="flex min-w-0 flex-1 items-center gap-2 px-2.5 py-2 text-left text-[0.82rem]">
@@ -94,7 +94,8 @@ export default function AssistantPage() {
 
   return (
     <div className="glass flex h-[calc(100vh-112px)] min-h-[560px] overflow-hidden rounded-3xl border border-white/70 shadow-card dark:border-white/[0.06]">
-      <aside className="hidden w-72 shrink-0 flex-col border-r border-border/70 bg-subtle/60 md:flex">
+      <h1 className="sr-only">Assistant</h1>
+      <aside aria-label="Conversations" className="hidden w-72 shrink-0 flex-col border-r border-border/70 bg-subtle/60 md:flex">
         <div className="space-y-2 border-b p-3">
           <Button className="w-full" onClick={() => setNewOpen(true)}><MessageSquarePlus /> New conversation</Button>
           <Input icon={<Search />} placeholder="Search conversations" value={q} onChange={(e) => setQ(e.target.value)} className="[&_input]:h-8" />

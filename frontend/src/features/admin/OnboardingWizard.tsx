@@ -112,7 +112,7 @@ export function OnboardingWizard({ open, onOpenChange }: { open: boolean; onOpen
             <Field label="Logo" hint="Shown in the app and on prescriptions. A square image works best.">
               <div className="flex items-center gap-3">
                 {logo ? <img src={logo} alt="Logo" className="size-14 rounded-lg border object-contain" /> : <div className="flex size-14 items-center justify-center rounded-lg border border-dashed text-muted-foreground"><ImagePlus className="size-5" /></div>}
-                <label className="cursor-pointer text-sm text-primary hover:underline">Choose an image<input type="file" accept="image/*" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setLogo(await resizeLogo(f)); }} /></label>
+                <label className="cursor-pointer text-sm font-medium text-primary-soft-foreground underline-offset-2 hover:underline">Choose an image<input type="file" accept="image/*" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setLogo(await resizeLogo(f)); }} /></label>
                 {logo && <button className="text-xs text-muted-foreground hover:text-danger" onClick={() => setLogo(null)}>Remove</button>}
               </div>
             </Field>

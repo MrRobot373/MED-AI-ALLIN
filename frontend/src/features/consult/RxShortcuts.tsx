@@ -73,7 +73,7 @@ export function RxShortcuts({ patientId, current, onApply }: {
       </div>
       {quick.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[0.72rem] text-muted-foreground">Quick add:</span>
+          <span className="text-[0.74rem] text-muted-foreground">Quick add:</span>
           {quick.map((q) => (
             <button key={q.drug} onClick={() => onApply([q])} title={[q.dose, q.frequency, q.duration_days ? `${q.duration_days} days` : ""].filter(Boolean).join(" · ")}
               className="inline-flex items-center gap-1 rounded-full border bg-card px-2.5 py-1 text-[0.76rem] hover:border-primary/50 hover:bg-primary-soft/40">

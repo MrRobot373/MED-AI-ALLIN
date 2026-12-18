@@ -38,7 +38,7 @@ function AssistantBubble({ m, onCite, activeCite, selected, onSelect, onFeedback
           <div className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger-foreground"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><div><div className="font-medium">No answer was generated</div><div className="opacity-90">{m.trace?.error ?? "The AI service failed."} Nothing was answered without evidence.</div></div></div>
         ) : <Markdown onCite={onCite} activeCitation={selected ? activeCite : null}>{m.content}</Markdown>}
         {m.status !== "error" && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[0.7rem] text-muted-foreground">
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[0.74rem] text-muted-foreground">
             {m.citations.length > 0 && <Button size="xs" variant="ghost" className="h-6 px-1.5" onClick={(e) => { e.stopPropagation(); onSelect(); }}><BookOpenText /> {m.citations.filter((c) => c.cited).length} cited · {m.citations.length} retrieved</Button>}
             <Button size="xs" variant="ghost" className="h-6 px-1.5" onClick={(e) => { e.stopPropagation(); onTrace(); }}><ListTree /> Why this answer</Button>
             {gen?.citation_coverage != null && <span className="px-1">{Math.round(gen.citation_coverage * 100)}% cited</span>}
@@ -205,13 +205,13 @@ export function ChatView({ conversationId, patient, onCreated, className }: { co
                 <Button type="submit" size="icon" disabled={!input.trim()} aria-label="Send" className="rounded-xl"><ArrowUp /></Button>
               )}
             </div>
-            <p className="mt-2 text-center text-[0.7rem] text-muted-foreground">Enter to send · Shift+Enter for a new line · AI output is decision support and must be verified against the cited sources.</p>
+            <p className="mt-2 text-center text-[0.74rem] text-muted-foreground">Enter to send · Shift+Enter for a new line · AI output is decision support and must be verified against the cited sources.</p>
           </form>
         </div>
       </div>
 
       {showEvidence && (
-        <aside className="hidden w-[380px] shrink-0 border-l bg-subtle lg:block">
+        <aside aria-label="Sources" className="hidden w-[380px] shrink-0 border-l bg-subtle lg:block">
           <EvidencePanel sources={evidenceSources} trace={evidenceTrace} activeLabel={activeCite} tab={tab} onTab={setTab} onOpenDocument={setDocId} />
         </aside>
       )}

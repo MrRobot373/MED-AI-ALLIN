@@ -62,19 +62,19 @@ function AttentionTile({ p }: { p: AttentionPatient }) {
         <span className="min-w-0 flex-1 truncate text-[0.82rem] font-semibold">{p.full_name}</span>
         <ChevronRight className="size-3.5 text-muted-foreground transition group-hover:translate-x-0.5" />
       </div>
-      <div className="mt-0.5 text-[0.68rem] text-muted-foreground">{p.mrn} · {p.age ?? "—"} y · {sexLabel(p.sex)}</div>
+      <div className="mt-0.5 text-[0.74rem] text-muted-foreground">{p.mrn} · {p.age ?? "—"} y · {sexLabel(p.sex)}</div>
       {m ? (
         <>
           <div className="mt-2 flex items-baseline justify-between gap-2">
-            <span className="truncate text-[0.72rem] text-muted-foreground">{m.name}</span>
-            <span className={cn("shrink-0 text-[0.68rem] font-medium", TONE_TEXT[st!.tone])}>{st!.label}</span>
+            <span className="truncate text-[0.74rem] text-muted-foreground">{m.name}</span>
+            <span className={cn("shrink-0 text-[0.74rem] font-medium", TONE_TEXT[st!.tone])}>{st!.label}</span>
           </div>
-          <div className="text-lg font-semibold num">{fmtNum(m.value)}<span className="ml-1 text-[0.68rem] font-normal text-muted-foreground">{m.unit}</span></div>
+          <div className="text-lg font-semibold num">{fmtNum(m.value)}<span className="ml-1 text-[0.74rem] font-normal text-muted-foreground">{m.unit}</span></div>
           <RangeBar value={m.value} low={m.ref_low} high={m.ref_high} className="mt-1.5" />
         </>
       ) : p.score ? (
         <div className="mt-2">
-          <div className="text-[0.72rem] text-muted-foreground">{p.score.name}</div>
+          <div className="text-[0.74rem] text-muted-foreground">{p.score.name}</div>
           <div className="text-lg font-semibold num">{p.score.value}</div>
           <LevelBar level={p.score.level} levels={p.score.levels} className="mt-2" />
         </div>
@@ -188,9 +188,9 @@ export default function HomePage() {
           <Card>
             <Tabs defaultValue="inbox">
               <div className="flex flex-wrap items-center justify-between gap-3 px-[var(--card-pad)] pt-[var(--card-pad)]">
-                <h3 className="text-[0.95rem] font-semibold tracking-tight">Work queue</h3>
+                <h2 className="text-[0.95rem] font-semibold tracking-tight">Work queue</h2>
                 <TabsList>
-                  <TabsTrigger value="inbox"><Inbox /> Inbox {open > 0 && <span className="rounded-full bg-strong px-1.5 text-[0.65rem] text-strong-foreground num">{open}</span>}</TabsTrigger>
+                  <TabsTrigger value="inbox"><Inbox /> Inbox {open > 0 && <span className="rounded-full bg-strong px-1.5 text-[0.74rem] text-strong-foreground num">{open}</span>}</TabsTrigger>
                   <TabsTrigger value="recent"><Clock /> Recent</TabsTrigger>
                   <TabsTrigger value="chats"><MessagesSquare /> Conversations</TabsTrigger>
                   <TabsTrigger value="activity"><Activity /> Activity</TabsTrigger>

@@ -29,7 +29,7 @@ export function StatTile({ label, value, hint }: { label: string; value: number 
     <div className="glass rounded-2xl border border-white/70 p-4 shadow-card dark:border-white/[0.06]">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className="mt-1 text-2xl font-semibold tracking-tight num">{value}</div>
-      {hint && <div className="mt-0.5 text-[0.7rem] text-muted-foreground">{hint}</div>}
+      {hint && <div className="mt-0.5 text-[0.74rem] text-muted-foreground">{hint}</div>}
     </div>
   );
 }

@@ -84,7 +84,7 @@ export function AppearanceSection() {
             <div className="rounded-lg border bg-card p-2.5"><div className="text-xs text-muted-foreground">HbA1c</div><div className="font-semibold num">8.4 %</div><Badge tone="danger" className="mt-1">High</Badge></div>
             <div className="rounded-lg border bg-card p-2.5"><div className="text-xs text-muted-foreground">eGFR</div><div className="font-semibold num">44</div><Badge tone="warning" className="mt-1">Low</Badge></div>
           </div>
-          <p className="text-sm">Kidney function has declined <span className="rounded bg-info-soft px-1 font-mono text-[0.68rem] font-semibold text-info-foreground">P1</span> and HbA1c is above target <span className="rounded bg-primary-soft px-1 font-mono text-[0.68rem] font-semibold text-primary-soft-foreground">K2</span>.</p>
+          <p className="text-sm">Kidney function has declined <span className="rounded bg-info-soft px-1 font-mono text-[0.74rem] font-semibold text-info-foreground">P1</span> and HbA1c is above target <span className="rounded bg-primary-soft px-1 font-mono text-[0.74rem] font-semibold text-primary-soft-foreground">K2</span>.</p>
           <div className="flex gap-2"><Button size="sm">Primary</Button><Button size="sm" variant="secondary">Secondary</Button><Button size="sm" variant="soft">Soft</Button></div>
         </div>
       </Card>

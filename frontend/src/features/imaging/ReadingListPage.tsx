@@ -71,7 +71,7 @@ function Row({ s }: { s: ImagingStudyRow }) {
         </div>
         <div className="text-right">
           <Badge tone={st.tone}>{st.label}</Badge>
-          <div className="mt-0.5 text-[0.72rem] text-muted-foreground">{s.signed_at ? `Signed ${fmtRelative(s.signed_at)}` : fmtRelative(s.created_at)}</div>
+          <div className="mt-0.5 text-[0.74rem] text-muted-foreground">{s.signed_at ? `Signed ${fmtRelative(s.signed_at)}` : fmtRelative(s.created_at)}</div>
         </div>
       </Link>
     </li>

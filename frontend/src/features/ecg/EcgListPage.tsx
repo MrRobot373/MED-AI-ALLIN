@@ -83,7 +83,7 @@ export function EcgRowItem({ r, showPatient = true }: { r: EcgRow; showPatient?:
         </div>
         <div className="text-right">
           <Badge tone={st.tone}>{st.label}</Badge>
-          <div className="mt-0.5 text-[0.72rem] text-muted-foreground">{r.signed_at ? `Signed ${fmtRelative(r.signed_at)}${r.signed_by ? ` · ${r.signed_by}` : ""}` : fmtRelative(r.recorded_at ?? r.created_at)}</div>
+          <div className="mt-0.5 text-[0.74rem] text-muted-foreground">{r.signed_at ? `Signed ${fmtRelative(r.signed_at)}${r.signed_by ? ` · ${r.signed_by}` : ""}` : fmtRelative(r.recorded_at ?? r.created_at)}</div>
         </div>
       </Link>
     </li>

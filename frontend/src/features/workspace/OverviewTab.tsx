@@ -57,7 +57,7 @@ function ScoreHeader({ scores, abnormal, total }: { scores: ClinicalScore[]; abn
                 <div className="mt-3 space-y-1.5">{s.inputs.map((x, k) => <div key={k} className="flex justify-between gap-3 text-xs"><span>{x.label}</span><span className="text-right text-muted-foreground">{x.value} · {x.source}{x.date ? `, ${fmtDate(x.date)}` : ""}</span></div>)}</div>
                 {s.missing.length > 0 && <div className="mt-3 rounded-md bg-warning-soft px-2 py-1.5 text-xs text-warning-foreground">Not documented: {s.missing.join(", ")}</div>}
                 {s.note && <p className="mt-2 text-xs text-muted-foreground">{s.note}</p>}
-                <p className="mt-2 text-[0.7rem] italic text-muted-foreground">{s.reference}</p>
+                <p className="mt-2 text-[0.74rem] italic text-muted-foreground">{s.reference}</p>
               </PopoverContent>
             </Popover>
           </div>
@@ -72,7 +72,7 @@ function ScoreHeader({ scores, abnormal, total }: { scores: ClinicalScore[]; abn
         {scores.length > 1 && (
           <div className="flex items-center gap-1">
             <Button size="icon-xs" variant="ghost" onClick={() => setI((i - 1 + scores.length) % scores.length)} aria-label="Previous score"><ChevronLeft /></Button>
-            <span className="text-[0.7rem] text-muted-foreground num">{i + 1}/{scores.length}</span>
+            <span className="text-[0.74rem] text-muted-foreground num">{i + 1}/{scores.length}</span>
             <Button size="icon-xs" variant="ghost" onClick={() => setI((i + 1) % scores.length)} aria-label="Next score"><ChevronRight /></Button>
           </div>
         )}
@@ -139,8 +139,8 @@ function ConcernTile({ s }: { s: TrendSeries }) {
     <Link to="../results" relative="path" className="group rounded-xl border border-border/70 bg-card/80 p-3 transition hover:border-primary/40 hover:shadow-card">
       <div className="flex items-center justify-between text-[0.8rem] font-medium">{s.name}<ChevronRight className="size-3.5 text-muted-foreground transition group-hover:translate-x-0.5" /></div>
       <div className="mt-2 flex items-baseline justify-between gap-2">
-        <span className="text-xl font-semibold num">{p.value !== null ? fmtNum(p.value) : p.text}<span className="ml-1 text-[0.7rem] font-normal text-muted-foreground">{s.unit}</span></span>
-        <span className={cn("flex items-center gap-1 text-[0.7rem] font-medium", TONE_TEXT[st.tone])}>{s.trend === "up" ? <TrendingUp className="size-3" /> : s.trend === "down" ? <TrendingDown className="size-3" /> : null}{st.label}</span>
+        <span className="text-xl font-semibold num">{p.value !== null ? fmtNum(p.value) : p.text}<span className="ml-1 text-[0.74rem] font-normal text-muted-foreground">{s.unit}</span></span>
+        <span className={cn("flex items-center gap-1 text-[0.74rem] font-medium", TONE_TEXT[st.tone])}>{s.trend === "up" ? <TrendingUp className="size-3" /> : s.trend === "down" ? <TrendingDown className="size-3" /> : null}{st.label}</span>
       </div>
       <RangeBar value={p.value} low={p.ref_low} high={p.ref_high} className="mt-2" />
     </Link>
@@ -227,9 +227,9 @@ export default function OverviewTab() {
           <Card>
             <Tabs key={actions.length ? "plan" : "meds"} defaultValue={actions.length ? "plan" : "meds"}>
               <div className="flex flex-wrap items-center justify-between gap-3 px-[var(--card-pad)] pt-[var(--card-pad)]">
-                <h3 className="text-[0.95rem] font-semibold tracking-tight">Care overview</h3>
+                <h2 className="text-[0.95rem] font-semibold tracking-tight">Care overview</h2>
                 <TabsList>
-                  <TabsTrigger value="plan"><ListChecks /> Action plan {actions.length > 0 && <span className="rounded-full bg-strong px-1.5 text-[0.65rem] text-strong-foreground num">{actions.length}</span>}</TabsTrigger>
+                  <TabsTrigger value="plan"><ListChecks /> Action plan {actions.length > 0 && <span className="rounded-full bg-strong px-1.5 text-[0.74rem] text-strong-foreground num">{actions.length}</span>}</TabsTrigger>
                   <TabsTrigger value="meds"><Pill /> Medications <span className="text-muted-foreground num">{meds.length}</span></TabsTrigger>
                   <TabsTrigger value="scores"><Gauge /> Scores <span className="text-muted-foreground num">{checks.length}</span></TabsTrigger>
                   <TabsTrigger value="problems"><HeartPulse /> Problems</TabsTrigger>
@@ -296,7 +296,7 @@ export default function OverviewTab() {
           <div className="card-pad space-y-3">
             {data.encounters.length === 0 ? <EmptyState compact title="No encounters recorded" /> : data.encounters.map((e) => (
               <div key={e.id} className="flex gap-3">
-                <div className="w-14 shrink-0 rounded-xl bg-muted/70 py-1.5 text-center"><div className="text-sm font-semibold leading-none">{fmtDate(e.started_at, "d")}</div><div className="text-[0.65rem] uppercase text-muted-foreground">{fmtDate(e.started_at, "MMM yy")}</div></div>
+                <div className="w-14 shrink-0 rounded-xl bg-muted/70 py-1.5 text-center"><div className="text-sm font-semibold leading-none">{fmtDate(e.started_at, "d")}</div><div className="text-[0.74rem] uppercase text-muted-foreground">{fmtDate(e.started_at, "MMM yy")}</div></div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-medium">{e.reason ?? "Encounter"}</span><Badge>{titleCase(e.type)}</Badge></div>
                   {e.notes && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{e.notes}</p>}

@@ -88,7 +88,7 @@ export function PrintSection() {
       <div className="xl:sticky xl:top-24 xl:self-start">
         <Card className="space-y-3 p-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-[0.95rem] font-semibold">Live preview</h3>
+            <h2 className="text-[0.95rem] font-semibold">Live preview</h2>
             {branches && branches.length > 1 && (
               <select aria-label="Preview branch" className="rounded-md border bg-card px-2 py-1 text-xs" value={branchId ?? ""} onChange={(e) => setBranchId(e.target.value || undefined)}>
                 <option value="">Main branch</option>
@@ -98,7 +98,7 @@ export function PrintSection() {
           </div>
           <div className="relative min-h-64 overflow-hidden rounded-lg border bg-white">
             {preview.url ? <img src={preview.url} alt="Prescription preview" className="w-full" /> : <Skeleton className="h-96" />}
-            {preview.busy && <div className="absolute right-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[0.65rem] text-white">Updating…</div>}
+            {preview.busy && <div className="absolute right-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[0.74rem] text-white">Updating…</div>}
           </div>
           {preview.error && <p className="text-xs text-danger">{preview.error}</p>}
           <p className="text-xs text-muted-foreground">Preview uses sample patient data. Save to apply it to every new print.</p>
@@ -133,12 +133,12 @@ export function BranchesSection() {
   return (
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between border-b px-[var(--card-pad)] py-4">
-        <div><h3 className="flex items-center gap-2 text-[0.95rem] font-semibold"><GitBranch className="size-4 text-primary" /> Branches</h3><p className="text-[0.8rem] text-muted-foreground">Each branch has its own day list, letterhead details and staff. Patient records are shared, so a patient can be seen at any branch.</p></div>
+        <div><h2 className="flex items-center gap-2 text-[0.95rem] font-semibold"><GitBranch className="size-4 text-primary" /> Branches</h2><p className="text-[0.8rem] text-muted-foreground">Each branch has its own day list, letterhead details and staff. Patient records are shared, so a patient can be seen at any branch.</p></div>
         <Button size="sm" onClick={() => setEdit({ ...EMPTY })}><Plus /> Add branch</Button>
       </div>
       {isLoading ? <div className="p-4"><Skeleton className="h-32" /></div> : (
         <Table>
-          <THead><TR><TH>Branch</TH><TH>Contact</TH><TH>Staff</TH><TH>Status</TH><TH /></TR></THead>
+          <THead><TR><TH>Branch</TH><TH>Contact</TH><TH>Staff</TH><TH>Status</TH><TH><span className="sr-only">Actions</span></TH></TR></THead>
           <TBody>
             {data?.map((b) => (
               <TR key={b.id}>
