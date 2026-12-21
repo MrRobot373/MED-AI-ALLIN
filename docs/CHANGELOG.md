@@ -2,6 +2,9 @@
 
 ## Test readiness (2026-12-18)
 
+- **Security (2026-12-21):** Vite 6.4.5 → 6.4.6 (critical advisory GHSA-p4f5-76q4-ffq7, development server only; the
+  product does not ship it) and semver 6.3.1 → 6.3.2 (moderate ReDoS). `npm audit`: 0 vulnerabilities.
+
 - **Accessibility:** heading order, contrast, table headers, landmarks and text size fixed; the axe sweep over 3 roles
   and 37 screens in both themes is clean.
 - **Windows:** text files are read and written as UTF-8 on every system; `scripts\run.bat` starts without reloading
