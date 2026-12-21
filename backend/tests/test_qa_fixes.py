@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 from datetime import date, timedelta
 
+import pytest
+
 from app.core.permissions import TEMPLATES
 from app.models import Medication
 from tests.conftest import create_patient, hdb
@@ -82,3 +84,20 @@ async def test_reading_a_report_holds_no_write_lock_while_waiting_for_the_ai(adm
     monkeypatch.setattr(indexing, "index_chunks", slow_index)
     await documents.process(doc_id, hdb().get(documents.Document, doc_id).hospital_id)
     assert seen == [True]
+
+
+def test_seed_runs_as_the_app_user_before_touching_data(monkeypatch):
+    """`docker compose exec app python -m app.seed …` runs as root. A file the seed wrote as root (the audit key)
+    could not be read by the app afterwards, and every sign-in failed. The seed now drops to the app's user first."""
+    import app.cli as cli
+    from app import seed
+
+    class Dropped(Exception):
+        pass
+
+    def fake_drop():
+        raise Dropped
+
+    monkeypatch.setattr(cli, "_drop_root", fake_drop)
+    with pytest.raises(Dropped):
+        seed.main(["seed", "demo"])

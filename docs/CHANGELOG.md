@@ -2,6 +2,9 @@
 
 ## Test readiness (2026-12-18)
 
+- **Fix (2026-12-21):** `python -m app.seed …` run with `docker compose exec` (as root) wrote the audit key as root, so
+  the app could not read it and every sign-in failed. The seed now runs as the app's user, like `app.cli` already did.
+  CI runners pinned to Ubuntu 24.04 (Playwright cannot install its browser on the new 26.04 image).
 - **Security (2026-12-21):** Vite 6.4.5 → 6.4.6 (critical advisory GHSA-p4f5-76q4-ffq7, development server only; the
   product does not ship it) and semver 6.3.1 → 6.3.2 (moderate ReDoS). `npm audit`: 0 vulnerabilities.
 

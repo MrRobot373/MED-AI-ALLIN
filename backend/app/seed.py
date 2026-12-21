@@ -610,6 +610,9 @@ async def _process_all(ids: list[str], hospital_id: str) -> None:
 
 
 def main(argv: list[str]) -> int:
+    from app.cli import _drop_root
+
+    _drop_root()  # `docker compose exec app python -m app.seed …` runs as root: files it writes must stay the app's
     configure_logging("INFO")
     from app.main import bootstrap, run_migrations
 
