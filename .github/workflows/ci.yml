@@ -6,7 +6,7 @@ on:
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: Playwright supports this image; ubuntu-latest moved to 26.04
     defaults: { run: { working-directory: backend } }
     steps:
       - uses: actions/checkout@v4
@@ -20,7 +20,7 @@ jobs:
 
   backend-postgres:
     # The same suite on PostgreSQL, the database for hosted and multi-process installs.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: Playwright supports this image; ubuntu-latest moved to 26.04
     defaults: { run: { working-directory: backend } }
     services:
       postgres:
@@ -47,7 +47,7 @@ jobs:
           alembic check
 
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: Playwright supports this image; ubuntu-latest moved to 26.04
     defaults: { run: { working-directory: frontend } }
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +60,7 @@ jobs:
       - run: npm run build
 
   security:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: Playwright supports this image; ubuntu-latest moved to 26.04
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -80,7 +80,7 @@ jobs:
 
   container:
     needs: [backend, frontend, security]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: Playwright supports this image; ubuntu-latest moved to 26.04
     steps:
       - uses: actions/checkout@v4
       - name: Build the demonstration image, start it and check it answers
@@ -104,7 +104,7 @@ jobs:
   bundle:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [container]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: Playwright supports this image; ubuntu-latest moved to 26.04
     steps:
       - uses: actions/checkout@v4
       - run: scripts/make-bundle.sh
