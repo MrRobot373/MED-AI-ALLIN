@@ -268,12 +268,12 @@ def reset_admin(hospital: Hospital, email: str | None, full_name: str | None) ->
     password = temporary_password()
     hdb = hospital_session(hospital.id)
     try:
-        q = select(User).where(User.role == "admin", User.is_support.is_(False))
+        q = select(User).where(User.role.in_(("admin", "doctor_admin")), User.is_support.is_(False))
         if email:
             q = select(User).where(func.lower(User.email) == email.strip().lower(), User.is_support.is_(False))
         user = hdb.scalars(q.order_by(User.created_at)).first()
         created = user is None
-        if not created and user.role != "admin":
+        if not created and user.role not in ("admin", "doctor_admin"):
             raise AppError("That person is not an administrator of this hospital.", status_code=422)
         if created:
             if not email:

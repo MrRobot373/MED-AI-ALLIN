@@ -160,7 +160,7 @@ def bootstrap() -> None:
                 User(
                     email=s.bootstrap_admin_email.lower(),
                     full_name=s.bootstrap_admin_name,
-                    role="admin",
+                    role=s.bootstrap_admin_role,
                     password_hash=hash_password(s.bootstrap_admin_password),
                     must_change_password=s.is_production,
                 )

@@ -12,6 +12,7 @@ import { RouteError } from "./RouteError";
 const HomePage = lazy(() => import("@/features/home/HomePage"));
 const DisplayPage = lazy(() => import("@/features/queue/DisplayPage"));
 const PhoneUploadPage = lazy(() => import("@/features/phone/PhoneUploadPage"));
+const VerifyPage = lazy(() => import("@/features/verify/VerifyPage"));
 const InboxPage = lazy(() => import("@/features/inbox/InboxPage"));
 const PatientsPage = lazy(() => import("@/features/patients/PatientsPage"));
 const PatientWorkspace = lazy(() => import("@/features/workspace/PatientWorkspace"));
@@ -92,6 +93,7 @@ export const router = createBrowserRouter([
   { path: "/platform/login", element: page(<PlatformLogin />), errorElement: <RouteError /> },
   { path: "/display/:key", element: page(<DisplayPage />), errorElement: <RouteError /> },
   { path: "/phone/:token", element: page(<PhoneUploadPage />), errorElement: <RouteError /> },
+  { path: "/verify/:kind/:id", element: page(<VerifyPage />), errorElement: <RouteError /> },
   {
     path: "/platform",
     element: page(<PlatformShell />),

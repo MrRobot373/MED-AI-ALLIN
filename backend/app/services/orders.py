@@ -369,6 +369,20 @@ def may_verify(db: Session, user: User, order: Order) -> bool:
     return user.can("admin.manage") or member_of(db, user, order.department_id)
 
 
+# A result is clinical data, not paperwork (Round 1, BUG-018). Department front-desk staff may file the result
+# paper only while the hospital has results verified before they reach the doctor: a technician or doctor then
+# checks it. With verification off, only those who may record results add them.
+RESULT_PERMISSIONS = ("vitals.write", "results.verify", "results.review")
+
+
+def may_enter_result(db: Session, user: User, order: Order) -> bool:
+    from app.services import runtime_config
+
+    if not may_work(db, user, order):
+        return False
+    return any(user.can(p) for p in RESULT_PERMISSIONS) or runtime_config.load(db).orders.verify_results
+
+
 def require_work(db: Session, user: User, order: Order) -> None:
     if order.department_id is None:
         raise AppError("This order is not with a department.", status_code=409, code="no_department")

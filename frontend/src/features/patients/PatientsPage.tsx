@@ -1,4 +1,5 @@
 import { AlertTriangle, FileUp, GitMerge, LayoutGrid, List, Search, UserPlus, Users } from "lucide-react";
+import { isAdmin } from "@/lib/roles";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -72,7 +73,7 @@ export default function PatientsPage() {
       <PageHeader
         title="Patients"
         description="Search the patient directory, open a chart, or register someone new."
-        actions={me?.role !== "viewer" && <div className="flex flex-wrap gap-2">{(me?.role === "admin" || me?.role === "clinician") && <Button variant="secondary" onClick={() => setDupOpen(true)}><GitMerge /> Duplicates</Button>}<Button variant="secondary" onClick={() => setImportOpen(true)}><FileUp /> Import</Button><Button onClick={() => setFormOpen(true)}><UserPlus /> Register patient</Button></div>}
+        actions={me?.role !== "viewer" && <div className="flex flex-wrap gap-2">{(isAdmin(me) || me?.role === "clinician") && <Button variant="secondary" onClick={() => setDupOpen(true)}><GitMerge /> Duplicates</Button>}<Button variant="secondary" onClick={() => setImportOpen(true)}><FileUp /> Import</Button><Button onClick={() => setFormOpen(true)}><UserPlus /> Register patient</Button></div>}
       />
       <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center">
         <Input icon={<Search />} placeholder="Search by name or MRN…" value={q} onChange={(e) => setQ(e.target.value)} className="lg:max-w-sm" />

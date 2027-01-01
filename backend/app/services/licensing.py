@@ -117,7 +117,7 @@ def seat_class(role: str, permissions: frozenset[str] | set[str] | list[str] | N
     from app.core.permissions import BUILTIN
 
     perms = set(BUILTIN.get(role, ())) if permissions is None else set(permissions)
-    if "clinical.treating" in perms:
+    if perms & {"clinical.treating", "imaging.verify", "ecg.sign"}:  # anyone who signs clinical reports is a doctor
         return "clinicians"
     if role == "admin":
         return None

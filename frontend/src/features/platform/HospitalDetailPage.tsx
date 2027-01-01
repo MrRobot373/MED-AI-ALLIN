@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import {
   Badge, Button, Card, CardBody, CardHeader, Dialog, DialogContent, EmptyState, Field, Input, KeyValue, PageHeader,
-  Select, Skeleton, Textarea,
+  Select, Skeleton, Switch, Textarea,
 } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { fmtDate, fmtDateTime, fmtNum, fmtRelative } from "@/lib/utils";
@@ -32,6 +32,11 @@ export default function HospitalDetailPage() {
     mutationFn: (v: string) => api<Hospital>(`/api/platform/hospitals/${id}`, { method: "PATCH", body: v === NONE ? { clear_package: true } : { package_id: v } }),
     onSuccess: (fresh) => { refresh(fresh); toast.success("Package changed"); },
     onError: err("Could not change the package"),
+  });
+  const setAiByAdmin = useMutation({
+    mutationFn: (v: boolean) => api<Hospital>(`/api/platform/hospitals/${id}`, { method: "PATCH", body: { ai_settings_by_admin: v } }),
+    onSuccess: (fresh) => { refresh(fresh); toast.success(fresh.ai_settings_by_admin ? "The hospital's administrator can change AI settings" : "AI settings are now managed from this console only"); },
+    onError: err("Could not change who manages AI settings"),
   });
   const reactivate = useMutation({
     mutationFn: () => api<Hospital>(`/api/platform/hospitals/${id}/reactivate`, { method: "POST" }),
@@ -134,6 +139,15 @@ export default function HospitalDetailPage() {
               <KeyValue label="City" value={[h.city, h.country].filter(Boolean).join(", ") || "—"} />
               <KeyValue label="Subscription" value={h.subscription_start || h.subscription_end ? `${h.subscription_start ? fmtDate(h.subscription_start) : "…"} – ${h.subscription_end ? fmtDate(h.subscription_end) : "open-ended"}` : "—"} />
               {h.notes && <p className="whitespace-pre-wrap pt-1 text-[0.8rem] text-muted-foreground">{h.notes}</p>}
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="AI settings" description="Models, API keys, search and embeddings of this hospital." />
+            <CardBody>
+              <label className="flex items-start justify-between gap-4 text-sm">
+                <span><span className="font-medium">The hospital's administrator may change them</span><span className="mt-0.5 block text-[0.8rem] text-muted-foreground">Off: they can see the settings but only you (this console, or a support session) can change them.</span></span>
+                <Switch checked={h.ai_settings_by_admin !== false} disabled={setAiByAdmin.isPending} onCheckedChange={(v) => setAiByAdmin.mutate(v)} aria-label="The hospital's administrator may change AI settings" />
+              </label>
             </CardBody>
           </Card>
           <Card>

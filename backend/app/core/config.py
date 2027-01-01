@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -92,6 +93,8 @@ class Settings(BaseSettings):
     bootstrap_admin_email: str = Field(default="admin@demo-clinic.example", alias="BOOTSTRAP_ADMIN_EMAIL")
     bootstrap_admin_password: str = Field(default="Admin@2026", alias="BOOTSTRAP_ADMIN_PASSWORD")
     bootstrap_admin_name: str = Field(default="Clinic Administrator", alias="BOOTSTRAP_ADMIN_NAME")
+    # "doctor_admin" when the first account is the clinic's own doctor, who also runs it
+    bootstrap_admin_role: Literal["admin", "doctor_admin"] = Field(default="admin", alias="BOOTSTRAP_ADMIN_ROLE")
     # The MED-AI provider's console (/platform). Its first superadmin is created at start-up when both are set,
     # or later with `python -m app.cli create-platform-admin`.
     platform_cookie_name: str = Field(default="medai_platform", alias="PLATFORM_COOKIE_NAME")

@@ -49,6 +49,10 @@ _HEAD = {
 _BUILTIN = {
     "administrator": "admin",
     "admin": "admin",
+    "doctor + administrator": "doctor_admin",
+    "doctor and administrator": "doctor_admin",
+    "doctor admin": "doctor_admin",
+    "doctor_admin": "doctor_admin",
     "clinician": "clinician",
     "doctor": "clinician",
     "read-only": "viewer",
@@ -136,7 +140,7 @@ async def import_staff(
                 if (dep_ids or works_for or scope_text.startswith("assign") or scope_text.startswith("only"))
                 else "hospital"
             )
-            if role_key == "admin":
+            if role_key in ("admin", "doctor_admin"):
                 scope = "hospital"
             res["scope"] = scope
             seen.add(res["email"])

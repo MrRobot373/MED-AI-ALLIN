@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.conftest import login, make_user
+from tests.conftest import login, make_user, pure_admin
 
 
 def test_overview_counts_and_alerts(admin, client):
@@ -21,6 +21,7 @@ def test_overview_counts_and_alerts(admin, client):
 
 
 def test_setup_checklist_and_finishing(admin):
+    pure_admin()  # with no doctor yet, "add your doctors" is still to do
     s = admin.get("/api/admin/setup").json()
     keys = {x["key"]: x for x in s["steps"]}
     assert keys["doctors"]["done"] is False and s["complete"] is False and s["finished"] is False

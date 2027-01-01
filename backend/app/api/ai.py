@@ -36,7 +36,7 @@ def _conv(db, user, conv_id: str) -> Conversation:
 
 
 @router.get("/conversations", response_model=list[ConversationOut], dependencies=[needs("ai_assistant")])
-def list_conversations(db: DB, user: ClinicalUser, patient_id: str | None = None):
+def list_conversations(db: DB, user: AIUser, patient_id: str | None = None):
     return chat.conversations_for(db, user, patient_id)
 
 
@@ -57,7 +57,7 @@ def create_conversation(body: ConversationIn, db: DB, user: AIUser):
 
 
 @router.get("/conversations/{conv_id}", dependencies=[needs("ai_assistant")])
-def read_conversation(conv_id: str, db: DB, user: ClinicalUser):
+def read_conversation(conv_id: str, db: DB, user: AIUser):
     c = _conv(db, user, conv_id)
     patient = db.get(Patient, c.patient_id) if c.patient_id else None
     return {
@@ -68,7 +68,7 @@ def read_conversation(conv_id: str, db: DB, user: ClinicalUser):
 
 
 @router.patch("/conversations/{conv_id}", response_model=ConversationOut, dependencies=[needs("ai_assistant")])
-def update_conversation(conv_id: str, body: ConversationUpdate, db: DB, user: ClinicalUser):
+def update_conversation(conv_id: str, body: ConversationUpdate, db: DB, user: AIUser):
     c = _conv(db, user, conv_id)
     for k, v in body.model_dump(exclude_unset=True).items():
         setattr(c, k, v)
@@ -77,7 +77,7 @@ def update_conversation(conv_id: str, body: ConversationUpdate, db: DB, user: Cl
 
 
 @router.delete("/conversations/{conv_id}", status_code=204, dependencies=[needs("ai_assistant")])
-def delete_conversation(conv_id: str, db: DB, user: ClinicalUser):
+def delete_conversation(conv_id: str, db: DB, user: AIUser):
     db.delete(_conv(db, user, conv_id))
     db.commit()
 
@@ -110,7 +110,7 @@ async def ask(conv_id: str, body: AskIn, request: Request, db: DB, user: AIUser)
 
 
 @router.post("/messages/{message_id}/feedback", dependencies=[needs("ai_assistant")])
-def feedback(message_id: str, body: FeedbackIn, db: DB, user: ClinicalUser):
+def feedback(message_id: str, body: FeedbackIn, db: DB, user: AIUser):
     m = db.get(Message, message_id)
     if m is None or m.conversation.user_id != user.id:
         raise HTTPException(404, "Message not found")
@@ -131,7 +131,7 @@ def feedback(message_id: str, body: FeedbackIn, db: DB, user: ClinicalUser):
 
 # ---- Tools ------------------------------------------------------------------
 @router.get("/tools")
-def tool_catalog(user: ClinicalUser, db: DB):
+def tool_catalog(user: AIUser, db: DB):
     on = entitlements.user_modules(db, user)
     return [{"id": k, **v} for k, v in tools.TOOLS.items() if v["module"] in on]
 

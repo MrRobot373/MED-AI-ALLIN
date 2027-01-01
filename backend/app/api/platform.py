@@ -469,6 +469,7 @@ class HospitalUpdate(BaseModel):
     city: str | None = None
     country: str | None = None
     notes: str | None = None
+    ai_settings_by_admin: bool | None = None  # may the hospital's administrator change its AI settings
 
 
 class ReasonIn(BaseModel):
@@ -507,6 +508,7 @@ def _hospital_out(db: Session, h: Hospital, *, with_usage: bool = True) -> dict:
         "subscription_start": h.subscription_start,
         "subscription_end": h.subscription_end,
         "domain": h.domain,
+        "ai_settings_by_admin": h.ai_settings_by_admin,
         **{k: getattr(h, k) for k in _CONTACT},
     }
     if with_usage:
@@ -599,6 +601,9 @@ def update_hospital(hospital_id: str, body: HospitalUpdate, request: Request, u:
         if dom != h.domain:
             changed["domain"] = dom
             h.domain = dom
+    if body.ai_settings_by_admin is not None and body.ai_settings_by_admin != h.ai_settings_by_admin:
+        changed["ai_settings_by_admin"] = body.ai_settings_by_admin
+        h.ai_settings_by_admin = body.ai_settings_by_admin
     if body.clear_subscription:
         if h.subscription_start or h.subscription_end:
             changed["subscription"] = None

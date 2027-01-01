@@ -169,6 +169,7 @@ def _row(db, o: Order, user) -> dict:
         "phone": p.phone,
     }
     data["can_work"] = orders.may_work(db, user, o)
+    data["can_result"] = orders.may_enter_result(db, user, o)
     data["can_verify"] = o.status == "result_ready" and orders.may_verify(db, user, o)
     data["moves"] = sorted(orders.MOVES.get(o.status, frozenset())) if data["can_work"] else []
     return data
@@ -374,6 +375,11 @@ async def add_order_result(
     """The department's result: one file (PDF, image) or photos of the pages of one report."""
     o = _order(db, order_id)
     orders.require_work(db, user, o)
+    if not orders.may_enter_result(db, user, o):
+        raise AppError(
+            "With result verification switched off, results are added by the department's technicians or doctors.",
+            status_code=403,
+        )
     if o.status not in orders.ACTIVE:
         raise AppError("This order already has its result, or was cancelled.", status_code=409)
     patient = db.get(Patient, o.patient_id)

@@ -45,7 +45,11 @@ function Clock() {
 /** The waiting-room screen (M3.2): opened by a secret link, no sign-in, tokens only. */
 export default function DisplayPage() {
   const { key = "" } = useParams();
-  const { data, error } = useQuery({ queryKey: ["display", key], queryFn: () => api<Screen>(`/api/display/${encodeURIComponent(key)}`), refetchInterval: 4000, retry: 1 });
+  const { data, error, isFetching } = useQuery({
+    queryKey: ["display", key], queryFn: () => api<Screen>(`/api/display/${encodeURIComponent(key)}`), refetchInterval: 4000,
+    // a wrong or deleted screen link is final; a network drop is retried
+    retry: (n, e) => !(e instanceof ApiError && (e.status === 404 || e.status === 403)) && n < 2,
+  });
   const [sound, setSound] = useState(false);
   const seen = useRef<Map<string, string>>(new Map());
   const [flash, setFlash] = useState<string | null>(null);
@@ -69,13 +73,28 @@ export default function DisplayPage() {
   }, [data, sound]);
   useEffect(() => { if (flash) { const t = setTimeout(() => setFlash(null), 6000); return () => clearTimeout(t); } }, [flash]);
 
-  if (error) {
-    return <div className="flex min-h-screen items-center justify-center bg-slate-950 p-8 text-center text-xl text-white/80">{error instanceof ApiError ? error.message : "This screen cannot reach the server. Retrying…"}</div>;
+  const gone = error instanceof ApiError && (error.status === 404 || error.status === 403);
+  if (gone || (error && !data)) {
+    return (
+      <div role="alert" className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-950 p-8 text-center text-white/80">
+        <div className="text-3xl font-semibold text-white">{gone ? "Screen not found" : "Cannot reach the server"}</div>
+        <div className="text-xl">{gone ? "This waiting-room link is wrong or the screen was removed. Copy the link again from Settings → Waiting-room screens." : "Retrying… Check this screen's network connection."}</div>
+      </div>
+    );
   }
+  if (!data) {
+    return <div className="flex min-h-screen items-center justify-center bg-slate-950 text-xl text-white/60">{isFetching ? "Connecting…" : ""}</div>;
+  }
+  const offline = !!error; // the last board stays up, but nobody must think it is live
   const accent = data?.accent ?? "#246BFD";
   const cols = Math.min(Math.max(data?.queues.length ?? 1, 1), 3);
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-white" style={{ ["--screen-accent" as string]: accent }} data-testid="display">
+      {offline && (
+        <div role="alert" className="bg-amber-500 px-8 py-2 text-center text-lg font-semibold text-slate-950">
+          Connection lost — this board is not up to date. Retrying…
+        </div>
+      )}
       <header className="flex items-center gap-4 border-b border-white/10 px-8 py-5">
         {data?.logo_data_url && <img src={data.logo_data_url} alt="" className="size-12 rounded-xl bg-white object-contain p-1" />}
         <div className="min-w-0">

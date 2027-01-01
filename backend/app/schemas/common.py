@@ -93,7 +93,7 @@ class UserCreate(BaseModel):
     full_name: str = Field(min_length=1, max_length=200)
     title: str | None = None
     specialty: str | None = None
-    role: Literal["admin", "clinician", "viewer", "front_desk"] = "clinician"
+    role: Literal["admin", "clinician", "viewer", "front_desk", "doctor_admin"] = "clinician"
     role_id: str | None = None  # a custom role; overrides ``role``
     password: str = Field(min_length=1, max_length=200)
     scope: Literal["hospital", "assigned"] = "hospital"
@@ -111,7 +111,7 @@ class UserUpdate(BaseModel):
     registration_no: str | None = None
     registration_council: str | None = None
     branch_ids: list[str] | None = None
-    role: Literal["admin", "clinician", "viewer", "front_desk"] | None = None
+    role: Literal["admin", "clinician", "viewer", "front_desk", "doctor_admin"] | None = None
     role_id: str | None = None  # a custom role; send null together with ``role`` to go back to a built-in role
     is_active: bool | None = None
     scope: Literal["hospital", "assigned"] | None = None

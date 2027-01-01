@@ -9,7 +9,7 @@ from pydantic import BaseModel, ValidationError
 from app.ai.embeddings import Embedder
 from app.ai.llm import LLMClient, list_models, vision_llm_config
 from app.ai.reranker import Reranker
-from app.api.deps import DB, AdminUser
+from app.api.deps import AI_SECTIONS, DB, AdminUser, AISettingsAdmin, ai_settings_admin, ai_settings_locked
 from app.core.errors import AppError, ServiceUnavailable
 from app.db import hospital_session
 from app.rag import indexing
@@ -28,8 +28,20 @@ def _reindex_state_for(hospital_id: str) -> dict:
     )
 
 
+def _plain_error(exc: Exception) -> str:
+    """The field and the reason in words, not the validation library's text (which ends in a documentation link)."""
+    if isinstance(exc, ValidationError):
+        parts = []
+        for e in exc.errors():
+            field = ".".join(str(x) for x in e.get("loc", ()) if x != "__root__")
+            msg = str(e.get("msg", "is not valid")).removeprefix("Value error, ")
+            parts.append(f"{field.replace('_', ' ')}: {msg}" if field else msg)
+        return "; ".join(parts)[:300] or "The settings are not valid."
+    return str(exc).split("\n")[0][:300]
+
+
 @router.get("")
-def get_settings_view(db: DB, _: AdminUser):
+def get_settings_view(db: DB, admin: AdminUser):
     from app.services import dedupe, site
 
     data = runtime_config.public_view(runtime_config.load(db))
@@ -40,6 +52,7 @@ def get_settings_view(db: DB, _: AdminUser):
         "hideable": list(site.HIDEABLE),
         "next_mrn": dedupe.peek_mrn(db),
     }
+    data["ai_settings_locked"] = ai_settings_locked(db, admin)
     return data
 
 
@@ -47,6 +60,8 @@ def get_settings_view(db: DB, _: AdminUser):
 def update_section(section: str, body: dict, db: DB, admin: AdminUser):
     from app.services import site
 
+    if section in AI_SECTIONS:
+        ai_settings_admin(admin, db)
     cfg = runtime_config.load(db)
     site.check_update(db, section, body)
     if section == "menus":
@@ -94,7 +109,7 @@ def test_mail(body: MailTestIn, db: DB, admin: AdminUser):
         cfg = _with_overrides(db, "mail", {**body.overrides, "enabled": True}).mail
         to = runtime_config._addresses([body.to])
     except (ValidationError, ValueError) as exc:
-        raise HTTPException(422, str(exc).split("\n")[-1][:200]) from exc
+        raise HTTPException(422, _plain_error(exc)) from exc
     msg = mail.message(cfg, to, "MED-AI test e-mail", "This is a test e-mail from MED-AI. Mail settings work.\n")
     try:
         mail.sender(cfg, msg)
@@ -119,7 +134,7 @@ def test_message(body: MessageTestIn, db: DB, admin: AdminUser):
     try:
         cfg = _with_overrides(db, "messaging", {**body.overrides, "enabled": True}).messaging
     except (ValidationError, ValueError) as exc:
-        raise HTTPException(422, str(exc).split("\n")[-1][:200]) from exc
+        raise HTTPException(422, _plain_error(exc)) from exc
     number = messaging.mobile(body.to, cfg.country_code)
     if not number:
         raise HTTPException(422, "Enter a mobile number (10 digits).")
@@ -164,7 +179,7 @@ def _with_overrides(db, section: str, overrides: dict):
 
 
 @router.post("/test/{component}")
-async def test_component(component: str, body: TestIn, db: DB, admin: AdminUser):
+async def test_component(component: str, body: TestIn, db: DB, admin: AISettingsAdmin):
     section = {
         "llm": "llm",
         "vision": "vision",
@@ -243,7 +258,7 @@ class ModelsIn(BaseModel):
 
 
 @router.post("/models")
-async def discover_models(body: ModelsIn, db: DB, _: AdminUser):
+async def discover_models(body: ModelsIn, db: DB, _: AISettingsAdmin):
     cfg = runtime_config.load(db)
     sec = getattr(cfg, body.section, None)
     if sec is None or not hasattr(sec, "base_url"):
@@ -260,7 +275,7 @@ async def discover_models(body: ModelsIn, db: DB, _: AdminUser):
 
 
 @router.post("/reindex")
-async def start_reindex(admin: AdminUser, db: DB):
+async def start_reindex(admin: AISettingsAdmin, db: DB):
     _reindex_state = _reindex_state_for(admin.hospital_id)
     hospital_id = admin.hospital_id
     if _reindex_state["running"]:

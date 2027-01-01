@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from app.core.config import get_settings
 from app.services import licensing
-from tests.conftest import create_patient, hdb, make_user
+from tests.conftest import create_patient, hdb, make_user, pure_admin
 
 _spec = importlib.util.spec_from_file_location(
     "licence_tool", Path(__file__).resolve().parents[2] / "tools" / "licence.py"
@@ -82,6 +82,7 @@ def test_without_a_vendor_key_licences_are_refused_with_a_clear_message(admin, m
 
 
 def test_seat_limits_apply_per_role_and_admins_are_free(admin, vendor):
+    pure_admin()  # a pure administrator uses no seat
     admin.post("/api/system/licence", json=make_licence(vendor, _iid(), clinicians=1, staff=1))
     ok = admin.post(
         "/api/users",
@@ -134,6 +135,7 @@ def test_seat_limits_apply_per_role_and_admins_are_free(admin, vendor):
 
 
 def test_reactivating_or_changing_role_also_needs_a_seat(admin, vendor):
+    pure_admin()  # a pure administrator uses no seat
     admin.post("/api/system/licence", json=make_licence(vendor, _iid(), clinicians=1, staff=5))
     uid = admin.post(
         "/api/users",
@@ -209,6 +211,7 @@ def test_evaluation_limits_apply_only_in_production(admin, monkeypatch):
 
 
 def test_usage_report_has_counts_only(admin):
+    pure_admin()  # a pure administrator uses no seat
     create_patient(admin, mrn="U-1", first="Private", last="Person")
     r = admin.get("/api/system/usage-report")
     assert r.status_code == 200 and r.json()["usage"]["patients"] == 1 and r.json()["usage"]["admins"] == 1

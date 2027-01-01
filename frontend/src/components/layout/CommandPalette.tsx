@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { isAdmin } from "@/lib/roles";
 import { Command } from "cmdk";
 import { FilePlus2, MessageSquarePlus, Monitor, Moon, Palette, Search, Settings2, Sun, UserPlus, Users } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
@@ -99,7 +100,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
           <Command.Group heading="Actions" className={group}>
             {me?.role !== "viewer" && <Command.Item value="new patient register" onSelect={() => go("/patients?new=1")} className={item}><UserPlus /> Register new patient</Command.Item>}
             {hasModule(me, "ai_assistant") && me?.role !== "front_desk" && <Command.Item value="new conversation ask assistant question" onSelect={() => go("/assistant?new=1")} className={item}><MessageSquarePlus /> New assistant conversation</Command.Item>}
-            {me?.role === "admin" && hasModule(me, "knowledge") && <Command.Item value="upload knowledge document library" onSelect={() => go("/library?upload=1")} className={item}><FilePlus2 /> Add to knowledge library</Command.Item>}
+            {isAdmin(me) && hasModule(me, "knowledge") && <Command.Item value="upload knowledge document library" onSelect={() => go("/library?upload=1")} className={item}><FilePlus2 /> Add to knowledge library</Command.Item>}
             <Command.Item value="theme light" onSelect={() => run(() => update({ theme: "light" }))} className={item}><Sun /> Switch to light theme</Command.Item>
             <Command.Item value="theme dark" onSelect={() => run(() => update({ theme: "dark" }))} className={item}><Moon /> Switch to dark theme</Command.Item>
             <Command.Item value="theme system" onSelect={() => run(() => update({ theme: "system" }))} className={item}><Monitor /> Use system theme</Command.Item>

@@ -433,7 +433,9 @@ class SecurityConfig(BaseModel):
     max_failed_attempts: int = Field(5, ge=3, le=20)
     lockout_minutes: int = Field(15, ge=1, le=1440)
     # Roles that must use two-step verification (enforced when APP_ENV=production).
-    mfa_required_roles: list[Literal["admin", "clinician", "viewer", "front_desk"]] = ["admin"]
+    mfa_required_roles: list[Literal["admin", "clinician", "viewer", "front_desk"]] = [
+        "admin"
+    ]  # "admin" also covers doctor_admin
 
 
 class PrintConfig(BaseModel):

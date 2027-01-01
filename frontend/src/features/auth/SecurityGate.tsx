@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { isAdmin } from "@/lib/roles";
 import { KeyRound, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -54,7 +55,7 @@ export function ForcePasswordChange({ me }: { me: User }) {
 export function MfaEnrolmentRequired({ me }: { me: User }) {
   const qc = useQueryClient();
   return (
-    <Frame icon={<ShieldCheck />} title="Set up two-step verification" text={`${me.role === "admin" ? "Administrator" : "Your"} accounts must use a code from a phone app in addition to a password.`}>
+    <Frame icon={<ShieldCheck />} title="Set up two-step verification" text={`${isAdmin(me) ? "Administrator" : "Your"} accounts must use a code from a phone app in addition to a password.`}>
       <MfaEnrol onFinished={() => qc.invalidateQueries()} />
     </Frame>
   );

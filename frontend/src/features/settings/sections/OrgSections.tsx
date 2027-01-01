@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { isAdmin, isAdminRole } from "@/lib/roles";
 import { AlertTriangle, Check, FileUp, ImagePlus, KeyRound, Lock, MoreHorizontal, Palette, RefreshCw, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -98,7 +99,7 @@ export function BrandingSection() {
   );
 }
 
-const ROLE_LABELS: Record<string, string> = { admin: "Administrators", clinician: "Clinicians", viewer: "Viewers", front_desk: "Front desk" };
+const ROLE_LABELS: Record<string, string> = { admin: "Administrators", doctor_admin: "Doctors + administrators", clinician: "Clinicians", viewer: "Viewers", front_desk: "Front desk" };
 
 export function SecuritySection() {
   const s = useSection("security");
@@ -135,7 +136,8 @@ function useRoleOptions() {
     { value: "clinician", label: "Clinician", description: "Full clinical access", group: "Built-in" },
     { value: "viewer", label: "Viewer", description: "Read-only", group: "Built-in" },
     { value: "front_desk", label: "Front desk", description: "Registration, today's list and report uploads — no clinical content", group: "Built-in" },
-    { value: "admin", label: "Administrator", description: "Clinical access + settings, users, audit", group: "Built-in" },
+    { value: "admin", label: "Administrator", description: "Runs the hospital: settings, users, audit. Reads charts but never diagnoses, prescribes or signs", group: "Built-in" },
+    { value: "doctor_admin", label: "Doctor + administrator", description: "A doctor who also runs the clinic: full clinical work and administration", group: "Built-in" },
   ];
   const base = Object.fromEntries(BASE_ROLES.map((b) => [b.value, b.label]));
   const custom = (roles ?? []).filter((r) => !r.builtin && r.is_active).map((r) => ({ value: `c:${r.id}`, label: r.name, description: r.description || `Based on ${base[r.base_role]}`, group: "Your roles" }));
@@ -199,7 +201,7 @@ export function UsersSection() {
           <TBody>
             {data?.map((u) => (
               <TR key={u.id}>
-                <TD><div className="flex items-center gap-3"><Avatar name={u.full_name} size="sm" /><div><div className="font-medium">{u.full_name}{u.id === me?.id && <span className="ml-1.5 text-xs text-muted-foreground">(you)</span>}</div><div className="text-xs text-muted-foreground">{u.email}{u.specialty ? ` · ${u.specialty}` : ""}{u.role !== "admin" && u.branches.length > 1 ? ` · ${u.branches.map((b) => b.code).join(", ")}` : ""}</div>{u.role !== "admin" && u.scope === "assigned" && <div className="mt-0.5 text-[0.74rem] text-muted-foreground"><Badge tone="primary" className="mr-1">Assigned</Badge>{[...(u.doctors ?? []).map((d) => d.full_name), ...(u.departments ?? []).map((d) => d.name)].join(", ") || "Own patients only"}</div>}</div></div></TD>
+                <TD><div className="flex items-center gap-3"><Avatar name={u.full_name} size="sm" /><div><div className="font-medium">{u.full_name}{u.id === me?.id && <span className="ml-1.5 text-xs text-muted-foreground">(you)</span>}</div><div className="text-xs text-muted-foreground">{u.email}{u.specialty ? ` · ${u.specialty}` : ""}{!isAdminRole(u.role) && u.branches.length > 1 ? ` · ${u.branches.map((b) => b.code).join(", ")}` : ""}</div>{!isAdminRole(u.role) && u.scope === "assigned" && <div className="mt-0.5 text-[0.74rem] text-muted-foreground"><Badge tone="primary" className="mr-1">Assigned</Badge>{[...(u.doctors ?? []).map((d) => d.full_name), ...(u.departments ?? []).map((d) => d.name)].join(", ") || "Own patients only"}</div>}</div></div></TD>
                 <TD className="w-52"><Select size="sm" ariaLabel={`Role of ${u.full_name}`} value={u.role_id ? `c:${u.role_id}` : u.role} disabled={u.id === me?.id} onValueChange={(v) => patch(u, v.startsWith("c:") ? { role_id: v.slice(2) } : { role: v }, "Role updated")} options={roleOptions} /></TD>
                 <TD><div className="flex flex-wrap gap-1"><Badge tone={u.is_active ? "success" : "neutral"}>{u.is_active ? "Active" : "Deactivated"}</Badge>{u.locked_until && new Date(u.locked_until) > new Date() && <Badge tone="danger">Locked</Badge>}{u.mfa_enabled ? <Badge tone="primary">2-step</Badge> : u.mfa_required ? <Badge tone="warning">No 2-step</Badge> : null}{u.must_change_password && <Badge tone="warning">New password pending</Badge>}</div></TD>
                 <TD className="text-xs text-muted-foreground">{u.last_login_at ? fmtRelative(u.last_login_at) : "Never"}</TD>
@@ -209,8 +211,8 @@ export function UsersSection() {
                       <DropdownMenuTrigger asChild><Button size="icon-xs" variant="ghost" aria-label="User actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent>
                         <DropdownMenuItem onSelect={() => { setResetFor(u); setPw(""); }}><KeyRound /> Reset password</DropdownMenuItem>
-                        {u.role !== "admin" && <DropdownMenuItem onSelect={() => setWorksFor(u)}>Where they work…</DropdownMenuItem>}
-                        {u.role !== "admin" && (allBranches?.length ?? 0) > 1 && <DropdownMenuItem onSelect={() => { setBranchFor(u); setChosen(u.branches.map((b) => b.id)); }}>Branch access…</DropdownMenuItem>}
+                        {!isAdminRole(u.role) && <DropdownMenuItem onSelect={() => setWorksFor(u)}>Where they work…</DropdownMenuItem>}
+                        {!isAdminRole(u.role) && (allBranches?.length ?? 0) > 1 && <DropdownMenuItem onSelect={() => { setBranchFor(u); setChosen(u.branches.map((b) => b.id)); }}>Branch access…</DropdownMenuItem>}
                         <DropdownMenuItem onSelect={async () => { await api(`/api/users/${u.id}/unlock`, { method: "POST" }); toast.success("Account unlocked"); qc.invalidateQueries({ queryKey: ["users"] }); }}>Unlock account</DropdownMenuItem>
                         {u.mfa_enabled && <DropdownMenuItem onSelect={async () => { await api(`/api/users/${u.id}/mfa/reset`, { method: "POST" }); toast.success("Two-step verification reset"); qc.invalidateQueries({ queryKey: ["users"] }); }}>Reset two-step verification</DropdownMenuItem>}
                         <DropdownMenuItem danger={u.is_active} onSelect={() => patch(u, { is_active: !u.is_active }, u.is_active ? "User deactivated — sessions ended" : "User reactivated")}>{u.is_active ? "Deactivate" : "Reactivate"}</DropdownMenuItem>
@@ -272,7 +274,7 @@ export function SystemSection() {
   const { data: info } = useQuery({ queryKey: ["system-info"], queryFn: () => api<any>("/api/system/info") });
   return (
     <div className="grid gap-[var(--gap)] lg:grid-cols-2">
-      {me?.role === "admin" && <div className="lg:col-span-2"><SecurityChecklist /></div>}
+      {isAdmin(me) && <div className="lg:col-span-2"><SecurityChecklist /></div>}
       <SettingsCard title="Service health" description={`Checked ${fmtDateTime(health?.checked_at)}`} badge={health && <Badge tone={STATUS_TONE[health.status]} className="capitalize">{health.status}</Badge>}
         footer={<Button size="sm" variant="secondary" loading={isFetching} onClick={async () => qc.setQueryData(["health"], await api("/api/system/health", { query: { refresh: true } }))}><RefreshCw /> Re-check now</Button>}>
         <div className="-my-2 divide-y">{health?.components.map((c) => <div key={c.component} className="py-1"><ComponentRow c={c} /><div className="pl-[18px] text-[0.74rem] text-muted-foreground">{c.latency_ms} ms</div></div>) ?? <Skeleton className="h-40" />}</div>

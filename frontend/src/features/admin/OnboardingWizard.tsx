@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { isAdmin } from "@/lib/roles";
 import { Building2, Check, ImagePlus, Plus, Printer, Sparkles, Trash2, Users, Workflow } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -190,7 +191,7 @@ export function OnboardingWizard({ open, onOpenChange }: { open: boolean; onOpen
 /** Opens the wizard once for a new hospital's administrator (not for MED-AI support). */
 export function AutoOnboarding() {
   const { data: me } = useMe();
-  const enabled = me?.role === "admin" && !me.is_support && !me.must_change_password;
+  const enabled = isAdmin(me) && !!me && !me.is_support && !me.must_change_password;
   const { data } = useQuery({ queryKey: ["admin-setup"], queryFn: () => api<SetupState>("/api/admin/setup"), enabled, staleTime: Infinity });
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(false);

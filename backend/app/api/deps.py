@@ -29,7 +29,9 @@ def mfa_required_for(user: User, db: Session) -> bool:
     """True when this person's role must use a second factor (enforced in production)."""
     if not get_settings().is_production:
         return False
-    return user.role in runtime_config.load(db).security.mfa_required_roles
+    roles = runtime_config.load(db).security.mfa_required_roles
+    # a doctor who is also the administrator counts as an administrator for two-step rules
+    return user.role in roles or (user.role == "doctor_admin" and ("admin" in roles or "clinician" in roles))
 
 
 def current_user(request: Request, db: DB) -> User:
@@ -121,6 +123,29 @@ def installation_admin(user: AdminUser, db: DB) -> User:
 
 
 InstallationAdmin = Annotated[User, Depends(installation_admin)]
+
+# Settings sections about the AI: the MED-AI console decides per hospital whether its administrator may change them.
+AI_SECTIONS = frozenset({"llm", "vision", "clinical", "embeddings", "reranker", "retrieval", "vector_store"})
+
+
+def ai_settings_locked(db, user: User) -> bool:
+    if getattr(user, "is_support", False):
+        return False  # the MED-AI provider, in a support session
+    h = db.get(Hospital, user.hospital_id)
+    return h is not None and not h.ai_settings_by_admin
+
+
+def ai_settings_admin(user: AdminUser, db: DB) -> User:
+    if ai_settings_locked(db, user):
+        raise AppError(
+            "Your MED-AI provider manages the AI settings for this hospital. Ask them for a change.",
+            status_code=403,
+            code="ai_settings_locked",
+        )
+    return user
+
+
+AISettingsAdmin = Annotated[User, Depends(ai_settings_admin)]
 # Clinical writes (notes, prescriptions, results, problems…)
 WriteUser = Annotated[User, Depends(require_permission("clinical.write"))]
 # Finer clinical writing (M2.3). Roles with ``clinical.write`` have all of them (``permissions.IMPLIES``).

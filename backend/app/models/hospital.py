@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Date, ForeignKey, String, Text
+from sqlalchemy import JSON, Boolean, Date, ForeignKey, String, Text, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin, UTCDateTime, utcnow
@@ -34,6 +34,9 @@ class Hospital(TimestampMixin, Base):
     # Hosted installs: the hospital's own web address (e.g. records.cityhospital.in). Its staff sign in there
     # without typing a hospital code; <code>.HOSTED_BASE_DOMAIN works without setting anything.
     domain: Mapped[str | None] = mapped_column(String(200), unique=True)
+    # Whether the hospital's own administrator may change the AI settings (models, keys, search). The MED-AI
+    # console decides; when off, only the console (or a support session) changes them.
+    ai_settings_by_admin: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     contact_name: Mapped[str | None] = mapped_column(String(200))
     contact_email: Mapped[str | None] = mapped_column(String(200))
     contact_phone: Mapped[str | None] = mapped_column(String(60))

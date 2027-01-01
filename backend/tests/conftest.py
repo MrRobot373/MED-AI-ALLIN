@@ -14,6 +14,8 @@ os.environ["DATA_DIR"] = str(_TMP)
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{(_TMP / 'test.db').as_posix()}"
 os.environ["BOOTSTRAP_ADMIN_EMAIL"] = "admin@test.local"
 os.environ["BOOTSTRAP_ADMIN_PASSWORD"] = "Admin@12345"
+# The suite's first account is a doctor who also runs the clinic; tests of a pure administrator make their own.
+os.environ["BOOTSTRAP_ADMIN_ROLE"] = "doctor_admin"
 os.environ["APP_SECRET_KEY"] = "test-secret"
 
 import pytest  # noqa: E402
@@ -142,9 +144,27 @@ def hdb():
     return app_db.hospital_session(main_hospital_id())
 
 
-def make_user(email: str, role: str, password: str = "Password@123") -> None:
+def make_user(email: str, role: str, password: str = "Password@123", permissions: list[str] | None = None) -> None:
+    """A person with a built-in role, or with exactly ``permissions`` (a custom role on that base role)."""
+    from app.models import Role
+
     db = hdb()
-    db.add(User(email=email, full_name=email.split("@")[0].title(), role=role, password_hash=hash_password(password)))
+    u = User(email=email, full_name=email.split("@")[0].title(), role=role, password_hash=hash_password(password))
+    if permissions is not None:
+        r = Role(name=f"Test role {email}", base_role=role, permissions=sorted(permissions))
+        db.add(r)
+        db.flush()
+        u.role_id = r.id
+    db.add(u)
+    db.commit()
+    db.close()
+
+
+def pure_admin() -> None:
+    """The suite's first account is a doctor-administrator; this makes it a pure administrator (no clinical work)."""
+    db = hdb()
+    u = db.query(User).filter(User.email == "admin@test.local").one()
+    u.role = "admin"
     db.commit()
     db.close()
 

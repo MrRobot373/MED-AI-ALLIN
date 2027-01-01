@@ -17,6 +17,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 BASE_ROLES = ("admin", "clinician", "viewer", "front_desk")
+# Built-in roles a person can hold. "doctor_admin" is an administrator who is also a treating doctor.
+ROLES = (*BASE_ROLES, "doctor_admin")
 
 
 @dataclass(frozen=True)
@@ -94,29 +96,53 @@ IMPLIES: dict[str, frozenset[str]] = {
 }
 ENFORCED = frozenset(p.key for p in CATALOG if not p.planned)
 
-# What the four built-in roles can do. This is the behaviour the product always had.
+# What a hospital administrator needs to run the hospital: people, settings and the record, read-only clinically.
+ADMIN_ONLY = frozenset(
+    {
+        "admin.manage",
+        "admin.knowledge",
+        "branches.all",
+        "templates.share",
+        "patients.register",
+        "clinical.read",
+        "imaging.view",
+        "ecg.view",
+        "ecg.live.view",
+        "ecg.live.manage",
+    }
+)
+CLINICIAN = frozenset(
+    {
+        "clinical.read",
+        "clinical.write",
+        "clinical.treating",
+        "patients.register",
+        "ai.use",
+        "worklist.work",
+        "results.verify",
+        "imaging.view",
+        "imaging.upload",
+        "ecg.view",
+        "ecg.upload",
+    }
+)
+
+# What the built-in roles can do.
 BUILTIN: dict[str, frozenset[str]] = {
-    "admin": frozenset(ENFORCED - {"clinical.treating"}),
-    "clinician": frozenset(
-        {
-            "clinical.read",
-            "clinical.write",
-            "clinical.treating",
-            "patients.register",
-            "ai.use",
-            "worklist.work",
-            "results.verify",
-            "imaging.view",
-            "imaging.upload",
-            "ecg.view",
-            "ecg.upload",
-        }
-    ),
-    "viewer": frozenset({"clinical.read", "ai.use"}),  # AI additionally needs the security setting "allow_viewer_ai"
+    # Management only (Round 1, BUG-016): an administrator runs the hospital but never diagnoses, prescribes or signs.
+    # A doctor who also runs the clinic gets "doctor_admin" below.
+    "admin": ADMIN_ONLY,
+    # The owner-doctor of a small clinic: runs it and treats patients, with one account.
+    "doctor_admin": ADMIN_ONLY | CLINICIAN,
+    "clinician": CLINICIAN,
+    "viewer": frozenset(
+        {"clinical.read", "ai.use", "imaging.view", "ecg.view"}
+    ),  # AI additionally needs the security setting "allow_viewer_ai"
     "front_desk": frozenset({"patients.register", "worklist.work", "imaging.upload", "ecg.upload"}),
 }
 BUILTIN_LABEL = {
     "admin": "Administrator",
+    "doctor_admin": "Doctor + administrator",
     "clinician": "Clinician",
     "viewer": "Read-only",
     "front_desk": "Front desk",
@@ -160,11 +186,10 @@ TEMPLATES: tuple[dict, ...] = (
         "key": "radiologist",
         "name": "Radiologist",
         "base_role": "clinician",
-        "description": "Reads and signs imaging reports.",
+        "description": "Reads and signs imaging reports. Does not prescribe or order tests.",
         "permissions": [
             "clinical.read",
-            "clinical.write",
-            "clinical.treating",
+            "results.review",
             "ai.use",
             "imaging.view",
             "imaging.upload",
@@ -204,6 +229,13 @@ TEMPLATES: tuple[dict, ...] = (
         "permissions": ["patients.register", "imaging.upload", "ecg.upload", "ecg.view", "worklist.work"],
     },
     {
+        "key": "lab_technician",
+        "name": "Lab technician",
+        "base_role": "viewer",
+        "description": "Works the laboratory worklist and enters results; cannot read clinical notes or prescribe.",
+        "permissions": ["patients.register", "worklist.work", "vitals.write"],
+    },
+    {
         "key": "receptionist",
         "name": "Receptionist",
         "base_role": "front_desk",
@@ -215,7 +247,7 @@ TEMPLATES: tuple[dict, ...] = (
         "name": "Hospital manager",
         "base_role": "admin",
         "description": "Runs the hospital's account: users, roles, settings, branches.",
-        "permissions": sorted(ENFORCED - {"clinical.treating"}),
+        "permissions": sorted(ADMIN_ONLY),
     },
 )
 

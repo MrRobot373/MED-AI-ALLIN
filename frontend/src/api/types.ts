@@ -1,4 +1,4 @@
-export type Role = "admin" | "clinician" | "viewer" | "front_desk";
+export type Role = "admin" | "doctor_admin" | "clinician" | "viewer" | "front_desk";
 
 export interface Preferences {
   theme?: "light" | "dark" | "system";
@@ -326,7 +326,7 @@ export interface CatalogueItem {
 export interface WorklistSummary { id: string; name: string; kind: string; member: boolean; waiting: number; in_progress: number; to_verify: number; done_today: number }
 export interface WorklistRow extends Order {
   patient: { id: string; name: string; mrn: string; age: number | null; sex: string; phone: string | null };
-  can_work: boolean; can_verify: boolean; moves: OrderStatus[];
+  can_work: boolean; can_result?: boolean; can_verify: boolean; moves: OrderStatus[];
 }
 export interface Worklist {
   department: { id: string; name: string; kind: string; rooms: string | null; hours: string | null };

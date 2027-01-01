@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { isAdmin } from "@/lib/roles";
 import { AlertTriangle, Bookmark, ChevronDown, Download, MessageSquareWarning, ScrollText, Search, Settings2, ShieldCheck, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
@@ -191,7 +192,7 @@ function Feedback() {
 
 export default function AuditPage() {
   const { data: me } = useMe();
-  if (me && me.role !== "admin") return <Navigate to="/" state={{ denied: "the audit log" }} replace />;
+  if (me && !isAdmin(me)) return <Navigate to="/" state={{ denied: "the audit log" }} replace />;
   return (
     <div>
       <PageHeader title="Audit log" description="A complete trail of sign-ins, chart access, AI usage, document handling and configuration changes." />

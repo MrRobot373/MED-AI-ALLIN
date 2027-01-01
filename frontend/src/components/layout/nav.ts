@@ -1,4 +1,5 @@
 import { Activity, BookOpenText, Building2, ClipboardList, HeartPulse, Home, Inbox, MessagesSquare, ScanLine, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
+import { isAdmin } from "@/lib/roles";
 import type { Role, Site, User } from "@/api/types";
 import { hasModule, TOOL_MODULES, type ModuleKey } from "@/lib/modules";
 
@@ -17,9 +18,10 @@ export interface NavItem {
 
 type NavPerson = Pick<User, "role" | "modules" | "permissions" | "departments">;
 
-/** Department staff work from a worklist; administrators can open every department's. */
+/** Department staff work from their department's worklist; administrators can look at every department's (read-only).
+ * A doctor who is in no department, or only in OPD, follows their orders from the chart and the Inbox instead. */
 const worksInDepartment = (me: NavPerson) =>
-  !!me.permissions?.includes("worklist.work") && (me.role === "admin" || !!me.departments?.some((d) => d.kind !== "opd"));
+  isAdmin(me) || (!!me.permissions?.includes("worklist.work") && !!me.departments?.some((d) => d.kind !== "opd"));
 
 /** Imaging is a reading list for whoever reads, signs or uploads scans; others open studies from the chart. */
 const readsImaging = (me: NavPerson) => ["imaging.report", "imaging.verify", "imaging.upload"].some((p) => me.permissions?.includes(p));

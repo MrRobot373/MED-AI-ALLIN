@@ -170,6 +170,9 @@ def test_send_back_cancel_and_verification_switched_off(client):
     login(client, "desk@test.local", PW)
     report = lines_pdf(["CT BRAIN (repeat)", "Ravi Kumar W-1", "No bleed."])
     r = client.post(f"/api/orders/{o['id']}/result", files=[("files", ("ct2.pdf", report, "application/pdf"))])
+    assert r.status_code == 403  # with nobody verifying, a front-desk person cannot put a result in the record
+    login(client, "rad@test.local", PW)
+    r = client.post(f"/api/orders/{o['id']}/result", files=[("files", ("ct2.pdf", report, "application/pdf"))])
     assert r.json()["status"] == "verified"  # straight to the doctor
     login(client, "doc@test.local", PW)
     assert [i["ref_id"] for i in client.get("/api/inbox").json() if i["type"] == "result"] == [o["id"]]

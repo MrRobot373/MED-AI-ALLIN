@@ -3,7 +3,7 @@ from tests.conftest import create_patient, login, make_user
 
 def test_login_success_and_me(client):
     user = login(client)
-    assert user["role"] == "admin"
+    assert user["role"] == "doctor_admin"  # the suite runs its first account as a doctor who runs the clinic
     assert client.get("/api/auth/me").json()["email"] == "admin@test.local"
 
 

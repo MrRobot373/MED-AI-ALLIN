@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { isAdmin } from "@/lib/roles";
 import { BookmarkPlus, ChevronDown, History, LayoutTemplate, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -59,7 +60,7 @@ export function RxShortcuts({ patientId, current, onApply }: {
             {templates?.length ? templates.map((t) => (
               <DropdownMenuItem key={t.id} onSelect={() => applyTemplate(t)} className="flex items-start justify-between gap-2">
                 <span className="min-w-0"><span className="block truncate font-medium">{t.name}</span><span className="block truncate text-xs text-muted-foreground">{t.items.map((i) => i.drug).join(", ")}{t.is_shared ? " · clinic" : ""}</span></span>
-                {(t.mine || me?.role === "admin") && <button aria-label={`Delete ${t.name}`} className="shrink-0 rounded p-1 text-muted-foreground hover:text-danger" onClick={(e) => { e.stopPropagation(); void removeTemplate(t); }}><Trash2 className="size-3.5" /></button>}
+                {(t.mine || isAdmin(me)) && <button aria-label={`Delete ${t.name}`} className="shrink-0 rounded p-1 text-muted-foreground hover:text-danger" onClick={(e) => { e.stopPropagation(); void removeTemplate(t); }}><Trash2 className="size-3.5" /></button>}
               </DropdownMenuItem>
             )) : <div className="px-3 py-2 text-sm text-muted-foreground">No templates yet. Write a prescription you use often, then choose “Save as template”.</div>}
           </DropdownMenuContent>
@@ -85,7 +86,7 @@ export function RxShortcuts({ patientId, current, onApply }: {
       <Dialog open={saveOpen} onOpenChange={setSaveOpen}>
         <DialogContent size="sm" title="Save as template" description="Saves the medicines, diagnosis and advice on this prescription." footer={<><Button variant="secondary" onClick={() => setSaveOpen(false)}>Cancel</Button><Button onClick={saveTemplate} loading={busy} disabled={!name.trim()}>Save template</Button></>}>
           <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Acute gastritis" autoFocus /></Field>
-          {me?.role === "admin" && <SwitchRow label="Share with the whole clinic" description="Every clinician can use it" checked={shared} onCheckedChange={setShared} />}
+          {isAdmin(me) && <SwitchRow label="Share with the whole clinic" description="Every clinician can use it" checked={shared} onCheckedChange={setShared} />}
         </DialogContent>
       </Dialog>
     </div>

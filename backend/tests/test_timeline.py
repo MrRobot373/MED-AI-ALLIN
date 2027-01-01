@@ -40,7 +40,7 @@ def test_timeline_brings_departments_together_with_filters_and_gating(client):
     assert "ecg" in meta["kinds"] and meta["counts"]["ecg"] == 1
 
     # a reader without ECG access does not see ECGs; with the module off nobody does
-    make_user("view@test.local", "viewer")
+    make_user("view@test.local", "viewer", permissions=["clinical.read"])
     login(client, "view@test.local", PW)
     events = client.get(f"/api/patients/{pid}/timeline").json()
     assert "ecg" not in _kinds(events) and "order" in _kinds(events)
@@ -77,7 +77,7 @@ def test_previsit_facts_and_inbox_bring_in_scans_and_ecgs(client):
     assert [(i["ref_id"], i["module"]) for i in work] == [(rec["id"], "ecg")]
     assert rec["number"] in work[0]["title"]
 
-    make_user("view@test.local", "viewer")
+    make_user("view@test.local", "viewer", permissions=["clinical.read"])
     login(client, "view@test.local", PW)
     facts = client.get(f"/api/patients/{pid}/previsit").json()["facts"]
     assert facts["new_ecgs"] == []

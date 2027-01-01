@@ -4,7 +4,7 @@ import {
   Mail, MessagesSquare, MoreHorizontal, Pill, Pencil, Stethoscope, Trash2, Wand2, HeartPulse, ClipboardPen, Microscope, FileSignature, ShieldCheck, ScanLine, Waves,
 } from "lucide-react";
 import { useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router";
 import { usePageTitle } from "@/lib/pageTitle";
 import { ConsentBadge, ConsentDialog, useConsentParam } from "@/features/consent/ConsentDialog";
 import { toast } from "sonner";
@@ -12,7 +12,7 @@ import { useMe, useOverview, usePatient, useSite, useToday } from "@/api/hooks";
 import { answerText } from "@/components/clinical/CustomFields";
 import { FrontDeskPatient } from "@/features/frontdesk/FrontDeskPatient";
 import { hasModule, TOOL_MODULES, type ModuleKey } from "@/lib/modules";
-import { can, canChart, isFrontDesk } from "@/lib/roles";
+import { can, canChart, isFrontDesk, isAdmin } from "@/lib/roles";
 import {
   Avatar, Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, EmptyState, Skeleton,
 } from "@/components/ui";
@@ -58,7 +58,7 @@ const pillOff = "text-muted-foreground hover:bg-muted/80 hover:text-foreground";
 function ChartNav({ here, me, documentCount }: { here: string; me: ReturnType<typeof useMe>["data"]; documentCount?: number }) {
   const navigate = useNavigate();
   const { patientId = "" } = useParams();
-  const visible = (key: string) => TABS.find((t) => t.to === key && (!t.module || hasModule(me, t.module)));
+  const visible = (key: string) => TABS.find((t) => t.to === key && (!t.module || hasModule(me, t.module)) && (key !== "consult" || canChart(me)));
   return (
     <nav aria-label="Patient chart" className="glass no-print mb-5 flex w-fit max-w-full flex-wrap gap-1 rounded-full border border-white/70 p-1 shadow-card dark:border-white/[0.06]">
       {GROUPS.map((g) => {
@@ -101,7 +101,7 @@ export default function PatientWorkspace() {
   const { patientId = "" } = useParams();
   const { data: me } = useMe();
   const { data: site } = useSite();
-  const frontDesk = isFrontDesk(me?.role);
+  const frontDesk = isFrontDesk(me?.role) || (!!me && !can(me, "clinical.read"));
   const { data: patient, isLoading, error } = usePatient(patientId);
   const { data: overview } = useOverview(patientId, !!me && !frontDesk);
   const { data: today } = useToday();
@@ -110,7 +110,7 @@ export default function PatientWorkspace() {
   const [consentOpen, setConsentOpen] = useConsentParam();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const canManage = canChart(me?.role);
+  const canManage = canChart(me);
   const canWrite = can(me, "notes.write");
   const here = useLocation().pathname.split("/")[3] ?? "";
   usePageTitle(patient ? [patient.full_name, TABS.find((t) => t.to === here)?.label].filter(Boolean).join(" — ") : null);
@@ -119,6 +119,8 @@ export default function PatientWorkspace() {
   if (error || !patient) return <EmptyState icon={<AlertTriangle />} title="Patient not found" description="The chart may have been removed." action={<Button variant="secondary" asChild><Link to="/patients">Back to patients</Link></Button>} />;
 
   if (patient.merged_into_id) return <EmptyState icon={<AlertTriangle />} title="This chart was merged into another" description={`${patient.full_name} (${patient.mrn}) was a duplicate. All of its records now belong to the chart it was merged into.`} action={<Button asChild><Link to={`/patients/${patient.merged_into_id}`}>Open the merged chart</Link></Button>} />;
+  // a clinical page opened by its address (a bookmark, a copied link) says why it is not shown
+  if (frontDesk && here) return <Navigate to={`/patients/${patient.id}`} replace state={{ denied: "the clinical pages of a chart" }} />;
   if (frontDesk) return <FrontDeskPatient patient={patient} />;
   const onList = today?.appointments.find((a) => a.patient_id === patient.id && a.status !== "seen" && a.status !== "cancelled");
 
@@ -168,7 +170,7 @@ export default function PatientWorkspace() {
         </div>
         <div className="no-print flex shrink-0 items-center gap-2 xl:ml-auto">
           {hasModule(me, "ai_assistant") && <Button variant="secondary" className="rounded-full" onClick={() => navigate("assistant")}><MessagesSquare /> Ask about patient</Button>}
-          {hasModule(me, "consult") && <Button variant="strong" className="rounded-full" onClick={() => navigate("consult")}><Stethoscope /> {onList?.encounter_id ? "Continue consultation" : "Consultation"}</Button>}
+          {hasModule(me, "consult") && canChart(me) && <Button variant="strong" className="rounded-full" onClick={() => navigate("consult")}><Stethoscope /> {onList?.encounter_id ? "Continue consultation" : "Consultation"}</Button>}
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button variant="secondary" size="icon" className="rounded-full" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
             <DropdownMenuContent>
@@ -180,7 +182,7 @@ export default function PatientWorkspace() {
               {canManage && (patient.status === "active"
                 ? <DropdownMenuItem onSelect={() => setStatus("archived")}><Archive /> Archive chart</DropdownMenuItem>
                 : <DropdownMenuItem onSelect={() => setStatus("active")}><ArchiveRestore /> Restore chart</DropdownMenuItem>)}
-              {me?.role === "admin" && (
+              {isAdmin(me) && (
                 <>
                   <DropdownMenuItem onSelect={() => setAccessOpen(true)}><Eye /> Who opened this chart</DropdownMenuItem>
                   <DropdownMenuSeparator />
@@ -200,7 +202,7 @@ export default function PatientWorkspace() {
       <ChartNav here={here} me={me} documentCount={overview?.counts.documents} />
 
       <Outlet context={{ patient, canWrite, can: (p: string) => can(me, p) }} />
-      {me?.role === "admin" && <ChartAccessDialog patientId={patient.id} open={accessOpen} onOpenChange={setAccessOpen} />}
+      {isAdmin(me) && <ChartAccessDialog patientId={patient.id} open={accessOpen} onOpenChange={setAccessOpen} />}
       <PatientFormDialog open={editOpen} onOpenChange={setEditOpen} patient={patient} />
       <ConsentDialog open={consentOpen} onOpenChange={setConsentOpen} patientId={patient.id} patientName={patient.full_name} />
     </div>

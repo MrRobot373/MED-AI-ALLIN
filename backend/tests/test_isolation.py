@@ -136,7 +136,7 @@ def test_same_email_at_two_hospitals_signs_in_to_the_right_one(two):
         db.commit()
     finally:
         db.close()
-    assert _as(c, "admin@test.local", PW_A)["role"] == "admin"
+    assert _as(c, "admin@test.local", PW_A)["role"] == "doctor_admin"
     assert _as(c, "admin@test.local", PW_B)["role"] == "clinician"
     # Same password at both: the hospital code is needed.
     db = app_db.hospital_session(city_id)
@@ -149,7 +149,7 @@ def test_same_email_at_two_hospitals_signs_in_to_the_right_one(two):
     r = c.post("/api/auth/login", json={"email": "admin@test.local", "password": PW_A})
     assert r.status_code == 409 and r.json()["code"] == "hospital_required"
     assert _as(c, "admin@test.local", PW_A, hospital="city")["role"] == "clinician"
-    assert _as(c, "admin@test.local", PW_A, hospital="MAIN")["role"] == "admin"
+    assert _as(c, "admin@test.local", PW_A, hospital="MAIN")["role"] == "doctor_admin"
     c.cookies.clear()
     assert c.post("/api/auth/login", json={"email": "admin@test.local", "password": "wrong-pass-1"}).status_code == 401
 

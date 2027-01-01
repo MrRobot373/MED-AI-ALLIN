@@ -5,7 +5,7 @@ import { api, ApiError } from "@/lib/api";
 
 export type SettingsView = Record<string, any> & { index_status: { reindex_required: boolean; dimension: number | null; current_signature: string; indexed_signature: string | null }; profiles: Record<string, Record<string, number>> };
 
-export const useSettingsView = () => useQuery({ queryKey: ["settings"], queryFn: () => api<SettingsView>("/api/settings") });
+export const useSettingsView = (opts: { enabled?: boolean } = {}) => useQuery({ queryKey: ["settings"], queryFn: () => api<SettingsView>("/api/settings"), enabled: opts.enabled ?? true });
 
 const SECRET_KEYS = ["api_key", "pubmed_api_key", "password"];
 

@@ -230,7 +230,7 @@ function WorklistItem({ row, people }: { row: WorklistRow; people: Worklist["peo
           {row.can_work && row.moves.includes("in_progress") && row.status !== "result_ready" && (
             <Button size="sm" variant="strong" loading={busy === "in_progress"} onClick={() => move("in_progress", {}, "Started")}><Play /> Start</Button>
           )}
-          {row.can_work && (row.status === "in_progress" || row.status === "scheduled" || row.status === "ordered") && (
+          {row.can_result && (row.status === "in_progress" || row.status === "scheduled" || row.status === "ordered") && (
             <>
               <input ref={fileRef} type="file" multiple accept="application/pdf,image/*" className="hidden" data-testid="result-file" onChange={(e) => upload(e.target.files)} />
               <Button size="sm" variant={row.status === "in_progress" ? "strong" : "secondary"} loading={busy === "result"} onClick={() => fileRef.current?.click()}><FileUp /> Add result</Button>

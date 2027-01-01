@@ -17,7 +17,7 @@ import { BrandMark } from "./BrandMark";
 import { CommandPaletteProvider, usePalette } from "./CommandPalette";
 import { hasModule } from "@/lib/modules";
 import { coveredByLonger, NAV, PRIMARY_NAV, RAIL_NAV, visibleFor } from "./nav";
-import { canSeeClinical } from "@/lib/roles";
+import { canSeeClinical, isAdmin } from "@/lib/roles";
 import { StatusIndicator } from "./StatusIndicator";
 import { UserMenu } from "./UserMenu";
 
@@ -126,7 +126,7 @@ function TopBar() {
             <DropdownMenuContent className="w-56">
               {me?.role !== "viewer" && <DropdownMenuItem onSelect={() => navigate("/patients?new=1")}><UserPlus /> Patient</DropdownMenuItem>}
               {clinical && hasModule(me, "ai_assistant") && <DropdownMenuItem onSelect={() => navigate("/assistant?new=1")}><MessageSquarePlus /> Conversation</DropdownMenuItem>}
-              {me?.role === "admin" && hasModule(me, "knowledge") && <DropdownMenuItem onSelect={() => navigate("/library?upload=1")}><Upload /> Library document</DropdownMenuItem>}
+              {isAdmin(me) && hasModule(me, "knowledge") && <DropdownMenuItem onSelect={() => navigate("/library?upload=1")}><Upload /> Library document</DropdownMenuItem>}
             </DropdownMenuContent>
           </DropdownMenu>
           <UserMenu />
@@ -229,8 +229,8 @@ export function AppShell() {
           <Rail />
           <main id="main" tabIndex={-1} className={cn("min-w-0 flex-1 focus:outline-none", !fullBleed && "pb-2")}>
             {me.is_support && <SupportBanner until={me.support_until ?? null} />}
-            {me.role === "admin" && !fullBleed && !me.is_support && <AdminBanner />}
-            {me.role === "admin" && !me.is_support && <AutoOnboarding />}
+            {isAdmin(me) && !fullBleed && !me.is_support && <AdminBanner />}
+            {isAdmin(me) && !me.is_support && <AutoOnboarding />}
             <Outlet />
             {!fullBleed && <footer className="no-print mt-8 text-[0.74rem] text-muted-foreground">{branding?.disclaimer}</footer>}
           </main>

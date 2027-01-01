@@ -1,8 +1,10 @@
 import { usePageTitle } from "@/lib/pageTitle";
+import { isAdmin } from "@/lib/roles";
 import { Activity, Blocks, FileSignature, ListChecks, Binary, Building2, BadgeCheck, ClipboardCheck, DatabaseBackup, Plug, GitBranch, Printer, ScanLine, Cpu, Database, Lock, Mail, MessageSquareText, MonitorPlay, Palette, SlidersHorizontal, ShieldCheck, SwatchBook, UserRound, Users, Workflow, type LucideIcon } from "lucide-react";
 import { Navigate, NavLink, useParams } from "react-router";
 import { useBranding, useMe } from "@/api/hooks";
 import { PageHeader } from "@/components/ui";
+import { useSettingsView } from "./useSection";
 import { hasModule, type ModuleKey } from "@/lib/modules";
 import { cn } from "@/lib/utils";
 import { AppearanceSection } from "./sections/AppearanceSection";
@@ -64,12 +66,16 @@ const GROUPS: { group: string; items: Item[] }[] = [
   ] },
 ];
 
+/** The AI pages, which the MED-AI console may reserve to itself per hospital. */
+const AI_PAGES = new Set(["models", "embeddings", "retrieval", "vector"]);
+
 export default function SettingsPage() {
   const { section = "profile" } = useParams();
   const { data: me } = useMe();
   const { data: branding } = useBranding();
-  const isAdmin = me?.role === "admin";
-  const shown = (i: Item) => (!i.admin || isAdmin) && !(i.clinical && me?.role === "front_desk") && !(i.installation && branding?.multi_hospital) && (!i.module || hasModule(me, i.module));
+  const admin = isAdmin(me);
+  const { data: settings } = useSettingsView({ enabled: admin });
+  const shown = (i: Item) => (!i.admin || admin) && !(i.clinical && me?.role === "front_desk") && !(i.installation && branding?.multi_hospital) && (!i.module || hasModule(me, i.module));
   const items = GROUPS.flatMap((g) => g.items);
   const current = items.find((i) => i.id === section);
   usePageTitle(current ? `Settings — ${current.label}` : "Settings");
@@ -95,7 +101,16 @@ export default function SettingsPage() {
             );
           })}
         </nav>
-        <div className="min-w-0 animate-fade-in" key={current.id}>{current.render()}</div>
+        <div className="min-w-0 animate-fade-in" key={current.id}>
+          {AI_PAGES.has(current.id) && settings?.ai_settings_locked ? (
+            <>
+              <div role="status" className="mb-4 rounded-xl border border-info/40 bg-info/10 px-4 py-3 text-sm">
+                <b>Managed by your MED-AI provider.</b> The AI models, keys and search settings of this hospital are set in the MED-AI console. You can see them here; ask your provider for a change.
+              </div>
+              <fieldset disabled className="min-w-0 opacity-80">{current.render()}</fieldset>
+            </>
+          ) : current.render()}
+        </div>
       </div>
     </div>
   );

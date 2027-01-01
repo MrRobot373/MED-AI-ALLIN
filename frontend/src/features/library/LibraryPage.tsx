@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { isAdmin } from "@/lib/roles";
 import { BookOpenText, CheckCircle2, FlaskConical, Layers, Loader2, Play, Search, Upload, XCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -130,7 +131,7 @@ function Playground() {
 
 export default function LibraryPage() {
   const { data: me } = useMe();
-  const isAdmin = me?.role === "admin";
+  const admin = isAdmin(me);
   const [params, setParams] = useSearchParams();
   const [domain, setDomain] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -154,7 +155,7 @@ export default function LibraryPage() {
 
   return (
     <div>
-      <PageHeader title="Knowledge library" description="The shared reference corpus behind every answer: guidelines, protocols and drug references, organised by specialty." actions={isAdmin && <Button onClick={() => setUploadOpen(true)}><Upload /> Add documents</Button>} />
+      <PageHeader title="Knowledge library" description="The shared reference corpus behind every answer: guidelines, protocols and drug references, organised by specialty." actions={admin && <Button onClick={() => setUploadOpen(true)}><Upload /> Add documents</Button>} />
       <Tabs defaultValue="documents">
         <TabsList className="mb-4"><TabsTrigger value="documents"><BookOpenText /> Documents</TabsTrigger><TabsTrigger value="playground"><FlaskConical /> Retrieval playground</TabsTrigger></TabsList>
         <TabsContent value="documents">
@@ -178,7 +179,7 @@ export default function LibraryPage() {
                 <Select size="sm" className="ml-auto w-40" value={status} onValueChange={setStatus} options={[{ value: "all", label: "All" }, { value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }, { value: "processing", label: "Processing" }, { value: "failed", label: "Failed" }]} />
               </div>
               {isLoading ? <div className="space-y-2 p-4">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10" />)}</div> : !data?.length ? (
-                <EmptyState icon={<BookOpenText />} title="No documents here" description={isAdmin ? "Add guidelines and references for this specialty." : "Ask an administrator to add references."} action={isAdmin && <Button size="sm" onClick={() => setUploadOpen(true)}><Upload /> Add documents</Button>} />
+                <EmptyState icon={<BookOpenText />} title="No documents here" description={admin ? "Add guidelines and references for this specialty." : "Ask an administrator to add references."} action={admin && <Button size="sm" onClick={() => setUploadOpen(true)}><Upload /> Add documents</Button>} />
               ) : (
                 <Table>
                   <THead><TR><TH>Document</TH><TH>Specialty</TH><TH>Status</TH><TH className="text-right">Chunks</TH><TH className="text-right">In retrieval</TH></TR></THead>
@@ -189,7 +190,7 @@ export default function LibraryPage() {
                         <TD>{d.domain ? <Badge tone="primary">{domains?.find((x) => x.id === d.domain)?.name ?? titleCase(d.domain)}</Badge> : <span className="text-xs text-muted-foreground">—</span>}</TD>
                         <TD><DocStatusBadge status={d.status} /></TD>
                         <TD className="text-right num text-muted-foreground">{d.chunk_count}</TD>
-                        <TD className="text-right" onClick={(e) => e.stopPropagation()}><Switch checked={d.is_active} disabled={!isAdmin} onCheckedChange={(v) => toggle(d.id, v)} aria-label="Include in retrieval" /></TD>
+                        <TD className="text-right" onClick={(e) => e.stopPropagation()}><Switch checked={d.is_active} disabled={!admin} onCheckedChange={(v) => toggle(d.id, v)} aria-label="Include in retrieval" /></TD>
                       </TR>
                     ))}
                   </TBody>
@@ -201,7 +202,7 @@ export default function LibraryPage() {
         <TabsContent value="playground"><Playground /></TabsContent>
       </Tabs>
       <UploadDialog open={uploadOpen} onOpenChange={(o) => { setUploadOpen(o); if (!o && params.get("upload")) { params.delete("upload"); setParams(params, { replace: true }); } }} />
-      <DocumentDrawer docId={docId} onClose={() => setDocId(null)} canWrite={isAdmin} />
+      <DocumentDrawer docId={docId} onClose={() => setDocId(null)} canWrite={admin} />
     </div>
   );
 }

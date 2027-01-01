@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { isAdmin } from "@/lib/roles";
 import { Activity, Clock, ScanLine, Sparkles, Ticket, Users, Waves, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Navigate } from "react-router";
@@ -73,10 +74,10 @@ export default function HospitalDashboardPage() {
   const [days, setDays] = useState<"7" | "30" | "90">("7");
   const [branch, setBranch] = useState("all");
   const { data: d, isLoading } = useQuery({
-    queryKey: ["hospital-dashboard", days, branch], enabled: me?.role === "admin", placeholderData: keepPreviousData, refetchInterval: 60_000,
+    queryKey: ["hospital-dashboard", days, branch], enabled: isAdmin(me), placeholderData: keepPreviousData, refetchInterval: 60_000,
     queryFn: () => api<Dashboard>("/api/admin/dashboard", { query: { days, branch_id: branch === "all" ? undefined : branch } }),
   });
-  if (me && me.role !== "admin") return <Navigate to="/" state={{ denied: "the hospital dashboard" }} replace />;
+  if (me && !isAdmin(me)) return <Navigate to="/" state={{ denied: "the hospital dashboard" }} replace />;
   if (isLoading || !d) return <Skeleton className="h-96" />;
   const t = d.tokens;
   const maxTool = Math.max(1, ...d.ai.by_tool.map((x) => x.count));

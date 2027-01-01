@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { isAdminRole } from "@/lib/roles";
 import { Plus, Workflow } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -56,7 +57,7 @@ export function DepartmentsSection() {
 
   const switchable = (plan?.modules ?? []).filter((m) => m.allowed && m.on && !m.locked);
   const branchName = (id: string | null) => branches?.find((b) => b.id === id)?.name;
-  const staff = (users ?? []).filter((u) => u.is_active && u.role !== "admin");
+  const staff = (users ?? []).filter((u) => u.is_active && !isAdminRole(u.role));
   const toggle = (list: string[], v: string, on: boolean) => (on ? [...list, v] : list.filter((x) => x !== v));
 
   return (

@@ -1,7 +1,7 @@
 """Custom roles: permissions decide access; built-in roles behave exactly as before."""
 
 from app.core import permissions
-from tests.conftest import create_patient, hdb, login, make_user
+from tests.conftest import create_patient, hdb, login, make_user, pure_admin
 
 
 def _role(admin, name="ICU nurse", base="viewer", perms=None, **extra):
@@ -40,7 +40,7 @@ def test_catalogue_and_templates(admin):
 def test_list_has_builtin_then_custom(admin):
     _role(admin)
     roles = admin.get("/api/roles").json()
-    assert [r["key"] for r in roles if r["builtin"]] == ["admin", "clinician", "viewer", "front_desk"]
+    assert [r["key"] for r in roles if r["builtin"]] == ["admin", "doctor_admin", "clinician", "viewer", "front_desk"]
     assert roles[-1]["name"] == "ICU nurse" and roles[-1]["user_count"] == 0
 
 
@@ -150,6 +150,7 @@ def test_unknown_custom_role_rejected(admin):
 
 
 def test_doctor_admin_role_uses_a_clinician_seat(admin):
+    pure_admin()
     from app.services import licensing
 
     role = _role(
