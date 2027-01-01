@@ -1,19 +1,11 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { ADMIN, SPECIALIST_PASSWORD, signIn, signInAs } from "./people";
 
 // ECG (M8): a 12-lead ECG ordered by the doctor is uploaded, pre-read by the engine, reviewed and signed, and the
-// doctor sees the result; a Holter strip is paged through and a beat relabelled. The administrator stands in for
-// the cardiologist. The engine runs on the server, so no AI stand-in is needed.
-const ADMIN = [process.env.E2E_ADMIN_EMAIL ?? "admin@demo-clinic.example", process.env.E2E_ADMIN_PASSWORD ?? "Admin@2026"] as const;
+// doctor sees the result; a Holter strip is paged through and a beat relabelled. A cardiologist (made from the
+// role template) reads and signs. The engine runs on the server, so no AI stand-in is needed.
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
-
-async function signIn(page: Page, email: string, password: string) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/$/);
-}
 
 async function setUp(page: Page, tag: string) {
   await signIn(page, ...ADMIN);
@@ -21,7 +13,9 @@ async function setUp(page: Page, tag: string) {
   test.skip(!(me.modules ?? []).includes("ecg"), "ECG is not switched on for this hospital");
   await page.request.post("/api/admin/setup/done"); // a fresh install opens the set-up wizard first
   const stamp = Date.now().toString().slice(-6);
-  return (await (await page.request.post("/api/patients", { data: { first_name: "Ecg", last_name: `${tag} ${stamp}`, mrn: `E2E-${tag}-${stamp}`, sex: "female" } })).json()) as { id: string };
+  const patient = (await (await page.request.post("/api/patients", { data: { first_name: "Ecg", last_name: `${tag} ${stamp}`, mrn: `E2E-${tag}-${stamp}`, sex: "female" } })).json()) as { id: string };
+  await signInAs(page, "cardiologist"); // the administrator registers; a cardiologist orders, reads and signs
+  return patient;
 }
 
 test("an ordered 12-lead ECG is uploaded, reviewed, signed and answers the order", async ({ page }) => {
@@ -52,7 +46,7 @@ test("an ordered 12-lead ECG is uploaded, reviewed, signed and answers the order
   await expect(page.getByTestId("ecg-status")).toHaveText("Being read");
 
   await page.getByTestId("ecg-sign").click();
-  await page.getByTestId("ecg-sign-password").fill(ADMIN[1]);
+  await page.getByTestId("ecg-sign-password").fill(SPECIALIST_PASSWORD);
   await page.getByTestId("ecg-sign-submit").click();
   await expect(page.getByTestId("ecg-status")).toHaveText("Signed", { timeout: 20_000 });
 

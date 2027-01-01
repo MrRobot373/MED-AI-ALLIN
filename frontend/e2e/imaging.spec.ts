@@ -1,16 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { ADMIN, SPECIALIST_PASSWORD, signIn, signInAs } from "./people";
 
 // Imaging (M6): a scan is uploaded from the chart, the AI drafts the report, and it is checked and signed.
 // The administrator stands in for the radiologist; run against a stack started with `use-mock-ai`.
-const ADMIN = [process.env.E2E_ADMIN_EMAIL ?? "admin@demo-clinic.example", process.env.E2E_ADMIN_PASSWORD ?? "Admin@2026"] as const;
-
-async function signIn(page: Page, email: string, password: string) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/$/);
-}
 
 /** A small grey "chest film" drawn in the browser, so the test needs no fixture file. */
 async function fakeXray(page: Page): Promise<Buffer> {
@@ -34,6 +26,7 @@ test("a chest X-ray uploaded from the chart gets an AI draft, is signed, and the
   const stamp = Date.now().toString().slice(-6);
   const patient = await (await page.request.post("/api/patients", { data: { first_name: "Imaging", last_name: `Check ${stamp}`, mrn: `E2E-IMG-${stamp}`, sex: "male" } })).json();
   await page.request.post(`/api/patients/${patient.id}/consent`, { data: { purposes: ["records", "ai"], decision: "given", method: "verbal", witness: "E2E" } });
+  await signInAs(page, "radiologist"); // the administrator registers; a radiologist uploads, reads and signs
 
   await page.goto(`/patients/${patient.id}/imaging`);
   await page.getByRole("button", { name: "Upload" }).click();
@@ -52,7 +45,7 @@ test("a chest X-ray uploaded from the chart gets an AI draft, is signed, and the
   await impression.fill(`${await impression.inputValue()}\nChecked in the end-to-end test.`);
   await page.getByTestId("save-draft").click();
   await page.getByTestId("sign-open").click();
-  await page.getByTestId("sign-password").fill(ADMIN[1]);
+  await page.getByTestId("sign-password").fill(SPECIALIST_PASSWORD);
   await page.getByTestId("sign-submit").click();
   await expect(page.getByTestId("study-status")).toHaveText("Signed", { timeout: 15_000 });
 
