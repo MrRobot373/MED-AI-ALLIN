@@ -66,7 +66,18 @@ export default function MedicationsTab() {
                   <TD className="text-muted-foreground">{[m.dose, m.route, m.frequency].filter(Boolean).join(" · ") || <span className="italic">not recorded</span>}</TD>
                   <TD className="text-muted-foreground">{m.indication ?? "—"}</TD>
                   <TD className="whitespace-nowrap text-muted-foreground">{fmtDate(m.start_date)}</TD>
-                  <TD><Badge tone={m.status === "active" ? "success" : m.status === "on_hold" ? "warning" : "neutral"}>{titleCase(m.status)}</Badge></TD>
+                  <TD>{(() => {
+                    // a stop date still to come is not "Stopped" yet (Round 1, T-PAT-06)
+                    const today = new Date().toISOString().slice(0, 10);
+                    const future = !!m.end_date && m.end_date > today;
+                    if (m.status === "stopped" && future) return <Badge tone="warning">Stops {fmtDate(m.end_date)}</Badge>;
+                    return (
+                      <div className="space-y-0.5">
+                        <Badge tone={m.status === "active" ? "success" : m.status === "on_hold" ? "warning" : "neutral"}>{titleCase(m.status)}</Badge>
+                        {m.status === "active" && future && <div className="text-[0.74rem] text-muted-foreground">until {fmtDate(m.end_date)}</div>}
+                      </div>
+                    );
+                  })()}</TD>
                   <TD className="text-right">
                     {canWrite && (
                       <DropdownMenu>

@@ -88,7 +88,7 @@ export default function ResultsTab() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5"><span className="truncate text-sm font-medium">{s.name}</span>{s.abnormal && <span className="size-1.5 rounded-full bg-danger" />}</div>
                   <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span className="font-semibold text-foreground num">{s.latest.value !== null ? fmtNum(s.latest.value) : s.latest.text}</span>{s.unit}
+                    <span className="font-semibold text-foreground num">{s.latest.value !== null ? fmtNum(s.latest.value) : s.latest.text}</span> {s.unit}
                     {s.change !== null && <span className={cn("flex items-center num", s.trend === "up" ? "text-danger-foreground" : s.trend === "down" ? "text-info-foreground" : "")}><TrendIcon s={s} />{s.change > 0 ? "+" : ""}{fmtNum(s.change)}</span>}
                   </div>
                 </div>

@@ -257,10 +257,14 @@ def test_holter_beats_relabel_counts_and_report(client):
     )
     bad = client.post(f"/api/ecg/recordings/{rec['id']}/beats", json={"time_s": 0.0001, "label": "V"})
     assert bad.status_code == 422
+    # Round 1, BUG-007: the findings follow the relabelled count, in words that agree with it
+    summary = client.get(f"/api/ecg/recordings/{rec['id']}").json()["summary"]
+    v_line = next(f for f in summary["findings"] if f.startswith("Premature ventricular complexes"))
+    assert v_line == f"Premature ventricular complexes: {c['V'] + 1} beat{'' if c['V'] + 1 == 1 else 's'}"
     r = client.post(f"/api/ecg/recordings/{rec['id']}/sign", json={"password": PW})
     assert r.status_code == 200, r.text
     text = _pdf_text(client.get(f"/api/ecg/recordings/{rec['id']}/report.pdf").content)
-    assert "HOLTER ECG REPORT" in text and "relabelled" in text
+    assert "HOLTER ECG REPORT" in text and "1 beat was relabelled" in text
     hl7 = client.get(f"/api/ecg/recordings/{rec['id']}/hl7").content.decode()
     assert f"BEATS-V^Ventricular ectopic beats^L||{c['V'] + 1}|" in hl7
     login(client, "doc@test.local", PW)

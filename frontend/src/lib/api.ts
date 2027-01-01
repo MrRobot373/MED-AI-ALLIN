@@ -37,7 +37,7 @@ export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T
     try {
       const data = await res.json();
       if (typeof data.detail === "string") message = data.detail;
-      else if (Array.isArray(data.detail)) message = data.detail.map((d: any) => d.msg).join("; ");
+      else if (Array.isArray(data.detail)) message = data.detail.map((d: any) => String(d.msg).replace(/^Value error, /, "")).join("; ");
       code = data.code;
     } catch {
       /* not json */
@@ -107,7 +107,7 @@ export function uploadWithProgress<T = unknown>(path: string, form: FormData, on
       try { data = JSON.parse(xhr.responseText); } catch { /* not json */ }
       if (xhr.status >= 200 && xhr.status < 300) { onProgress(1); resolve(data as T); return; }
       if (xhr.status === 401) window.dispatchEvent(new CustomEvent("medai:unauthorized"));
-      const message = typeof data?.detail === "string" ? data.detail : Array.isArray(data?.detail) ? data.detail.map((d: any) => d.msg).join("; ") : `Upload failed (${xhr.status})`;
+      const message = typeof data?.detail === "string" ? data.detail : Array.isArray(data?.detail) ? data.detail.map((d: any) => String(d.msg).replace(/^Value error, /, "")).join("; ") : `Upload failed (${xhr.status})`;
       reject(new ApiError(xhr.status, message, data?.code));
     };
     xhr.onerror = () => reject(new ApiError(0, "Can't reach the server. Check the connection and try again."));

@@ -118,9 +118,23 @@ _ALIASES = sorted(
 
 _NUM = r"-?\d+(?:[.,]\d+)?"
 _VALUE_AFTER = re.compile(
-    rf"^[\s:=|\-–]*(?P<cmp>[<>≤≥]=?)?\s*(?P<value>{_NUM})\s*(?P<unit>[a-zA-Zµμ%/^0-9.²³⁹\-]*(?:/[a-zA-Z0-9.²³]+)*)?"
+    rf"^[\s:=|\-–]*(?P<cmp>[<>≤≥]=?)?\s*(?P<value>{_NUM})\s*"
+    # "mL/min/1.73 m²" has a space in it: keep it whole (Round 1, BUG-013)
+    rf"(?P<unit>mL/min/1\.73\s?m[²2]|[a-zA-Zµμ%/^0-9.²³⁹\-]*(?:/[a-zA-Z0-9.²³]+)*)?"
     rf"(?P<rest>.*)$"
 )
+
+
+def _looks_like_unit(s: str) -> bool:
+    """'(mg/dL)' after a test name is its unit; '(ALT)' in 'SGPT (ALT)' is another name (Round 1, BUG-013)."""
+    t = s.strip()
+    if not t or re.fullmatch(r"[A-Z0-9 -]{2,8}", t):  # an abbreviation such as ALT, AST, TSH, T3
+        return False
+    return bool(
+        re.search(r"[/%µμ]|^(?:[mµnpk]?(?:g|mol|l|L|eq|IU|U)|IU|U|mmHg|fL|fl|pg|bpm|cells|ratio|sec|s|mm)\b", t)
+    )
+
+
 _RANGE = re.compile(rf"(?P<low>{_NUM})\s*(?:-|–|to)\s*(?P<high>{_NUM})")
 _RANGE_LT = re.compile(rf"(?:<|≤|up to)\s*(?P<high>{_NUM})")
 _RANGE_GT = re.compile(rf"(?:>|≥)\s*(?P<low>{_NUM})")
@@ -162,7 +176,7 @@ def _parse_table_row(cells: list[str], page: int, line: str) -> ExtractedObserva
         return None
     code, display, _ = match
     hu = re.search(r"\(([^)]{1,15})\)", name)
-    unit = hu.group(1) if hu else None
+    unit = hu.group(1) if hu and _looks_like_unit(hu.group(1)) else None
     value = None
     ref_low = ref_high = None
     ref_text = flag_cell = None
@@ -256,7 +270,7 @@ def _parse_line(line: str, page: int) -> ExtractedObservation | None:
         header_unit = None
         hu = re.match(r"\s*\(([^)]{1,15})\)", after)
         if hu and not re.match(rf"\s*\(\s*{_NUM}", after):
-            header_unit = hu.group(1)
+            header_unit = hu.group(1) if _looks_like_unit(hu.group(1)) else None
             after = after[hu.end() :]
         vm = _VALUE_AFTER.match(after)
         if not vm:

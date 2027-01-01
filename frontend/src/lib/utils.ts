@@ -69,3 +69,6 @@ export function greeting(d = new Date()) {
   const h = d.getHours();
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
+
+/** Problem statuses that mean the patient has it now (the server uses the same list). */
+export const CURRENT_CONDITION: string[] = ["active", "chronic", "recurrence", "relapse"];

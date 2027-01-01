@@ -358,6 +358,35 @@ def beat_counts(det: dict, labels: dict[float, str]) -> dict:
     return out
 
 
+_COUNT_LINES = {
+    "V": "Premature ventricular complexes",
+    "S": "Supraventricular ectopic beats",
+    "F": "Fusion beats",
+}
+
+
+def _beats(n: int) -> str:
+    return f"{n} beat" if n == 1 else f"{n} beats"
+
+
+def holter_findings(findings: list[str], counts: dict) -> list[str]:
+    """The engine's findings with its beat counts brought up to date after the cardiologist relabelled beats
+    (Round 1, BUG-007: the Findings still said 24 after one V beat became N)."""
+    out, seen = [], set()
+    for f in findings:
+        key = next((k for k, name in _COUNT_LINES.items() if f.lower().startswith(name.lower() + ":")), None)
+        if key is None:
+            out.append(f)
+            continue
+        seen.add(key)
+        if counts.get(key):
+            out.append(f"{_COUNT_LINES[key]}: {_beats(counts[key])}")
+    for key, name in _COUNT_LINES.items():  # a beat class that appeared only through relabelling
+        if key not in seen and counts.get(key):
+            out.append(f"{name}: {_beats(counts[key])}")
+    return out
+
+
 def relabel_beat(db: Session, user: User, rec: EcgRecording, time_s: float, label: str | None) -> dict:
     require(may_review(db, user, rec), "Only the cardiology team of this department can relabel beats.")
     if rec.kind != "holter":
@@ -385,6 +414,13 @@ def relabel_beat(db: Session, user: User, rec: EcgRecording, time_s: float, labe
     rv.version += 1
     if rec.status == "new":
         rec.status = "in_review"
+    db.flush()
+    counts = beat_counts(det, relabels(db, rec))
+    summary = dict(rec.summary or {})
+    original = summary.get("engine_findings") or summary.get("findings") or []
+    summary["engine_findings"] = original  # what the engine said, kept as it was
+    summary["findings"] = holter_findings(original, counts)
+    rec.summary = summary
     db.commit()
     audit.record(
         db, user, "ecg.relabel", f"Relabelled a beat of {rec.number} at {t:.3f} s: {beats[t]} → {label or beats[t]}",

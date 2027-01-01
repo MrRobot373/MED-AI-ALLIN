@@ -17,8 +17,10 @@ function messageFor(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaEleme
   if (v.typeMismatch) return el.type === "email" ? "Enter a valid e-mail address, like name@hospital.in." : "Enter a valid value.";
   if (v.patternMismatch) return el.title || "Check the format of this value.";
   if (v.tooShort) return `Use at least ${(el as HTMLInputElement).minLength} characters.`;
-  if (v.rangeUnderflow) return `Must be ${(el as HTMLInputElement).min} or more.`;
-  if (v.rangeOverflow) return `Must be ${(el as HTMLInputElement).max} or less.`;
+  const isDate = el.type === "date" || el.type === "datetime-local";
+  const day = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); };
+  if (v.rangeUnderflow) return isDate ? `${label || "The date"} cannot be before ${day((el as HTMLInputElement).min)}.` : `Must be ${(el as HTMLInputElement).min} or more.`;
+  if (v.rangeOverflow) return isDate ? `${label || "The date"} cannot be after ${day((el as HTMLInputElement).max)}.` : `Must be ${(el as HTMLInputElement).max} or less.`;
   if (v.stepMismatch) return "Enter a whole number.";
   return el.validationMessage || "Check this value.";
 }

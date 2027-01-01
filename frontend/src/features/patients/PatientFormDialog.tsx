@@ -107,7 +107,7 @@ export function PatientFormDialog({ open, onOpenChange, patient }: { open: boole
           <Field label="First name" required htmlFor="fn"><Input id="fn" required value={form.first_name} onChange={set("first_name")} autoFocus /></Field>
           <Field label="Last name" required htmlFor="ln"><Input id="ln" required value={form.last_name} onChange={set("last_name")} /></Field>
           <Field label="MRN" required={!!patient} htmlFor="mrn" hint={patient ? "Must be unique" : "Leave blank to number automatically"}><Input id="mrn" required={!!patient} value={form.mrn} onChange={set("mrn")} placeholder={patient ? "e.g. MRN-20481" : "Automatic"} /></Field>
-          <Field label="Date of birth" htmlFor="dob"><Input id="dob" type="date" value={form.date_of_birth} onChange={set("date_of_birth")} /></Field>
+          <Field label="Date of birth" htmlFor="dob"><Input id="dob" type="date" max={new Date().toISOString().slice(0, 10)} min="1895-01-01" value={form.date_of_birth} onChange={set("date_of_birth")} /></Field>
           <Field label="Sex">
             <Select value={form.sex} onValueChange={(v) => setForm((f) => ({ ...f, sex: v }))} options={[{ value: "female", label: "Female" }, { value: "male", label: "Male" }, { value: "other", label: "Other" }, { value: "unknown", label: "Not recorded" }]} />
           </Field>

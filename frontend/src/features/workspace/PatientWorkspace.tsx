@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { CURRENT_CONDITION } from "@/lib/utils";
 import {
   Activity, AlertTriangle, Archive, ArchiveRestore, CalendarClock, ChevronDown, ChevronLeft, Download, IdCard, Eye, FileText, FlaskConical, LayoutDashboard,
   Mail, MessagesSquare, MoreHorizontal, Pill, Pencil, Stethoscope, Trash2, Wand2, HeartPulse, ClipboardPen, Microscope, FileSignature, ShieldCheck, ScanLine, Waves,
@@ -125,7 +126,7 @@ export default function PatientWorkspace() {
   const onList = today?.appointments.find((a) => a.patient_id === patient.id && a.status !== "seen" && a.status !== "cancelled");
 
   const allergies = overview?.allergies.filter((a) => a.status === "active") ?? [];
-  const activeProblems = overview?.conditions.filter((c) => c.status === "active") ?? [];
+  const activeProblems = overview?.conditions.filter((c) => CURRENT_CONDITION.includes(c.status)) ?? [];
   const setStatus = async (status: "active" | "archived") => {
     await api(`/api/patients/${patient.id}`, { method: "PATCH", body: { status } });
     qc.invalidateQueries({ queryKey: ["patient", patient.id] });

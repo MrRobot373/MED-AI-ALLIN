@@ -283,7 +283,7 @@ export interface FactValue { value: number | string | boolean | null; source: st
 export interface CheckResult {
   region: string; formulary_version: string; source_note: string; status: Severity; summary: Record<"critical" | "warning" | "info", number>; items: CheckItem[];
   patient: {
-    age: number | null; sex: string; elderly: boolean; pregnant: boolean; weight: FactValue | null; egfr: FactValue | null; creatinine: FactValue | null; hepatic: FactValue | null;
+    age: number | null; sex: string; elderly: boolean; pregnant: boolean; weight: FactValue | null; egfr: FactValue | null; creatinine: FactValue | null; hepatic: FactValue | null; liver_enzymes?: FactValue | null; egfr_conflict?: string | null;
     conditions: string[]; allergies: { substance: string; reaction: string | null }[]; current_meds: { name: string; dose: string | null; frequency: string | null }[];
     labs: Record<string, { name: string; value: number; unit: string | null; date: string }>;
   };

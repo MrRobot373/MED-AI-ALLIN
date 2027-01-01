@@ -260,7 +260,7 @@ def _copilot(prompt: str) -> dict | None:
             "change_from_previous": None,
             "next_steps": ["Discuss the result with the patient", "Correlate clinically"],
             "urgency": "routine",
-            "patient_explanation": "Your scan has been reviewed. The doctor will explain what it means for your treatment.",
+            "patient_explanation": "Your report has been reviewed. The doctor will explain what it means for your treatment.",
         }
     return None
 

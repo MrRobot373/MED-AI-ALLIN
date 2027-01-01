@@ -6,9 +6,11 @@ from fastapi.responses import PlainTextResponse
 from sqlalchemy import func, or_, select
 
 from app.api.deps import DB, AdminUser, ClinicalUser, CurrentUser, NotesUser, ReviewUser, StaffUser, VitalsUser
+from app.clinical import units
 from app.clinical.context import age, latest_observations
 from app.core.errors import AppError
 from app.models import AIRun, Allergy, Condition, Document, Encounter, Medication, Observation, Patient
+from app.models.patient import CURRENT_CONDITION
 from app.schemas.common import (
     AllergyIn,
     AllergyOut,
@@ -124,7 +126,7 @@ def list_patients(
     if ids:
         for pid, name in db.execute(
             select(Condition.patient_id, Condition.name).where(
-                Condition.patient_id.in_(ids), Condition.status == "active"
+                Condition.patient_id.in_(ids), Condition.status.in_(CURRENT_CONDITION)
             )
         ):
             conds.setdefault(pid, []).append(name)
@@ -482,17 +484,27 @@ def trends(patient_id: str, db: DB, _: ClinicalUser):
     ).all()
     series: dict[str, dict] = {}
     for o in rows:
-        s = series.setdefault(o.code, {"code": o.code, "name": o.name, "unit": o.unit, "points": []})
-        s["unit"] = s["unit"] or o.unit
+        # one unit per line: known other units are converted, unknown ones get a line of their own (Round 1, D-23)
+        value, unit, converted = units.to_conventional(o.code, o.value_num, o.unit)
+        key = o.code
+        first = series.get(key)
+        if first is not None and unit and first["unit"] and not units.same_unit(unit, first["unit"]):
+            key = f"{o.code}|{units.norm_unit(unit)}"
+        s = series.setdefault(
+            key,
+            {"code": o.code, "name": o.name if key == o.code else f"{o.name} ({unit})", "unit": unit, "points": []},
+        )
+        s["unit"] = s["unit"] or unit
         s["points"].append(
             {
                 "id": o.id,
                 "at": o.observed_at,
-                "value": o.value_num,
+                "value": value,
+                "as_reported": f"{o.value_num:g} {o.unit}" if converted and o.value_num is not None else None,
                 "text": o.value_text,
                 "flag": o.flag,
-                "ref_low": o.ref_low,
-                "ref_high": o.ref_high,
+                "ref_low": units.to_conventional(o.code, o.ref_low, o.unit)[0] if converted else o.ref_low,
+                "ref_high": units.to_conventional(o.code, o.ref_high, o.unit)[0] if converted else o.ref_high,
                 "document_id": o.document_id,
                 "page": o.source_page,
                 "excerpt": o.source_excerpt,

@@ -123,6 +123,10 @@ export function BriefCard({ patientId, canRun: canRunProp, className }: { patien
                 </div>
                 {!!out.consider_today.length && <div><MiniHeading>Consider today</MiniHeading><Bullets items={out.consider_today} /></div>}
               </div>
+            ) : data?.ai_allowed === false ? (
+              <p role="status" className="rounded-xl border border-dashed px-3 py-2.5 text-[0.8rem] text-muted-foreground">
+                No AI brief: this patient has not agreed to AI use of their record (or withdrew it). The facts above are from the record.
+              </p>
             ) : canRun ? (
               <AIEmpty busy={busy} title="AI pre-visit brief" text="Reads the full record — previous complaints, results, reports and medicines — and suggests what to ask today."
                 action={<Button size="sm" variant="strong" className="rounded-full" onClick={run}><Sparkles /> Prepare brief</Button>} />

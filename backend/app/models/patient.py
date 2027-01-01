@@ -73,6 +73,10 @@ class Encounter(HospitalScoped, TimestampMixin, Base):
     patient: Mapped[Patient] = relationship(back_populates="encounters")
 
 
+# Problem statuses that mean the patient has it now (the list shows them as active problems).
+CURRENT_CONDITION = ("active", "chronic", "recurrence", "relapse")
+
+
 class Condition(HospitalScoped, TimestampMixin, Base):
     __tablename__ = "conditions"
 

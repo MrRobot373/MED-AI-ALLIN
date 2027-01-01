@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.clinical.context import age
 from app.db import utcnow
-from app.models import Allergy, Condition, Counter, Encounter, Letter, Medication, Patient, Prescription
+from app.models import Allergy, Condition, Counter, Encounter, Letter, Medication, Observation, Patient, Prescription
 from app.services import printing, runtime_config
 from app.tenancy import require_hospital
 
@@ -118,7 +118,7 @@ def defaults(db: Session, kind: str, patient: Patient, enc: Encounter | None) ->
             "problems": "\n".join(problems),
             "medicines": "\n".join(meds),
             "allergies": "\n".join(allergies),
-            "investigations": "",
+            "investigations": "\n".join(_recent_results(db, patient)),
         }
         body = f"Thank you for seeing {who}, whom I am referring for your opinion and further management." + (
             f" Working diagnosis: {dx}." if dx else ""
@@ -156,7 +156,29 @@ def defaults(db: Session, kind: str, patient: Patient, enc: Encounter | None) ->
 
 
 def _who(patient: Patient) -> str:
-    return patient.full_name + (f", {age(patient.date_of_birth)} years" if patient.date_of_birth else "")
+    """'Kavita Joshi (aged 61)': reads well in 'This is to certify that … was examined' (Round 1, T-LET-01)."""
+    return patient.full_name + (f" (aged {age(patient.date_of_birth)})" if patient.date_of_birth else "")
+
+
+def _recent_results(db, patient: Patient, limit: int = 8) -> list[str]:
+    """The latest value of each test from the last six months, abnormal ones first, for a referral letter."""
+    from datetime import UTC, datetime, timedelta
+
+    since = datetime.now(UTC) - timedelta(days=183)
+    latest: dict[str, Observation] = {}
+    for o in db.scalars(
+        select(Observation)
+        .where(Observation.patient_id == patient.id, Observation.observed_at >= since)
+        .order_by(Observation.observed_at.desc())
+    ):
+        latest.setdefault(o.code, o)
+    rows = sorted(latest.values(), key=lambda o: (o.flag not in ("high", "low", "abnormal"), o.name))
+    out = []
+    for o in rows[:limit]:
+        value = f"{o.value_num:g}" if o.value_num is not None else (o.value_text or "")
+        flag = f", {o.flag}" if o.flag in ("high", "low", "abnormal") else ""
+        out.append(f"{o.name} {value} {o.unit or ''}".rstrip() + f" ({_fmt(o.observed_at.date())}{flag})")
+    return out
 
 
 def _certificate_body(patient: Patient, start: date, end: date) -> str:

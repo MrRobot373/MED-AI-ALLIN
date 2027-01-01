@@ -16,14 +16,9 @@ import { BriefCard } from "./BriefCard";
 import { OrderForm, OrderList } from "./OrdersPanel";
 import { AIEmpty, Bullets, MiniHeading, RunError, RunMeta } from "./parts";
 import { PrescriptionBuilder } from "./PrescriptionBuilder";
+import { checkVital, savableVitals, VITAL_DEFS } from "@/lib/vitals";
 
-const VITALS = [
-  { key: "bp", label: "BP", placeholder: "120/80", suffix: "mmHg" },
-  { key: "hr", label: "Pulse", placeholder: "76", suffix: "/min" },
-  { key: "temp_f", label: "Temp", placeholder: "98.6", suffix: "°F" },
-  { key: "spo2", label: "SpO₂", placeholder: "98", suffix: "%" },
-  { key: "weight_kg", label: "Weight", placeholder: "70", suffix: "kg" },
-];
+const VITALS = VITAL_DEFS.filter((d) => ["bp", "hr", "temp_f", "spo2", "weight_kg"].includes(d.key));
 const VERDICT = {
   consistent: { label: "Consistent", tone: "success" },
   partly_consistent: { label: "Partly consistent", tone: "warning" },
@@ -174,7 +169,7 @@ function NotesCard({ enc, editable }: { enc: Encounter; editable: boolean }) {
   const visitFields = site?.fields.visit ?? [];
   const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
   const first = useRef(true);
-  const body = useMemo(() => ({ ...f, vitals, diagnoses: dx, ...(visitFields.length ? { extra } : {}) }), [f, vitals, dx, extra, visitFields.length]);
+  const body = useMemo(() => ({ ...f, vitals: savableVitals(vitals), diagnoses: dx, ...(visitFields.length ? { extra } : {}) }), [f, vitals, dx, extra, visitFields.length]);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     if (!editable) return;
@@ -205,16 +200,24 @@ function NotesCard({ enc, editable }: { enc: Encounter; editable: boolean }) {
         <div>
           <div className="mb-1.5 text-[0.8rem] font-medium">Vitals</div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {VITALS.map((v) => (
-              <label key={v.key} className="rounded-lg border border-border/70 bg-card/70 px-2.5 py-1.5">
-                <span className="block text-[0.74rem] font-medium uppercase tracking-wide text-muted-foreground">{v.label}</span>
-                <span className="flex items-baseline gap-1">
-                  <input value={vitals[v.key] ?? ""} disabled={!editable} placeholder={v.placeholder} onChange={(e) => setVitals((x) => ({ ...x, [v.key]: e.target.value }))}
-                    className="w-full min-w-0 bg-transparent text-[0.9rem] font-semibold num placeholder:font-normal placeholder:text-muted-foreground/60 focus:outline-none" />
-                  <span className="text-[0.74rem] text-muted-foreground">{v.suffix}</span>
-                </span>
-              </label>
-            ))}
+            {VITALS.map((v) => {
+              const chk = checkVital(v.key, vitals[v.key]);
+              const msgId = `vital-${v.key}-msg`;
+              return (
+                <div key={v.key}>
+                  <label className={cn("block rounded-lg border bg-card/70 px-2.5 py-1.5", chk.error ? "border-danger ring-1 ring-danger/40" : chk.alert ? "border-warning bg-warning/10" : "border-border/70")}>
+                    <span className="block text-[0.74rem] font-medium uppercase tracking-wide text-muted-foreground">{v.label}</span>
+                    <span className="flex items-baseline gap-1">
+                      <input value={vitals[v.key] ?? ""} disabled={!editable} placeholder={v.placeholder} onChange={(e) => setVitals((x) => ({ ...x, [v.key]: e.target.value }))}
+                        aria-invalid={!!chk.error || undefined} aria-describedby={chk.error || chk.alert ? msgId : undefined}
+                        className="w-full min-w-0 bg-transparent text-[0.9rem] font-semibold num placeholder:font-normal placeholder:text-muted-foreground/60 focus:outline-none" />
+                      <span className="text-[0.74rem] text-muted-foreground">{v.unit}</span>
+                    </span>
+                  </label>
+                  {(chk.error || chk.alert) && <p id={msgId} role={chk.error ? "alert" : undefined} className={cn("mt-1 text-[0.74rem]", chk.error ? "text-danger-foreground" : "font-medium text-warning-foreground")}>{chk.error ?? chk.alert}{chk.error ? " Not saved." : ""}</p>}
+                </div>
+              );
+            })}
           </div>
         </div>
         <Field label="Examination"><Textarea rows={2} value={f.examination} disabled={!editable} onChange={set("examination")} placeholder="Findings" /></Field>

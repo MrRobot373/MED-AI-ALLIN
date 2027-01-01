@@ -79,12 +79,22 @@ export function PrescriptionBuilder({ rx, review, suggest = null, canWrite, onFi
     return idx >= 0 ? check?.items[idx] : undefined;
   };
   const storedFindings = (row: Row) => row.checks ?? [];
-  const reviewOut = review?.status === "draft" ? review.output : null;
+  // The review was made for the medicines as they were then; once they change it must not look current (Round 1, T-RX-13).
+  const lineOf = (r: { drug: string; dose?: string | null; frequency?: string | null; duration_days?: number | null; instructions?: string | null }) =>
+    [r.drug, r.dose, r.frequency, r.duration_days ? `× ${r.duration_days} days` : null, r.instructions ? `(${r.instructions})` : null].filter(Boolean).join(" ");
+  const reviewedLines = ((review?.input as { items?: string[] } | undefined)?.items ?? null);
+  const reviewStale = !!review && !!reviewedLines && JSON.stringify(reviewedLines) !== JSON.stringify(filled.map(lineOf));
+  const reviewOut = review?.status === "draft" && !reviewStale ? review.output : null;
   const reviewFor = (row: Row) => reviewOut?.items.find((i) => i.index === filled.indexOf(row));
   const criticalRows = filled.filter((r) => (checkFor(r)?.status ?? "ok") === "critical");
 
   const applyShortcut = (items: ShortItem[], extra?: { diagnosis?: string | null; advice?: string | null }) => {
-    setRows((rs) => [...rs.filter((r) => r.drug.trim()), ...items.map((i): Row => ({ key: crypto.randomUUID(), drug: i.drug, dose: i.dose || "1 tab", frequency: i.frequency || "BD", duration_days: i.duration_days ?? null, instructions: i.instructions ?? "", route: i.route ?? null, strength_mg: i.strength_mg ?? null }))]);
+    // a medicine already on the draft is not added a second time (Round 1, T-RX-14)
+    const have = new Set(rows.filter((r) => r.drug.trim()).map((r) => r.drug.trim().toLowerCase()));
+    const fresh = items.filter((i) => !have.has(i.drug.trim().toLowerCase()));
+    const skipped = items.length - fresh.length;
+    if (skipped) toast.info(skipped === 1 ? `${items.find((i) => have.has(i.drug.trim().toLowerCase()))!.drug} is already in the prescription.` : `${skipped} medicines were already in the prescription.`);
+    setRows((rs) => [...rs.filter((r) => r.drug.trim()), ...fresh.map((i): Row => ({ key: crypto.randomUUID(), drug: i.drug, dose: i.dose || "1 tab", frequency: i.frequency || "BD", duration_days: i.duration_days ?? null, instructions: i.instructions ?? "", route: i.route ?? null, strength_mg: i.strength_mg ?? null }))]);
     if (extra?.diagnosis && !diagnosis.trim()) setDiagnosis(extra.diagnosis);
     if (extra?.advice && !advice.trim()) setAdvice(extra.advice);
   };
@@ -145,7 +155,8 @@ export function PrescriptionBuilder({ rx, review, suggest = null, canWrite, onFi
             <span className="text-muted-foreground">Checked against:</span>
             <Badge tone="neutral">{facts.age ?? "?"} y{facts.elderly ? " · older adult" : ""}</Badge>
             {facts.weight ? <Badge tone="neutral">{String(facts.weight.value)} kg</Badge> : <Badge tone="outline">weight unknown</Badge>}
-            {facts.egfr ? <Badge tone={Number(facts.egfr.value) < 60 ? "warning" : "neutral"} title={`${facts.egfr.source}${facts.egfr.date ? `, ${facts.egfr.date}` : ""}`}>eGFR {String(facts.egfr.value)}{facts.egfr.source.startsWith("calculated") ? " (calc.)" : ""}</Badge> : <Badge tone="outline">no kidney function</Badge>}
+            {facts.egfr ? <Badge tone={Number(facts.egfr.value) < 60 ? "warning" : "neutral"} title={`${facts.egfr.source}${facts.egfr.date ? `, ${facts.egfr.date}` : ""}`}>eGFR {String(facts.egfr.value)} ({facts.egfr.source.startsWith("calculated") ? "calc." : "reported"}{facts.egfr.source.includes("by hand") ? ", entered by hand" : ""}{facts.egfr.date ? `, ${fmtDate(facts.egfr.date)}` : ""})</Badge> : <Badge tone="outline">no kidney function</Badge>}
+            {facts.egfr_conflict && <Badge tone="danger" title={facts.egfr_conflict}>Kidney results disagree</Badge>}
             {facts.hepatic && <Badge tone="warning">Liver impairment</Badge>}
             {facts.pregnant && <Badge tone="danger">Pregnant</Badge>}
             {facts.allergies.map((a) => <Badge key={a.substance} tone="danger">Allergy: {a.substance}</Badge>)}
@@ -232,6 +243,12 @@ export function PrescriptionBuilder({ rx, review, suggest = null, canWrite, onFi
 
         {/* AI second opinion */}
         <RunError run={review} />
+        {reviewStale && review?.status === "draft" && (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-warning/50 bg-warning/5 p-3 text-[0.8rem]">
+            <span>The medicines changed after the AI review, so it no longer applies and is hidden.</span>
+            {editable && <Button size="sm" variant="secondary" loading={reviewing} onClick={runReview}><ShieldCheck /> Review again</Button>}
+          </div>
+        )}
         {reviewOut ? (
           <div className="space-y-2.5 rounded-xl border border-primary/20 bg-primary-soft/30 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">

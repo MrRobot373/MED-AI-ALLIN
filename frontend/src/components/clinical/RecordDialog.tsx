@@ -13,6 +13,8 @@ export interface FieldDef {
   wide?: boolean;
   placeholder?: string;
   hint?: string;
+  /** A message when the value cannot be saved (shown under the field); nothing when it is fine. */
+  validate?: (value: string) => string | undefined;
 }
 
 export function RecordDialog({
@@ -24,6 +26,7 @@ export function RecordDialog({
   const [values, setValues] = useState<Record<string, any>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   useEffect(() => {
     if (open) {
       const v: Record<string, any> = {};
@@ -37,11 +40,19 @@ export function RecordDialog({
       }
       setValues(v);
       setError(null);
+      setFieldErrors({});
     }
   }, [open, initial, fields]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const errs: Record<string, string> = {};
+    for (const f of fields) {
+      const msg = f.validate && values[f.name] ? f.validate(String(values[f.name])) : undefined;
+      if (msg) errs[f.name] = msg;
+    }
+    setFieldErrors(errs);
+    if (Object.keys(errs).length) return;
     setBusy(true);
     setError(null);
     const body: Record<string, any> = {};
@@ -67,7 +78,7 @@ export function RecordDialog({
         <form id="record-form" onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
           {error && <div className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger-foreground sm:col-span-2">{error}</div>}
           {fields.map((f) => (
-            <Field key={f.name} label={f.label} required={f.required} hint={f.hint} className={cn(f.wide && "sm:col-span-2")}>
+            <Field key={f.name} label={f.label} required={f.required} hint={f.hint} error={fieldErrors[f.name]} className={cn(f.wide && "sm:col-span-2")}>
               {f.type === "textarea" ? <Textarea value={values[f.name] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))} placeholder={f.placeholder} rows={4} />
                 : f.type === "select" ? <Select value={values[f.name]} onValueChange={(x) => setValues((v) => ({ ...v, [f.name]: x }))} options={f.options ?? []} />
                 : <Input type={f.type === "datetime" ? "datetime-local" : f.type ?? "text"} required={f.required} value={values[f.name] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))} placeholder={f.placeholder} step={f.type === "number" ? "any" : undefined} />}

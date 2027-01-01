@@ -6,7 +6,7 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, or_, select
 
 from app.api.deps import (
@@ -40,7 +40,8 @@ from app.models import (
     PrescriptionItem,
     User,
 )
-from app.services import audit, consult, integration, orders, printing, runtime_config, scope
+from app.models.patient import CURRENT_CONDITION
+from app.services import audit, consent, consult, integration, orders, printing, runtime_config, scope
 from app.services import branches as branch_svc
 from app.services import departments as departments_svc
 
@@ -246,9 +247,12 @@ def delete_appointment(appointment_id: str, db: DB, user: StaffUser):
 @router.get("/patients/{patient_id}/previsit")
 def previsit(patient_id: str, db: DB, user: ClinicalUser):
     p = consult.patient_or_404(db, patient_id)
+    # a brief written before the patient refused or withdrew AI is not shown any more (Round 1, BUG-001)
+    allowed = consent.ai_allowed(db, p.id)
     return {
         "facts": consult.previsit_facts(db, p, user),
-        "brief": consult.run_out(consult.latest_run(db, "previsit_brief", patient_id=p.id)),
+        "brief": consult.run_out(consult.latest_run(db, "previsit_brief", patient_id=p.id)) if allowed else None,
+        "ai_allowed": allowed,
     }
 
 
@@ -284,6 +288,13 @@ class ConsultUpdate(BaseModel):
     vitals: dict | None = None
     diagnoses: list[Diagnosis] | None = None
     extra: dict | None = None  # the hospital's own visit fields
+
+    @field_validator("vitals")
+    @classmethod
+    def _vitals(cls, v: dict | None) -> dict | None:
+        from app.clinical.vitals import clean
+
+        return None if v is None else clean(v)
 
 
 class ConsultComplete(BaseModel):
@@ -676,7 +687,7 @@ def finalize_prescription(rx_id: str, body: RxFinalize, db: DB, user: RxUser):
                 dose=item.dose,
                 route=item.route or "oral",
                 frequency=item.frequency,
-                indication=rx.diagnosis,
+                indication=consult.indication_for(fm, item.drug, rx.diagnosis),
                 start_date=today,
                 end_date=today + timedelta(days=item.duration_days) if item.duration_days else None,
                 status="active",
@@ -1097,7 +1108,7 @@ def today_list(db: DB, user: CurrentUser, branch_id: str | None = None):
                 "conditions": [
                     c.name
                     for c in db.scalars(
-                        select(Condition).where(Condition.patient_id == p.id, Condition.status == "active")
+                        select(Condition).where(Condition.patient_id == p.id, Condition.status.in_(CURRENT_CONDITION))
                     )
                 ][:4],
                 "abnormal": sum(1 for o in latest if o.flag in ("high", "low", "abnormal") and not o.acknowledged),
@@ -1113,7 +1124,8 @@ def today_list(db: DB, user: CurrentUser, branch_id: str | None = None):
                 or 0,
                 "last_visit": last.started_at.date().isoformat() if last else None,
                 "last_reason": last.reason if last else None,
-                "has_brief": consult.latest_run(db, "previsit_brief", patient_id=p.id) is not None,
+                "has_brief": consult.latest_run(db, "previsit_brief", patient_id=p.id) is not None
+                and consent.ai_allowed(db, p.id),
             }
         out.append(item)
     counts = {s: sum(1 for x in out if x["status"] == s) for s in ("expected", "arrived", "seen")}

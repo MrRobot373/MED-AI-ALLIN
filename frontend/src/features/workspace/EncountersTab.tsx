@@ -1,4 +1,5 @@
 import { CalendarClock, FileSignature, Pencil, Plus } from "lucide-react";
+import { checkVital, VITAL_DEFS, vitalLabel } from "@/lib/vitals";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useInvalidatePatient, useSubList } from "@/api/hooks";
@@ -14,7 +15,7 @@ const FIELDS: FieldDef[] = [
   { name: "type", label: "Type", type: "select", options: ["outpatient", "follow_up", "telehealth", "emergency", "inpatient", "procedure"].map((v) => ({ value: v, label: titleCase(v) })) },
   { name: "status", label: "Status", type: "select", options: ["in_progress", "completed", "planned", "cancelled"].map((v) => ({ value: v, label: titleCase(v) })) },
   { name: "started_at", label: "Date & time", type: "datetime" },
-  ...VITALS.map(([k, label, ph]) => ({ name: `v_${k}`, label, placeholder: ph })),
+  ...VITALS.map(([k, label, ph]) => ({ name: `v_${k}`, label, placeholder: ph, validate: (v: string) => checkVital(k, v).error })),
   { name: "notes", label: "Clinical notes", type: "textarea", wide: true, placeholder: "History, examination, assessment and plan…" },
 ];
 
@@ -47,7 +48,7 @@ export default function EncountersTab() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{e.reason ?? "Encounter"}</span><Badge>{titleCase(e.type)}</Badge><Badge tone={e.status === "completed" ? "success" : e.status === "in_progress" ? "primary" : "neutral"}>{titleCase(e.status)}</Badge></div>
                   {Object.keys(e.vitals ?? {}).length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">{Object.entries(e.vitals).map(([k, v]) => <span key={k} className="rounded-md bg-muted px-2 py-0.5 text-xs"><span className="text-muted-foreground">{VITALS.find((x) => x[0] === k)?.[1] ?? k}</span> <span className="font-medium num">{String(v)}</span></span>)}</div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">{Object.entries(e.vitals).map(([k, v]) => <span key={k} className="rounded-md bg-muted px-2 py-0.5 text-xs"><span className="text-muted-foreground">{vitalLabel(k)}</span> <span className="font-medium num">{String(v)} {VITAL_DEFS.find((d) => d.key === k)?.unit ?? ""}</span></span>)}</div>
                   )}
                   {e.notes && <p className="mt-2 whitespace-pre-wrap text-[0.85rem] leading-relaxed text-muted-foreground">{e.notes}</p>}
                 </div>

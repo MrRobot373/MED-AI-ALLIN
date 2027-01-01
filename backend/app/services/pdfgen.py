@@ -1183,7 +1183,8 @@ def ecg_report_pdf(rep: dict, sheet: Sheet) -> bytes:
             ),  # fmt: skip
         ]
         if c.get("changed"):
-            flow.append(_p(f"{c['changed']} beats were relabelled by the cardiologist.", st["small"]))
+            n = c["changed"]
+            flow.append(_p(f"{n} beat{' was' if n == 1 else 's were'} relabelled by the cardiologist.", st["small"]))
         flow.append(Paragraph("Findings", st["h"]))
         flow += [Paragraph(f"<b>{i + 1}. {escape(x)}</b>", st["body"]) for i, x in enumerate(rep["findings"])] or [
             _p("No arrhythmia stated.", st["body"])

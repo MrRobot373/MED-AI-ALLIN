@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ORM(BaseModel):
@@ -127,6 +127,18 @@ class ResetPasswordIn(BaseModel):
 Sex = Literal["male", "female", "other", "unknown"]
 
 
+def _birth_date(v: date | None) -> date | None:
+    """A birth date that can be true (Round 1, D-02: a future date was accepted)."""
+    if v is None:
+        return v
+    today = date.today()
+    if v > today:
+        raise ValueError("Date of birth cannot be in the future.")
+    if (today.year - v.year) > 130:
+        raise ValueError("Date of birth is more than 130 years ago. Check the year.")
+    return v
+
+
 class PatientIn(BaseModel):
     mrn: str | None = Field(None, max_length=64)  # blank → the next automatic number
     allow_duplicate: bool = False  # register even though a very similar patient exists
@@ -143,6 +155,8 @@ class PatientIn(BaseModel):
     # The hospital's own registration fields (Settings → Fields). Left out: not checked (imports, partners).
     extra: dict[str, Any] | None = None
 
+    _dob = field_validator("date_of_birth")(classmethod(lambda cls, v: _birth_date(v)))
+
 
 class PatientUpdate(BaseModel):
     mrn: str | None = Field(None, min_length=1, max_length=64)
@@ -158,6 +172,8 @@ class PatientUpdate(BaseModel):
     tags: list[str] | None = None
     status: Literal["active", "archived"] | None = None
     extra: dict[str, Any] | None = None
+
+    _dob = field_validator("date_of_birth")(classmethod(lambda cls, v: _birth_date(v)))
 
 
 class PatientOut(ORM):
@@ -254,6 +270,13 @@ class EncounterIn(BaseModel):
     vitals: dict[str, Any] = Field(default_factory=dict)
     extra: dict[str, Any] = Field(default_factory=dict)
 
+    @field_validator("vitals")
+    @classmethod
+    def _vitals(cls, v: dict) -> dict:
+        from app.clinical.vitals import clean
+
+        return clean(v)
+
 
 class EncounterOut(ORM):
     id: str
@@ -344,6 +367,13 @@ class DocumentUpdate(BaseModel):
     review_status: Literal["pending", "reviewed"] | None = None
     identity_status: Literal["match", "mismatch", "unverified", "confirmed"] | None = None
     is_active: bool | None = None
+
+    @field_validator("document_date")
+    @classmethod
+    def _not_future(cls, v: date | None) -> date | None:
+        if v is not None and v > date.today():
+            raise ValueError("The report date is in the future. Check the date on the report.")
+        return v
 
 
 class ChunkOut(ORM):

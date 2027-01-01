@@ -7,7 +7,7 @@ import contextlib
 import hashlib
 import re
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import delete, select
@@ -142,6 +142,8 @@ def create(
 ) -> Document:
     if kind and kind not in KINDS:
         raise AppError(f"Unknown document type '{kind}'.")
+    if document_date and document_date > date.today():
+        raise AppError("The report date is in the future. Check the date on the report.", status_code=422)
     mime, _family = check_upload(data, filename, declared_mime)
 
     sha = hashlib.sha256(data).hexdigest()
@@ -151,6 +153,17 @@ def create(
     existing = db.scalars(dup_q).first()
     if existing:
         raise Conflict(f"This file was already uploaded as '{existing.title}'.", code="duplicate")
+    # The very same file already in another patient's chart (Round 1, D-25): one of the two is in the wrong chart.
+    elsewhere = None
+    if patient is not None:
+        elsewhere = db.scalars(
+            select(Document).where(
+                Document.sha256 == sha,
+                Document.scope == "patient",
+                Document.patient_id != patient.id,
+                Document.status != "archived",
+            )
+        ).first()
 
     doc_id = uuid.uuid4().hex
     safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(filename).name)[:120] or "file"
@@ -178,7 +191,7 @@ def create(
         status="processing",
         identity_status="n/a" if scope == "knowledge" else "unverified",
         review_status="pending" if scope == "patient" else "reviewed",
-        extraction={"kind_auto": kind is None},
+        extraction={"kind_auto": kind is None, **({"same_file_in": elsewhere.patient_id} if elsewhere else {})},
         uploaded_by=user.id,
     )
     db.add(doc)
@@ -299,7 +312,15 @@ async def _process(db: Session, doc: Document) -> None:
     if doc.extraction.get("kind_auto") and doc.kind == "other":
         doc.kind = guess_kind(full_text, doc.filename)
     if doc.document_date is None:
-        doc.document_date = guess_date(full_text)
+        guessed = guess_date(full_text)
+        if guessed and guessed > date.today() + timedelta(days=1):
+            # a date read from the text that lies in the future is a misread or a typing error (Round 1, D-24)
+            doc.extraction = {
+                **doc.extraction,
+                "date_note": f"The report gives {guessed.isoformat()}, a date in the future; check it.",
+            }
+            guessed = None
+        doc.document_date = guessed
 
     extraction = dict(doc.extraction)
     extraction["page_methods"] = methods
@@ -310,6 +331,15 @@ async def _process(db: Session, doc: Document) -> None:
         if doc.identity_status != "match" or not extraction.get("identity_confirmed"):
             result = identity.check(patient, full_text)
             doc.identity_status, doc.identity_detail = result.status, result.detail
+            other_id = doc.extraction.get("same_file_in")
+            if other_id and result.status != "match":
+                other = db.get(Patient, other_id)
+                doc.identity_status = "mismatch"
+                doc.identity_detail = (
+                    f"The same file is already in the chart of {other.full_name} ({other.mrn})."
+                    if other
+                    else "The same file is already in another patient's chart."
+                ) + " It cannot belong to both: check whose report it is."
         db.execute(delete(Observation).where(Observation.document_id == doc.id))
         # Quarantine: a document that appears to belong to someone else is kept for
         # review but contributes nothing to the chart or to retrieval until confirmed.

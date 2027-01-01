@@ -302,6 +302,17 @@ def _check_generic(
             )
 
     # -- kidney --------------------------------------------------------------------------------
+    if facts.egfr_conflict and d.get("renal"):
+        res.add(
+            Finding(
+                "renal_conflict",
+                "warning",
+                f"{prefix}Kidney results disagree",
+                f"{facts.egfr_conflict}. The dose is checked against the lower value until the kidney function is confirmed.",
+                g.id,
+                _egfr_basis(facts),
+            )
+        )
     if renal_rule:
         basis = _egfr_basis(facts)
         if renal_rule.get("avoid"):
@@ -348,6 +359,18 @@ def _check_generic(
         )
 
     # -- liver ---------------------------------------------------------------------------------
+    if not facts.hepatic and facts.liver_enzymes and hep:
+        res.add(
+            Finding(
+                "hepatic_labs",
+                "warning" if hep.get("avoid") else "info",
+                f"{prefix}Liver enzymes raised",
+                f"{hep['note']} Liver enzymes are raised without a liver diagnosis on the problem list: check liver "
+                "function before giving it.",
+                g.id,
+                str(facts.liver_enzymes.source),
+            )
+        )
     if facts.hepatic and hep:
         res.add(
             Finding(

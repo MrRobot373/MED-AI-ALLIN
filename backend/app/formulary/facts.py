@@ -55,6 +55,10 @@ class PatientFacts:
     egfr: Fact | None = None
     creatinine: Fact | None = None
     hepatic: Fact | None = None
+    # Liver enzymes raised but below the impairment threshold (ALT/AST > 2× the lab's upper limit): a caution.
+    liver_enzymes: Fact | None = None
+    # When the kidney results disagree (a newer creatinine against a recent reported eGFR), in words.
+    egfr_conflict: str | None = None
     pregnant: bool = False
     conditions: list[str] = field(default_factory=list)
     allergies: list[dict] = field(default_factory=list)
@@ -76,6 +80,11 @@ class PatientFacts:
         data = asdict(self)
         data["elderly"] = self.elderly
         return data
+
+
+def _where(what: str, o) -> str:
+    """A value's source in words: which report, or entered by hand."""
+    return f"{what}, entered by hand" if o.document_id is None else f"{what}, from a report"
 
 
 def ckd_epi_2021(creatinine_mg_dl: float, age: int, sex: str) -> float:
@@ -152,17 +161,37 @@ def build(db: Session, patient: Patient, formulary: Formulary, exclude_prescript
         value = cr.value_num / 88.4 if (cr.unit or "").lower().startswith("µmol") or cr.value_num > 20 else cr.value_num
         facts.creatinine = Fact(round(value, 2), "result", cr.observed_at.date().isoformat(), cr.document_id)
     reported = obs.get("egfr")
-    if reported is not None and (cr is None or reported.observed_at >= cr.observed_at):
-        facts.egfr = Fact(
-            reported.value_num, "reported eGFR", reported.observed_at.date().isoformat(), reported.document_id
+    rep_fact = (
+        Fact(
+            reported.value_num,
+            _where("reported eGFR", reported),
+            reported.observed_at.date().isoformat(),
+            reported.document_id,
         )
+        if reported is not None
+        else None
+    )
+    if reported is not None and (cr is None or reported.observed_at >= cr.observed_at):
+        facts.egfr = rep_fact
     elif cr is not None and facts.age is not None and facts.sex in ("male", "female"):
-        facts.egfr = Fact(
+        calc = Fact(
             round(ckd_epi_2021(facts.creatinine.value, facts.age, facts.sex)),
-            "calculated (CKD-EPI 2021 from creatinine)",
+            _where(f"calculated (CKD-EPI 2021 from creatinine {facts.creatinine.value:g} mg/dL)", cr),
             facts.creatinine.date,
             cr.document_id,
         )
+        facts.egfr = calc
+        # A newer creatinine that tells a very different story from a recent reported eGFR (Round 1, BUG-012): say
+        # so, and check doses against the lower — the safer — value until someone resolves it.
+        if rep_fact is not None and (cr.observed_at - reported.observed_at).days <= 180:
+            lo, hi = sorted((float(calc.value), float(rep_fact.value)))
+            if hi > 0 and (hi - lo) / hi > 0.3:
+                facts.egfr_conflict = (
+                    f"eGFR {calc.value:g} {calc.source} on {calc.date} disagrees with eGFR {rep_fact.value:g} "
+                    f"{rep_fact.source} on {rep_fact.date}"
+                )
+                if float(rep_fact.value) < float(calc.value):
+                    facts.egfr = rep_fact
 
     conditions = list(
         db.scalars(
@@ -190,6 +219,13 @@ def build(db: Session, patient: Patient, formulary: Formulary, exclude_prescript
                         o.document_id,
                     )
                     break
+                if o.value_num > 2 * uln and facts.liver_enzymes is None:
+                    facts.liver_enzymes = Fact(
+                        True,
+                        f"{o.name} {o.value_num:g} U/L (upper limit {uln:g})",
+                        o.observed_at.date().isoformat(),
+                        o.document_id,
+                    )
     preg = facts.condition_matches(["pregnan"])
     facts.pregnant = bool(preg) and facts.sex != "male"
 

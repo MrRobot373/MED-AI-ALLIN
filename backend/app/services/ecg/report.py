@@ -129,7 +129,11 @@ def text(rep: dict) -> str:
             f"longest RR {rep['rr_max_s']:g} s.",
             f"Beats {c['total']}: normal {c['N']}, supraventricular {c['S']} ({rep['s_burden_pct']:g}%), "
             f"ventricular {c['V']} ({rep['v_burden_pct']:g}%), fusion {c['F']}."
-            + (f" {c['changed']} beats relabelled by the cardiologist." if c["changed"] else ""),
+            + (
+                f" {c['changed']} beat{'' if c['changed'] == 1 else 's'} relabelled by the cardiologist."
+                if c["changed"]
+                else ""
+            ),
             "Findings:",
         ]
         lines += [f"  {i + 1}. {f}" for i, f in enumerate(rep["findings"])] or ["  none stated"]

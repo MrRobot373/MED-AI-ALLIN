@@ -108,7 +108,7 @@ function ChangeCards({ s, onOpen }: { s: TrendSeries; onOpen: (docId: string) =>
             <Stack filled={Math.max(1, Math.round((now.value! / max) * 6))} tone={nowStatus.tone === "neutral" || nowStatus.tone === "success" ? "muted" : "danger"} />
             <div>
               <div className="text-xs text-muted-foreground">Now</div>
-              <div className="text-3xl font-semibold tracking-tight num">{fmtNum(now.value)}<span className="ml-1 text-xs font-normal text-muted-foreground">{s.unit}</span></div>
+              <div className="text-3xl font-semibold tracking-tight num">{fmtNum(now.value)}{" "}<span className="ml-0.5 text-xs font-normal text-muted-foreground">{s.unit}</span></div>
             </div>
           </div>
           <ChevronRight className="size-5 shrink-0 text-muted-foreground/50" />
@@ -116,14 +116,16 @@ function ChangeCards({ s, onOpen }: { s: TrendSeries; onOpen: (docId: string) =>
             <Stack filled={Math.max(1, Math.round((prev.value! / max) * 6))} tone="muted" />
             <div>
               <div className="whitespace-nowrap text-xs text-muted-foreground">Previous · {fmtDate(prev.at, "d MMM yy")}</div>
-              <div className="text-3xl font-semibold tracking-tight text-muted-foreground num">{fmtNum(prev.value)}<span className="ml-1 text-xs font-normal">{s.unit}</span></div>
+              <div className="text-3xl font-semibold tracking-tight text-muted-foreground num">{fmtNum(prev.value)}{" "}<span className="ml-0.5 text-xs font-normal">{s.unit}</span></div>
             </div>
           </div>
         </div>
       </Card>
       <Card className="flex flex-col justify-between gap-3 card-pad">
         <p className="text-[0.85rem] leading-snug text-muted-foreground">
-          {s.name} has <span className={cn("font-semibold", up ? "text-danger-foreground" : "text-info-foreground")}>{up ? "risen" : "fallen"} by {fmtNum(Math.abs(s.change!))} {s.unit}</span> since {fmtDate(prev.at)} — currently <span className={cn("font-medium", TONE_TEXT[nowStatus.tone])}>{nowStatus.label.toLowerCase()}</span>.
+          {s.change === 0
+            ? <>{s.name} is <span className="font-semibold">unchanged</span> since {fmtDate(prev.at)} — currently</>
+            : <>{s.name} has <span className={cn("font-semibold", up ? "text-danger-foreground" : "text-info-foreground")}>{up ? "risen" : "fallen"} by {fmtNum(Math.abs(s.change!))} {s.unit}</span> since {fmtDate(prev.at)} — currently</>} <span className={cn("font-medium", TONE_TEXT[nowStatus.tone])}>{nowStatus.label.toLowerCase()}</span>.
         </p>
         {now.document_id && <Button variant="strong" size="sm" className="w-fit rounded-full" onClick={() => onOpen(now.document_id!)}>View full report <ArrowUpRight /></Button>}
       </Card>
@@ -139,7 +141,7 @@ function ConcernTile({ s }: { s: TrendSeries }) {
     <Link to="../results" relative="path" className="group rounded-xl border border-border/70 bg-card/80 p-3 transition hover:border-primary/40 hover:shadow-card">
       <div className="flex items-center justify-between text-[0.8rem] font-medium">{s.name}<ChevronRight className="size-3.5 text-muted-foreground transition group-hover:translate-x-0.5" /></div>
       <div className="mt-2 flex items-baseline justify-between gap-2">
-        <span className="text-xl font-semibold num">{p.value !== null ? fmtNum(p.value) : p.text}<span className="ml-1 text-[0.74rem] font-normal text-muted-foreground">{s.unit}</span></span>
+        <span className="text-xl font-semibold num">{p.value !== null ? fmtNum(p.value) : p.text}{" "}<span className="ml-0.5 text-[0.74rem] font-normal text-muted-foreground">{s.unit}</span></span>
         <span className={cn("flex items-center gap-1 text-[0.74rem] font-medium", TONE_TEXT[st.tone])}>{s.trend === "up" ? <TrendingUp className="size-3" /> : s.trend === "down" ? <TrendingDown className="size-3" /> : null}{st.label}</span>
       </div>
       <RangeBar value={p.value} low={p.ref_low} high={p.ref_high} className="mt-2" />

@@ -69,7 +69,7 @@ function AttentionTile({ p }: { p: AttentionPatient }) {
             <span className="truncate text-[0.74rem] text-muted-foreground">{m.name}</span>
             <span className={cn("shrink-0 text-[0.74rem] font-medium", TONE_TEXT[st!.tone])}>{st!.label}</span>
           </div>
-          <div className="text-lg font-semibold num">{fmtNum(m.value)}<span className="ml-1 text-[0.74rem] font-normal text-muted-foreground">{m.unit}</span></div>
+          <div className="text-lg font-semibold num">{fmtNum(m.value)}{" "}<span className="ml-0.5 text-[0.74rem] font-normal text-muted-foreground">{m.unit}</span></div>
           <RangeBar value={m.value} low={m.ref_low} high={m.ref_high} className="mt-1.5" />
         </>
       ) : p.score ? (

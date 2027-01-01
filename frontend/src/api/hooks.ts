@@ -121,7 +121,7 @@ export function useInvalidatePatient() {
 
 export const useToday = () => useQuery({ queryKey: qk.today, queryFn: () => api<TodayList>("/api/today"), refetchInterval: 60_000 });
 export const usePrevisit = (patientId: string, enabled = true) =>
-  useQuery({ queryKey: qk.sub(patientId, "previsit"), enabled: enabled && !!patientId, queryFn: () => api<{ facts: PrevisitFacts; brief: CopilotRun<BriefOutput> | null }>(`/api/patients/${patientId}/previsit`) });
+  useQuery({ queryKey: qk.sub(patientId, "previsit"), enabled: enabled && !!patientId, queryFn: () => api<{ facts: PrevisitFacts; brief: CopilotRun<BriefOutput> | null; ai_allowed?: boolean }>(`/api/patients/${patientId}/previsit`) });
 export const useConsultation = (encounterId: string | null) =>
   useQuery({ queryKey: qk.consultation(encounterId ?? ""), enabled: !!encounterId, queryFn: () => api<Consultation>(`/api/consultations/${encounterId}`) });
 export const usePrescriptions = (patientId: string) =>

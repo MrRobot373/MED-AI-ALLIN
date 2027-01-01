@@ -8,6 +8,7 @@ a draft AIRun, never written into the chart."""
 
 from __future__ import annotations
 
+import re
 import time
 from datetime import date, timedelta
 
@@ -523,6 +524,8 @@ def _facts_public(pf: facts_mod.PatientFacts) -> dict:
         "egfr": fact(pf.egfr),
         "creatinine": fact(pf.creatinine),
         "hepatic": fact(pf.hepatic),
+        "liver_enzymes": fact(pf.liver_enzymes),
+        "egfr_conflict": pf.egfr_conflict,
         "conditions": pf.conditions,
         "allergies": [{"substance": a["substance"], "reaction": a.get("reaction")} for a in pf.allergies],
         "current_meds": [{"name": m.name, "dose": m.dose, "frequency": m.frequency} for m in pf.current_meds],
@@ -532,6 +535,56 @@ def _facts_public(pf: facts_mod.PatientFacts) -> dict:
             if k in pf.labs
         },
     }
+
+
+# Which diagnosis a medicine class usually treats, to give each medicine its own reason (Round 1, T-PAT-06).
+_CLASS_TREATS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
+    (("biguanide", "sulfonylurea", "dpp-4", "sglt2", "thiazolidinedione", "alpha-glucosidase"), ("diabet",)),
+    (
+        ("ace inhibitor", "angiotensin ii", "calcium-channel", "thiazide", "beta-blocker", "alpha-1 blocker"),
+        ("hypertens", "blood pressure", "bph", "prostat", "heart failure", "angina"),
+    ),
+    (("statin",), ("lipid", "cholesterol", "dyslipid", "coronary", "ischaemic", "ischemic")),
+    (("anticoagulant", "antiplatelet"), ("fibrillation", "stroke", "coronary", "thrombo", "embol")),
+    (("thyroid hormone", "antithyroid"), ("thyroid",)),
+    (
+        ("proton-pump", "h2-receptor", "antiemetic", "prokinetic", "antispasmodic"),
+        ("gastr", "dyspeps", "reflux", "ulcer", "vomit", "abdominal"),
+    ),
+    (("loop diuretic", "potassium-sparing"), ("heart failure", "oedema", "edema", "cirrho", "ascites")),
+    (
+        (
+            "antibiotic",
+            "cephalosporin",
+            "penicillin",
+            "fluoroquinolone",
+            "macrolide",
+            "tetracycline",
+            "nitroimidazole",
+            "sulfonamide",
+        ),
+        ("infect", "pneumon", "tuberc", "uti", "cellulit", "fever", "pharyng", "sinus", "bronch"),
+    ),
+    (("analgesic", "nsaid", "opioid"), ("pain", "fever", "arthr", "migraine", "ache")),
+    (("iron", "vitamin b12"), ("anaem", "anem")),
+    (("beta-2", "leukotriene", "mucolytic", "corticosteroid"), ("asthma", "copd", "bronch", "cough", "wheez")),
+    (("anti-gout", "xanthine"), ("gout", "uric")),
+)
+
+
+def indication_for(fm, drug: str, diagnosis: str | None) -> str | None:
+    """The one diagnosis of the prescription this medicine treats; the diagnosis itself when there is only one;
+    nothing when it cannot be told (better blank than the same list on every medicine)."""
+    parts = [p.strip() for p in re.split(r"[;,\n]| and ", diagnosis or "") if p.strip()]
+    if len(parts) <= 1:
+        return parts[0] if parts else None
+    classes = " ".join(str(g.data.get("class", "")).lower() for g in fm.resolve(drug).generics)
+    for keys, treats in _CLASS_TREATS:
+        if any(k in classes for k in keys):
+            hit = next((p for p in parts if any(t in p.lower() for t in treats)), None)
+            if hit:
+                return hit
+    return None
 
 
 def item_line(i) -> str:
