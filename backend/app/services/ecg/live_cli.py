@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import time
+import urllib.error
 import urllib.request
 
 import numpy as np
@@ -58,6 +59,14 @@ def cmd_live_simulator(args) -> int:
         stream(args.url, args.key, x, float(parsed.fs), speed=args.speed, vitals=args.vitals, loop=not args.once)
     except KeyboardInterrupt:
         pass
+    except urllib.error.HTTPError as exc:  # a short answer, not a traceback (Round 1, BUG-008)
+        why = {401: "the bed's key was refused (revoked, rotated or mistyped)", 403: "this bed may not send",
+               404: "no MED-AI at that address", 413: "the chunk was too large"}.get(exc.code, exc.reason)  # fmt: skip
+        print(f"Stopped: upload refused ({exc.code}) — {why}.")
+        return 2
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        print(f"Stopped: could not reach {args.url} ({getattr(exc, 'reason', exc)}).")
+        return 2
     return 0
 
 

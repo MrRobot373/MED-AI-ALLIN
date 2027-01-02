@@ -1,4 +1,5 @@
-import { forwardRef, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { forwardRef, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const base =
@@ -9,7 +10,24 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   suffix?: ReactNode;
 }
 
+/** Every password field can show what was typed (Round 1): the eye button switches it to plain text and back. */
+const PasswordInput = forwardRef<HTMLInputElement, InputProps>(({ className, icon, ...props }, ref) => {
+  const [show, setShow] = useState(false);
+  return (
+    <Input
+      ref={ref} {...props} icon={icon} className={className} type={show ? "text" : "password"}
+      suffix={
+        <button type="button" onClick={() => setShow((v) => !v)} className="rounded p-1 text-muted-foreground hover:text-foreground" aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}>
+          {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+        </button>
+      }
+    />
+  );
+});
+PasswordInput.displayName = "PasswordInput";
+
 export const Input = forwardRef<HTMLInputElement, InputProps>(({ className, icon, suffix, ...props }, ref) => {
+  if (props.type === "password" && !suffix) return <PasswordInput ref={ref} className={className} icon={icon} {...props} />;
   if (!icon && !suffix) return <input ref={ref} className={cn(base, "h-9", className)} {...props} />;
   return (
     <div className={cn("relative flex items-center", className)}>

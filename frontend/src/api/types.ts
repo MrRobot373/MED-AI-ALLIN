@@ -211,7 +211,7 @@ export type Severity = "ok" | "info" | "warning" | "critical";
 
 export interface Appointment {
   id: string; day: string; time: string | null; reason: string | null; status: "expected" | "arrived" | "seen" | "cancelled";
-  encounter_id: string | null; patient_id: string;
+  encounter_id: string | null; has_prescription?: boolean; patient_id: string;
   clinician_id?: string | null; department_id?: string | null;
   clinician?: { id: string; full_name: string } | null; department?: { id: string; name: string; kind: string } | null;
   patient: { id: string; name: string; mrn: string; age: number | null; sex: string; phone: string | null } | null;

@@ -118,7 +118,10 @@ export function ReportEditor({ study }: { study: ImagingStudy }) {
         </ul>
       )}
 
-      <fieldset disabled={!editable} className="space-y-4">
+      <AtAGlance draft={draft} />
+
+      {/* a box being typed in is scrolled clear of the button bar below it (Round 1, BUG-005) */}
+      <fieldset disabled={!editable} className="space-y-4 pb-2 [&_input]:scroll-mb-28 [&_textarea]:scroll-mb-28">
         <div className="grid gap-3 sm:grid-cols-[1fr_11rem]">
           <Field label="Technique"><Input value={draft.technique} onChange={(e) => set({ technique: e.target.value })} placeholder="e.g. PA chest radiograph" /></Field>
           <Field label="Image quality"><Select value={draft.image_quality} disabled={!editable} onValueChange={(v) => set({ image_quality: v as Draft["image_quality"] })} options={QUALITY} /></Field>
@@ -162,7 +165,7 @@ export function ReportEditor({ study }: { study: ImagingStudy }) {
         </div>
       </fieldset>
 
-      <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-2 border-t bg-card/95 px-1 pt-3 backdrop-blur">
+      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-2 border-t bg-card px-1 py-3 shadow-[0_-8px_16px_-12px_rgb(0_0_0/0.25)]">
         {signed && !amending && (
           <>
             <Button size="sm" variant="secondary" asChild><a href={`/api/imaging/studies/${study.id}/report.pdf`} target="_blank" rel="noopener"><FileText /> Report PDF</a></Button>
@@ -280,5 +283,45 @@ function SignDialog({ mode, study, onClose, onSign, busy }: { mode: "sign" | "am
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Words that matter in a finding, picked out in bold (laterality, size, the usual abnormal terms). */
+const KEY_WORDS = /\b(left|right|bilateral|\d+(?:\.\d+)?\s?(?:mm|cm|ml)|consolidation|effusion|pneumothorax|mass|nodule|opacity|fracture|haemorrhage|hemorrhage|infarct|collapse|cardiomegaly|enlarged|dilated|stenosis|occlusion|obstruction|calculus|stone|free air|fluid|lesion|thickening|edema|oedema|atelectasis|suspicious|malignan\w*|acute|severe|moderate|mild|new)\b/gi;
+
+function Highlight({ text }: { text: string }) {
+  const parts = text.split(KEY_WORDS);
+  return <>{parts.map((p, i) => (i % 2 ? <mark key={i} className="rounded bg-warning-soft px-0.5 font-semibold text-foreground">{p}</mark> : p))}</>;
+}
+
+/** The report in a few lines before the form: the conclusion first, what is wrong picked out, and everything normal
+ * folded into one line (Round 1: "the report section must be easy to interpret, with the important words highlighted"). */
+function AtAGlance({ draft }: { draft: Draft }) {
+  const impression = draft.impression.split("\n").map((l) => l.replace(/^\s*(\d+[.)]|[-•])\s*/, "").trim()).filter(Boolean);
+  const abnormal = draft.findings.filter((f) => f.text.trim() && f.status !== "normal");
+  const normal = draft.findings.filter((f) => f.status === "normal" && f.area.trim()).map((f) => f.area.trim());
+  const flags = draft.red_flags.filter((r) => (r.flag ?? "").trim());
+  if (!impression.length && !abnormal.length && !flags.length) return null;
+  return (
+    <section aria-label="Report at a glance" className="space-y-2.5 rounded-xl border bg-subtle/60 p-3.5 text-sm">
+      <div className="text-label">At a glance</div>
+      {flags.map((r, i) => (
+        <div key={`f${i}`} className="flex gap-2 rounded-lg bg-danger-soft px-2.5 py-1.5 font-medium text-danger-foreground"><AlertTriangle className="mt-0.5 size-4 shrink-0" /> <span>{r.severity === "critical" ? "Critical" : "Urgent"}: <Highlight text={r.flag} />{r.action ? ` — ${r.action}` : ""}</span></div>
+      ))}
+      {impression.length > 0 && (
+        <ol className="list-decimal space-y-0.5 pl-5 font-semibold leading-snug">{impression.map((l, i) => <li key={i}><Highlight text={l} /></li>)}</ol>
+      )}
+      {abnormal.length > 0 && (
+        <ul className="space-y-1">
+          {abnormal.map((f, i) => (
+            <li key={i} className="flex gap-2 leading-snug">
+              <Badge tone={f.status === "abnormal" ? "danger" : "warning"} className="shrink-0">{f.area || "Finding"}</Badge>
+              <span><Highlight text={f.text} /></span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {normal.length > 0 && <p className="text-xs text-muted-foreground"><span className="font-medium text-success-foreground">Normal:</span> {normal.join(", ")}</p>}
+    </section>
   );
 }

@@ -7,10 +7,9 @@ import { useHealth, useMe } from "@/api/hooks";
 import type { Branch, User } from "@/api/types";
 import {
   Avatar, Badge, Button, Card, Dialog, DialogContent, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-  Field, Input, KeyValue, Segmented, Select, Skeleton, SwitchRow, Table, TBody, TD, TH, THead, TR, Textarea,
+  Field, Input, KeyValue, Select, Skeleton, SwitchRow, Table, TBody, TD, TH, THead, TR, Textarea,
 } from "@/components/ui";
 import { ComponentRow, STATUS_TONE } from "@/components/layout/StatusIndicator";
-import { ACCENT_PRESETS } from "@/lib/color";
 import { api, ApiError } from "@/lib/api";
 import { cn, fmtDateTime, fmtRelative } from "@/lib/utils";
 import { useSection, useSettingsView } from "../useSection";
@@ -26,11 +25,6 @@ export async function resizeLogo(file: File, size = 128, type: "image/png" | "im
   canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL(type, 0.85);
 }
-
-const LOCKABLE: { key: string; label: string }[] = [
-  { key: "theme", label: "Theme" }, { key: "accent", label: "Accent colour" }, { key: "density", label: "Density" },
-  { key: "radius", label: "Corner style" }, { key: "font_family", label: "Typeface" },
-];
 
 function ImagePick({ label, hint, value, onChange, size, type, wide }: { label: string; hint: string; value: string | null; onChange: (v: string | null) => void; size: number; type?: "image/png" | "image/jpeg"; wide?: boolean }) {
   return (
@@ -50,10 +44,8 @@ export function BrandingSection() {
   if (!s.server) return null;
   const d = s.draft;
   const white = (view?.customization?.allowed ?? []).includes("white_label");
-  const locked: string[] = d.locked_appearance ?? [];
-  const toggleLock = (k: string) => s.set({ locked_appearance: locked.includes(k) ? locked.filter((x) => x !== k) : [...locked, k] });
   return (
-    <SettingsCard title={<span className="flex items-center gap-2"><Palette className="size-4 text-primary" /> Organisation &amp; branding</span>} description="White-label the product for your organisation. Applies to every user and the sign-in page." footer={<SaveBar dirty={s.dirty} saving={s.saving} onSave={s.save} onReset={s.reset} />}>
+    <SettingsCard title={<span className="flex items-center gap-2"><Palette className="size-4 text-primary" /> Organisation &amp; branding</span>} description="Your organisation's name, logo and disclaimer on every screen and the sign-in page. Colours and text size are under Appearance." footer={<SaveBar dirty={s.dirty} saving={s.saving} onSave={s.save} onReset={s.reset} />}>
       <div className="flex items-center gap-4">
         <img src={d.logo_data_url || "/brand-mark.svg"} alt="" className="size-16 rounded-xl border bg-card object-contain p-1" />
         <div className="space-y-1.5">
@@ -71,26 +63,7 @@ export function BrandingSection() {
         <Field label="Sign-in message" className="md:col-span-2"><Input value={d.login_message} onChange={(e) => s.set({ login_message: e.target.value })} /></Field>
         <Field label="Clinical disclaimer" className="md:col-span-2" hint="Shown persistently in the app footer"><Textarea rows={2} value={d.disclaimer} onChange={(e) => s.set({ disclaimer: e.target.value })} /></Field>
       </div>
-      <div className="grid gap-4 border-t pt-5 md:grid-cols-2">
-        <Field label="Default accent colour" hint="Users can override in their own appearance settings">
-          <div className="flex flex-wrap items-center gap-2">
-            {ACCENT_PRESETS.map((p) => <button key={p.hex} onClick={() => s.set({ default_accent: p.hex })} title={p.name} className={cn("size-7 rounded-full ring-offset-2 ring-offset-card", d.default_accent?.toLowerCase() === p.hex.toLowerCase() && "ring-2 ring-foreground/60")} style={{ background: p.hex }} />)}
-            <Input aria-label="Accent colour code" value={d.default_accent} onChange={(e) => s.set({ default_accent: e.target.value })} className="w-28 font-mono text-xs" />
-          </div>
-        </Field>
-        <Field label="Default theme"><Segmented value={d.default_theme} onChange={(v) => s.set({ default_theme: v })} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System" }]} /></Field>
-        <Field label="Default density"><Segmented value={d.default_density} onChange={(v) => s.set({ default_density: v })} options={[{ value: "comfortable", label: "Comfortable" }, { value: "compact", label: "Compact" }]} /></Field>
-        <Field label="Default corner style"><Segmented value={d.default_radius} onChange={(v) => s.set({ default_radius: v })} options={[{ value: "sharp", label: "Sharp" }, { value: "default", label: "Default" }, { value: "round", label: "Round" }]} /></Field>
-        <Field label="Default text size"><Segmented value={d.default_font_scale} onChange={(v) => s.set({ default_font_scale: v })} options={[{ value: "sm", label: "Small" }, { value: "md", label: "Default" }, { value: "lg", label: "Large" }]} /></Field>
-        <Field label="Default typeface"><Segmented value={d.default_font_family} onChange={(v) => s.set({ default_font_family: v })} options={[{ value: "inter", label: "Inter" }, { value: "system", label: "System" }]} /></Field>
-        <Field label="Same for everyone" className="md:col-span-2" hint="People cannot change these in their own appearance settings. Text size, high contrast and reduced motion always stay each person's choice.">
-          <div className="flex flex-wrap gap-2" data-testid="appearance-locks">
-            {LOCKABLE.map((l) => (
-              <button key={l.key} type="button" onClick={() => toggleLock(l.key)} aria-pressed={locked.includes(l.key)} className={cn("rounded-full border px-3 py-1 text-sm transition-colors", locked.includes(l.key) ? "border-primary/40 bg-primary-soft text-primary-soft-foreground" : "text-muted-foreground hover:bg-muted")}>{l.label}</button>
-            ))}
-          </div>
-        </Field>
-      </div>
+      {/* Colours, theme and text size are set in one place only, Appearance (Round 1: two places confused people) */}
       <div className="grid gap-4 border-t pt-5 md:grid-cols-2">
         <ImagePick label="Browser-tab icon" hint="Also the icon when the app is added to a phone's home screen. Blank: the logo." value={d.favicon_data_url ?? null} onChange={(v) => s.set({ favicon_data_url: v })} size={192} />
         <ImagePick label="Sign-in picture" hint="Shown beside the sign-in form on wide screens." value={d.login_image_data_url ?? null} onChange={(v) => s.set({ login_image_data_url: v })} size={1400} type="image/jpeg" wide />

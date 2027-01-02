@@ -1,7 +1,7 @@
-import { Activity, BookOpenText, Building2, ClipboardList, HeartPulse, Home, Inbox, MessagesSquare, ScanLine, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
+import { Activity, BookOpenText, Building2, ClipboardList, HeartPulse, Home, Inbox, MessagesSquare, ScanLine, ScrollText, Settings, Users, type LucideIcon } from "lucide-react";
 import { isAdmin } from "@/lib/roles";
 import type { Role, Site, User } from "@/api/types";
-import { hasModule, TOOL_MODULES, type ModuleKey } from "@/lib/modules";
+import { hasModule, type ModuleKey } from "@/lib/modules";
 
 export interface NavItem {
   to: string;
@@ -32,7 +32,10 @@ const readsEcg = (me: NavPerson) => ["ecg.review", "ecg.sign", "ecg.upload"].som
 /** Live Assist is a board for the people who watch the beds (or set them up). */
 const watchesBeds = (me: NavPerson) => ["ecg.live.view", "ecg.live.manage"].some((p) => me.permissions?.includes(p));
 
-const CLINICAL: Role[] = ["admin", "clinician", "viewer"];
+/** Whoever reads charts (clinicians, doctor + administrators, read-only staff) — not by role name, so a custom role
+ * and the "Doctor + administrator" role get the same menus as the permissions they hold (Round 1). */
+const readsCharts = (me: NavPerson) => !!me.permissions?.includes("clinical.read") && me.role !== "admin";
+const usesAI = (me: NavPerson) => !!me.permissions?.includes("ai.use");
 
 /** Centre pill navigation — the clinical workspace. */
 export const PRIMARY_NAV: NavItem[] = [
@@ -42,16 +45,16 @@ export const PRIMARY_NAV: NavItem[] = [
   { to: "/imaging", label: "Imaging", icon: ScanLine, module: "imaging", when: readsImaging },
   { to: "/ecg", label: "ECG", icon: Activity, module: "ecg", when: readsEcg },
   { to: "/ecg/live", label: "Live Assist", icon: HeartPulse, module: "ecg_live", when: watchesBeds },
-  { to: "/assistant", label: "Assistant", icon: MessagesSquare, shortcut: "G A", roles: CLINICAL, module: "ai_assistant" },
-  { to: "/inbox", label: "Inbox", icon: Inbox, badge: "inbox", shortcut: "G I", roles: CLINICAL },
+  { to: "/assistant", label: "Assistant", icon: MessagesSquare, shortcut: "G A", module: "ai_assistant", when: usesAI },
+  { to: "/inbox", label: "Inbox", icon: Inbox, badge: "inbox", shortcut: "G I", when: readsCharts },
 ];
 
 /** Left icon rail — tools and administration. */
 export const RAIL_NAV: NavItem[] = [
-  { to: "/tools", label: "Clinical tools", icon: Stethoscope, roles: CLINICAL, module: TOOL_MODULES },
-  { to: "/library", label: "Knowledge library", icon: BookOpenText, shortcut: "G L", roles: CLINICAL, module: "knowledge" },
-  { to: "/admin", label: "Administration", icon: Building2, roles: ["admin"], shortcut: "G M" },
-  { to: "/audit", label: "Audit log", icon: ScrollText, roles: ["admin"] },
+  // Clinical tools are opened from a patient's chart (More → Clinical tools); the rail no longer repeats them (Round 1)
+  { to: "/library", label: "Knowledge library", icon: BookOpenText, shortcut: "G L", module: "knowledge", when: (me) => readsCharts(me) || !!me.permissions?.includes("admin.knowledge") },
+  { to: "/admin", label: "Administration", icon: Building2, when: isAdmin, shortcut: "G M" },
+  { to: "/audit", label: "Audit log", icon: ScrollText, when: isAdmin },
   { to: "/settings", label: "Settings", icon: Settings, shortcut: "G S" },
 ];
 

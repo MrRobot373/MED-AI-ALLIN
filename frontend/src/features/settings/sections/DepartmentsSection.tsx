@@ -124,15 +124,20 @@ export function DepartmentsSection() {
                 </div>
               </div>
               <div>
-                <div className="text-label mb-1.5">Modules switched off here</div>
-                <p className="mb-2 text-xs text-muted-foreground">A module is hidden from someone when every department they work in has it off.</p>
+                {/* ticked = used here; unticked is struck through — a tick used to mean "off" (Round 1, T-SET-10) */}
+                <div className="text-label mb-1.5">Modules used here</div>
+                <p className="mb-2 text-xs text-muted-foreground">Untick a module this department does not use. It is hidden from someone only when every department they work in has it off.</p>
                 <div className="grid gap-0.5 sm:grid-cols-2">
-                  {switchable.map((m) => (
-                    <label key={m.key} className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
-                      <Checkbox checked={edit.modules_off.includes(m.key)} onCheckedChange={(v) => setEdit({ ...edit, modules_off: toggle(edit.modules_off, m.key, v === true) })} />
-                      {m.label}
-                    </label>
-                  ))}
+                  {switchable.map((m) => {
+                    const off = edit.modules_off.includes(m.key);
+                    return (
+                      <label key={m.key} className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+                        <Checkbox checked={!off} onCheckedChange={(v) => setEdit({ ...edit, modules_off: toggle(edit.modules_off, m.key, v !== true) })} />
+                        <span className={off ? "text-muted-foreground line-through" : undefined}>{m.label}</span>
+                        {off && <span className="text-[0.7rem] font-medium uppercase tracking-wide text-muted-foreground">off</span>}
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
             </div>

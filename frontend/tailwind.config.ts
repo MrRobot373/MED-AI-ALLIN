@@ -47,8 +47,10 @@ export default {
       },
       keyframes: {
         "fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },
-        "slide-up": { from: { opacity: "0", transform: "translateY(6px)" }, to: { opacity: "1", transform: "translateY(0)" } },
-        "scale-in": { from: { opacity: "0", transform: "scale(0.97)" }, to: { opacity: "1", transform: "scale(1)" } },
+        "slide-up": { from: { opacity: "0", translate: "0 6px" }, to: { opacity: "1", translate: "0 0" } },
+        // the separate `scale` property: a `transform` here replaced the dialog's centring translate, so dialogs
+        // opened half a width to the right and jumped into place (Round 1, "dialogs stutter from right to left")
+        "scale-in": { from: { opacity: "0", scale: "0.97" }, to: { opacity: "1", scale: "1" } },
         "slide-in-right": { from: { transform: "translateX(100%)" }, to: { transform: "translateX(0)" } },
         shimmer: { "100%": { transform: "translateX(100%)" } },
         blink: { "0%,100%": { opacity: "1" }, "50%": { opacity: "0" } },

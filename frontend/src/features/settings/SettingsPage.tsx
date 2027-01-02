@@ -1,9 +1,10 @@
 import { usePageTitle } from "@/lib/pageTitle";
 import { isAdmin } from "@/lib/roles";
-import { Activity, Blocks, FileSignature, ListChecks, Binary, Building2, BadgeCheck, ClipboardCheck, DatabaseBackup, Plug, GitBranch, Printer, ScanLine, Cpu, Database, Lock, Mail, MessageSquareText, MonitorPlay, Palette, SlidersHorizontal, ShieldCheck, SwatchBook, UserRound, Users, Workflow, type LucideIcon } from "lucide-react";
-import { Navigate, NavLink, useParams } from "react-router";
+import { Activity, Blocks, FileSignature, ListChecks, Binary, Building2, BadgeCheck, ClipboardCheck, DatabaseBackup, Plug, GitBranch, Printer, ScanLine, Search, Cpu, Database, Lock, Mail, MessageSquareText, MonitorPlay, Palette, SlidersHorizontal, ShieldCheck, SwatchBook, UserRound, Users, Workflow, type LucideIcon } from "lucide-react";
+import { Navigate, NavLink, useNavigate, useParams } from "react-router";
+import { useState } from "react";
 import { useBranding, useMe } from "@/api/hooks";
-import { PageHeader } from "@/components/ui";
+import { Input, PageHeader } from "@/components/ui";
 import { useSettingsView } from "./useSection";
 import { hasModule, type ModuleKey } from "@/lib/modules";
 import { cn } from "@/lib/utils";
@@ -66,17 +67,52 @@ const GROUPS: { group: string; items: Item[] }[] = [
   ] },
 ];
 
+/** More words people search for than each page's name says (Round 1: a search box in Settings). */
+const WORDS: Record<string, string> = {
+  profile: "password two-step mfa authenticator recovery codes sessions signed in devices signature registration number name",
+  appearance: "theme dark light colour color accent text size font density contrast motion",
+  models: "llm openai nvidia api key vision model provider reasoning medicines",
+  embeddings: "search semantic rerank index",
+  retrieval: "chunk context budget pool",
+  vector: "qdrant database index",
+  clinical: "sign-off review content quality evaluation",
+  plan: "modules switch on off package seats usage",
+  branding: "logo name disclaimer tagline sign-in picture favicon icon white label",
+  customization: "menu names fields registration visit numbering mrn hide",
+  print: "letterhead prescription paper pdf margins footer stamp qr",
+  branches: "site address clinic location",
+  departments: "opd radiology lab laboratory desk routing",
+  orders: "tests catalogue preparation verification results lab",
+  imaging: "x-ray scan radiology reading instructions prompt ai draft",
+  ecg: "alerts thresholds holter live assist beds cart feed hl7",
+  consent: "agree ai allowed expiry valid days form",
+  displays: "token waiting room tv screen queue",
+  users: "accounts staff invite import add user deactivate",
+  roles: "permissions access rbac template doctor administrator front desk",
+  mail: "email smtp server critical",
+  messaging: "sms whatsapp reminders provider gateway",
+  security: "session timeout password policy lock lockout two-step mfa",
+  integrations: "api key webhook billing pharmacy export spreadsheet",
+  licence: "license seats activation",
+  backup: "restore backup encryption",
+  system: "health status version online",
+};
+
 /** The AI pages, which the MED-AI console may reserve to itself per hospital. */
 const AI_PAGES = new Set(["models", "embeddings", "retrieval", "vector"]);
 
 export default function SettingsPage() {
   const { section = "profile" } = useParams();
+  const [query, setQuery] = useState("");
+  const navigate = useNavigate();
   const { data: me } = useMe();
   const { data: branding } = useBranding();
   const admin = isAdmin(me);
   const { data: settings } = useSettingsView({ enabled: admin });
   const shown = (i: Item) => (!i.admin || admin) && !(i.clinical && me?.role === "front_desk") && !(i.installation && branding?.multi_hospital) && (!i.module || hasModule(me, i.module));
   const items = GROUPS.flatMap((g) => g.items);
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (i: Item) => !terms.length || terms.every((t) => `${i.label} ${i.description} ${WORDS[i.id] ?? ""}`.toLowerCase().includes(t));
   const current = items.find((i) => i.id === section);
   usePageTitle(current ? `Settings — ${current.label}` : "Settings");
   if (!current || (me && !shown(current))) return <Navigate to="/settings/profile" state={current ? { denied: "that settings page" } : { missing: true }} replace />;
@@ -85,9 +121,15 @@ export default function SettingsPage() {
     <div>
       <PageHeader title="Settings" description={current.description} />
       <div className="grid gap-[var(--gap)] lg:grid-cols-[230px_1fr]">
-        <nav aria-label="Settings sections" className="glass h-fit space-y-4 rounded-2xl border border-white/70 p-2.5 shadow-card dark:border-white/[0.06] lg:sticky lg:top-[88px]">
+        {/* the list keeps to the window's height: taller, its lower pages were out of reach until the page ended (Round 1) */}
+        <nav aria-label="Settings sections" className="glass h-fit space-y-4 rounded-2xl border border-white/70 p-2.5 shadow-card dark:border-white/[0.06] lg:sticky lg:top-[88px] lg:max-h-[calc(100vh-104px)] lg:overflow-y-auto lg:overscroll-contain">
+          <Input
+            type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search settings" aria-label="Search settings" icon={<Search />}
+            onKeyDown={(e) => { if (e.key === "Enter") { const first = items.find((i) => shown(i) && matches(i)); if (first) { navigate(`/settings/${first.id}`); setQuery(""); } } if (e.key === "Escape") setQuery(""); }}
+          />
+          {terms.length > 0 && !items.some((i) => shown(i) && matches(i)) && <p role="status" className="px-2.5 text-xs text-muted-foreground">No settings match “{query.trim()}”.</p>}
           {GROUPS.map((g) => {
-            const visible = g.items.filter(shown);
+            const visible = g.items.filter((i) => shown(i) && matches(i));
             if (!visible.length) return null;
             return (
               <div key={g.group}>

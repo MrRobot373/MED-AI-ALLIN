@@ -122,6 +122,12 @@
   html {
     font-size: var(--root-size, 15px);
     -webkit-text-size-adjust: 100%;
+    /* room for the scrollbar on every page, so the centred menu does not jump when a page is short (Round 1) */
+    scrollbar-gutter: stable;
+  }
+  /* with the gutter kept, an open dialog needs no scrollbar compensation (it shifted the page sideways) */
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
   }
   body {
     @apply bg-background text-foreground antialiased;
@@ -235,7 +241,21 @@
 .prose-clinical blockquote { @apply my-2 border-l-2 border-primary/40 pl-3 text-muted-foreground; }
 .prose-clinical a { @apply text-primary underline-offset-2 hover:underline; }
 
+/* A screen printed with the browser's Print prints its content only: no menus, buttons, banners or toasts, and
+   panels that scroll on screen print in full (Round 1, F-06). Prescriptions, letters and reports print as PDFs. */
 @media print {
-  .no-print { display: none !important; }
-  body { background: white; }
+  .no-print,
+  header, aside, nav, footer,
+  button, [role="tablist"], [role="toolbar"], [data-sonner-toaster], [role="alert"].no-print,
+  input[type="search"], .sr-only { display: none !important; }
+  html, body { background: white !important; background-image: none !important; }
+  body { color: black; }
+  main { padding: 0 !important; }
+  * { box-shadow: none !important; backdrop-filter: none !important; animation: none !important; }
+  .glass, [class*="bg-card"] { background: white !important; }
+  [class*="overflow-y-auto"], [class*="overflow-auto"], [class*="overflow-hidden"] { overflow: visible !important; max-height: none !important; }
+  [class*="h-[calc"], [class*="max-h-["] { height: auto !important; max-height: none !important; }
+  [class*="sticky"] { position: static !important; }
+  a { color: inherit; text-decoration: none; }
+  .card, [class*="rounded-2xl"], [class*="rounded-xl"] { break-inside: avoid; }
 }

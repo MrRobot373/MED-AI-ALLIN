@@ -91,6 +91,7 @@ def appointment_out(db, a: Appointment) -> dict:
         "reason": a.reason,
         "status": a.status,
         "encounter_id": a.encounter_id,
+        "has_prescription": _final_rx_of(db, a) is not None,
         "patient_id": a.patient_id,
         "branch_id": a.branch_id,
         "clinician_id": a.clinician_id,
@@ -627,12 +628,36 @@ def save_prescription(rx_id: str, body: RxIn, db: DB, user: RxUser):
     return data
 
 
+def _final_rx_of(db, a: Appointment) -> Prescription | None:
+    if not a.encounter_id:
+        return None
+    return db.scalar(
+        select(Prescription)
+        .where(Prescription.encounter_id == a.encounter_id, Prescription.status == "final")
+        .order_by(Prescription.created_at.desc())
+    )
+
+
+@router.get("/appointments/{appointment_id}/prescription.pdf", dependencies=[needs("consult")])
+def appointment_prescription_pdf(appointment_id: str, db: DB, user: StaffUser):
+    """The front desk prints the finalised prescription of a visit on its day list for the patient to take to the
+    pharmacy, without opening the chart (Round 1, docx: the day list's button did not print it)."""
+    a = db.get(Appointment, appointment_id)
+    rx = _final_rx_of(db, a) if a is not None else None
+    if rx is None:
+        raise HTTPException(404, "This visit has no finalised prescription.")
+    return _prescription_pdf(db, user, rx, download=False)
+
+
 @router.get("/prescriptions/{rx_id}/pdf", dependencies=[needs("consult")])
 def prescription_pdf_file(rx_id: str, db: DB, user: ClinicalUser, download: bool = False):
+    return _prescription_pdf(db, user, _rx(db, rx_id), download=download)
+
+
+def _prescription_pdf(db, user, rx: Prescription, *, download: bool):
     from app.models import Branch
     from app.services import pdfgen
 
-    rx = _rx(db, rx_id)
     doctor = db.get(User, rx.clinician_id) if rx.clinician_id else None
     branch = db.get(Branch, rx.branch_id) if rx.branch_id else branch_svc.ensure_default(db)
     view = printing.prescription_view(db, rx)

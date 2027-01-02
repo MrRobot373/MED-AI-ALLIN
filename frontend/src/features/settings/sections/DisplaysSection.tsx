@@ -68,7 +68,7 @@ export function DisplaysSection() {
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState<string | null>(null);
   const remove = async (s: Screen) => {
-    if (!window.confirm(`Switch off “${s.name}”? Its link stops working.`)) return;
+    if (!window.confirm(`Switch off the screen “${s.name.replace(/[.\s]+$/, "")}”? Its link will stop working`)) return;
     await api(`/api/displays/${s.id}`, { method: "DELETE" });
     qc.invalidateQueries({ queryKey: KEY });
   };
@@ -95,7 +95,7 @@ export function DisplaysSection() {
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium">{s.name}</div>
                 <div className="text-xs text-muted-foreground">
-                  {s.doctor_ids.length + s.department_ids.length ? `${s.doctor_ids.length} doctors, ${s.department_ids.length} departments` : "Every queue"}
+                  {s.doctor_ids.length + s.department_ids.length ? [s.doctor_ids.length && `${s.doctor_ids.length} doctor${s.doctor_ids.length === 1 ? "" : "s"}`, s.department_ids.length && `${s.department_ids.length} department${s.department_ids.length === 1 ? "" : "s"}`].filter(Boolean).join(", ") : "Every queue"}
                   {s.show_names ? " · first names shown" : " · tokens only"} · {s.last_seen_at ? `last on ${fmtRelative(s.last_seen_at)}` : "not opened yet"} · <span className="font-mono">{s.prefix}…</span>
                 </div>
               </div>

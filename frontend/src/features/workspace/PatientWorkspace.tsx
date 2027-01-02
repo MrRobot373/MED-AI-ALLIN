@@ -78,8 +78,9 @@ function ChartNav({ here, me, documentCount }: { here: string; me: ReturnType<ty
         return (
           <DropdownMenu key={g.menu}>
             <DropdownMenuTrigger asChild>
-              <button type="button" className={cn(pillBase, current ? pillOn : pillOff)} >
-                <Icon className="size-4" /> {g.menu}{current && `: ${current.label}`}
+              {/* the open page's name alone: "More: Clinical tools" was long enough to wrap onto its own line (Round 1, T-PAT-08) */}
+              <button type="button" className={cn(pillBase, "whitespace-nowrap", current ? pillOn : pillOff)} aria-label={current ? `${g.menu}: ${current.label}` : g.menu}>
+                <Icon className="size-4" /> {current ? current.label : g.menu}
                 <ChevronDown className="size-3.5 opacity-70" />
               </button>
             </DropdownMenuTrigger>
@@ -166,7 +167,7 @@ export default function PatientWorkspace() {
           {overview ? (allergies.length === 1 && allergies[0].substance === NKDA ? <Badge tone="success">No known drug allergies</Badge> : allergies.length ? allergies.filter((a) => a.substance !== NKDA).map((a) => (
             <Badge key={a.id} tone="danger" title={a.reaction ?? ""}><AlertTriangle /> {a.substance}{a.severity !== "unknown" ? ` · ${a.severity}` : ""}</Badge>
           )) : <Badge tone="warning"><AlertTriangle /> Allergies not documented</Badge>) : <Skeleton className="h-5 w-40" />}
-          {activeProblems.slice(0, 2).map((c) => <Badge key={c.id} tone="neutral" className="max-w-[14rem] truncate">{c.name}</Badge>)}
+          {activeProblems.slice(0, 2).map((c) => <Badge key={c.id} tone="neutral" className="max-w-[22rem] truncate" title={c.name}>{c.name}</Badge>)}
           {activeProblems.length > 2 && <Badge tone="outline">+{activeProblems.length - 2}</Badge>}
         </div>
         <div className="no-print flex shrink-0 items-center gap-2 xl:ml-auto">

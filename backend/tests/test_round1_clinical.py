@@ -263,3 +263,26 @@ def test_a_backup_cut_off_by_a_restart_does_not_block_the_next(admin, tmp_path, 
     lock = backup._lock()
     assert lock.read_text(encoding="utf-8") == str(os.getpid())
     assert not (tmp_path / "medai-bak-old").exists()
+
+
+def test_front_desk_prints_the_finalised_prescription_of_a_visit(admin, client):
+    """Docx: the day list's button should print the prescription written in the consultation."""
+    pid = create_patient(admin, mrn="R1-RX")["id"]
+    appt = admin.post("/api/appointments", json={"patient_id": pid, "arrive": True}).json()
+    enc = admin.post(f"/api/patients/{pid}/consultations", json={"appointment_id": appt["id"]}).json()
+    rx = admin.post(f"/api/consultations/{enc['id']}/prescription").json()
+    admin.put(
+        f"/api/prescriptions/{rx['id']}",
+        json={"items": [{"drug": "Paracetamol 500", "dose": "1 tab", "frequency": "TDS"}]},
+    )
+    make_user("desk-rx@test.local", "front_desk")
+    login(client, "desk-rx@test.local", "Password@123")
+    assert client.get(f"/api/appointments/{appt['id']}/prescription.pdf").status_code == 404  # still a draft
+    login(client)
+    assert client.post(f"/api/prescriptions/{rx['id']}/finalize", json={}).status_code == 200
+    day = [a for a in client.get("/api/appointments").json() if a["id"] == appt["id"]]
+    assert day and day[0]["has_prescription"] is True
+    login(client, "desk-rx@test.local", "Password@123")
+    r = client.get(f"/api/appointments/{appt['id']}/prescription.pdf")
+    assert r.status_code == 200 and r.content[:4] == b"%PDF"
+    assert client.get(f"/api/prescriptions/{rx['id']}/pdf").status_code == 403  # the chart's own route stays clinical

@@ -60,7 +60,7 @@ export default function DocumentsTab() {
 
   return (
     <div className="grid gap-[var(--gap)] xl:grid-cols-[1fr_400px]">
-      <ReportViewer className="h-[calc(100vh-220px)] min-h-[560px] min-w-0" documents={rows} selectedId={selected} onSelect={(id) => setParams({ doc: id })} onDetails={setDetails} />
+      <ReportViewer className="h-[calc(100vh-240px)] min-h-[460px] min-w-0" documents={rows} selectedId={selected} onSelect={(id) => setParams({ doc: id })} onDetails={setDetails} />
       <div className="min-w-0 space-y-[var(--gap)]">
         {canWrite && (
           <Card className="card-pad space-y-3">
@@ -73,7 +73,7 @@ export default function DocumentsTab() {
             <Segmented value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, { value: "reports", label: "Reports" }, { value: "imaging", label: "Imaging" }]} />
             <Input icon={<Search />} placeholder="Filter…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <div className="max-h-[calc(100vh-460px)] min-h-48 space-y-1.5 overflow-y-auto p-2">
+          <div className="max-h-[calc(100vh-420px)] min-h-32 space-y-1.5 overflow-y-auto p-2">
             {isLoading ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16" />) : rows.length === 0 ? (
               <EmptyState compact icon={<FileText />} title="No documents" description="Upload reports, radiology, ECGs or photos." />
             ) : rows.map((d) => {

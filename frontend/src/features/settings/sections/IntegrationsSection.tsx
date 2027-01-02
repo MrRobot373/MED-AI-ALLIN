@@ -40,13 +40,15 @@ export function IntegrationsSection() {
 
   return (
     <div className="space-y-[var(--gap)]">
-      <SettingsCard title={<span className="flex items-center gap-2"><Plug className="size-4 text-primary" /> Connecting billing and pharmacy systems</span>}
-        description="Billing and dispensing stay in the software that is built for them. This system hands them what they need — and nothing more — in a controlled way.">
-        <ul className="list-inside list-disc space-y-1 text-sm text-muted-foreground">
-          <li><b>Pharmacy</b>: scan the QR code on a prescription, or read issued prescriptions with an API key; the pharmacy marks it dispensed.</li>
-          <li><b>Billing</b>: read completed visits and the services given, or download them as a spreadsheet below. Prices stay in your billing software.</li>
-          <li>Keys can only <i>read</i> what you tick, can expire, and can be switched off at any time. Every use is recorded.</li>
-        </ul>
+      {/* said for someone who is not an IT person (Round 1: "I did not understand this section at all") */}
+      <SettingsCard title={<span className="flex items-center gap-2"><Plug className="size-4 text-primary" /> Do you need this page?</span>}
+        description="Only if your hospital uses separate billing or pharmacy software that should receive visits or prescriptions from MED-AI automatically. If you don't, leave this page alone — nothing here is needed to use MED-AI.">
+        <div className="grid gap-3 text-sm md:grid-cols-3">
+          <div className="rounded-lg border p-3"><div className="font-medium">1. Give a key</div><p className="mt-1 text-muted-foreground">An <b>API key</b> is a password for another program, not for a person. You choose what it may read, for example issued prescriptions. Hand it to your billing or pharmacy vendor.</p></div>
+          <div className="rounded-lg border p-3"><div className="font-medium">2. Or send a message</div><p className="mt-1 text-muted-foreground">A <b>webhook</b> is MED-AI telling the other program the moment something happens (a prescription is finalised, a visit ends). The vendor gives you the address to send to.</p></div>
+          <div className="rounded-lg border p-3"><div className="font-medium">3. Or download a sheet</div><p className="mt-1 text-muted-foreground">No vendor link? <b>Download</b> completed visits as a spreadsheet at the bottom of this page and import it into your billing software by hand.</p></div>
+        </div>
+        <p className="text-xs text-muted-foreground">A key can only read what you tick, can expire, and can be revoked at any time. Every use is in the audit log. Pharmacies can also just scan the QR code printed on a prescription — that needs no key.</p>
       </SettingsCard>
 
       <SettingsCard title={<span className="flex items-center gap-2"><KeyRound className="size-4 text-primary" /> API keys</span>} footer={<Button size="sm" onClick={() => setTokenOpen(true)}><Plus /> New key</Button>}>

@@ -227,7 +227,7 @@ export function AppShell() {
   return (
     <CommandPaletteProvider>
       <div className="min-h-screen">
-        <a href="#main" className="no-print sr-only z-50 rounded-md bg-card px-3 py-2 text-sm font-medium shadow-pop focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+        <a href="#main" className="no-print sr-only z-50 rounded-md bg-card px-3 py-2 text-sm font-medium shadow-pop focus:not-sr-only focus:relative focus:mx-auto focus:mt-2 focus:block focus:w-fit" /* in the flow when shown: it covered the logo (Round 1, S22-1) */
           onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>Skip to main content</a>
         <TopBar />
         <div className="mx-auto flex w-full max-w-[1680px] gap-4 px-3 pb-6 md:px-6">

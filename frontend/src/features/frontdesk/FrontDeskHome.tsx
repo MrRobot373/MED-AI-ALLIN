@@ -68,7 +68,7 @@ export default function FrontDeskHome() {
 
       <div className="grid gap-[var(--gap)] xl:grid-cols-[1.3fr_1fr]">
         <Card>
-          <CardHeader icon={<CalendarDays />} title="Today's list" description={data ? `${data.appointments.length} patients · ${data.counts.arrived} waiting · ${data.counts.seen} seen` : undefined} />
+          <CardHeader icon={<CalendarDays />} title="Today's list" description={data ? `${data.appointments.length} patient${data.appointments.length === 1 ? "" : "s"} · ${data.counts.arrived} waiting · ${data.counts.seen} seen` : undefined} />
           <div className="card-pad pt-3">
             {isLoading ? <Skeleton className="h-48" /> : !data?.appointments.length ? (
               <EmptyState compact icon={<CalendarDays />} title="Nobody on the list yet" description="Add patients as they book or walk in." />
@@ -144,7 +144,8 @@ function DeskRow({ a, onUpload }: { a: Appointment; onUpload: () => void }) {
         {a.token_no != null && <Button size="icon-xs" variant="ghost" aria-label="Print token slip" title="Print token slip" onClick={() => printTokenSlip(a.id)}><Printer /></Button>}
         <Button size="icon-xs" variant="ghost" aria-label="Print patient card" title="Print patient card" onClick={() => window.open(`/api/patients/${a.patient_id}/card`, "_blank", "noopener")}><IdCard /></Button>
         {a.status === "seen" && <Check className="size-4 text-success" />}
-        <Button size="xs" variant="ghost" onClick={onUpload}><FileUp /> Report</Button>
+        {a.has_prescription && <Button size="xs" variant="secondary" onClick={() => window.open(`/api/appointments/${a.id}/prescription.pdf`, "_blank", "noopener")}><Printer /> Prescription</Button>}
+        <Button size="xs" variant="ghost" onClick={onUpload} title="Upload a report the patient brought"><FileUp /> Upload report</Button>
         {a.status === "expected" && <Button size="icon-xs" variant="ghost" aria-label="Cancel" onClick={() => setStatus("cancelled")}><X /></Button>}
       </div>
     </li>

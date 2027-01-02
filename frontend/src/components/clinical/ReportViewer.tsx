@@ -169,11 +169,24 @@ export function ReportViewer({
 
 /** Dark frosted call-out floated over the viewer. */
 export function InsightCard({ count, title, text, primary, onDismiss, icon }: { count: number; title: string; text: string; primary?: ReactNode; onDismiss?: () => void; icon?: ReactNode }) {
+  // small until opened: the full card covered part of the report under it (Round 1, T-INBOX-04)
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    return (
+      <div className="flex items-center gap-1 rounded-full bg-slate-900/80 py-1 pl-3 pr-1 text-white shadow-float ring-1 ring-white/10 backdrop-blur-xl animate-slide-up">
+        <button onClick={() => setOpen(true)} className="flex items-center gap-2 text-[0.8rem] font-medium" aria-expanded={false}>
+          <span className="text-white/70 [&_svg]:size-3.5">{icon}</span><span className="num font-semibold">{count}</span> {title}
+        </button>
+        {onDismiss && <button onClick={onDismiss} className="ml-1 flex size-6 items-center justify-center rounded-full text-white/70 hover:bg-white/15" aria-label="Dismiss">×</button>}
+      </div>
+    );
+  }
   return (
     <div className="w-64 rounded-2xl bg-slate-900/75 sm:w-72 p-4 text-white shadow-float ring-1 ring-white/10 backdrop-blur-xl animate-slide-up">
       <div className="flex items-start gap-2.5">
         <span className="mt-1 text-white/70">{icon}</span>
         <div className="flex-1"><span className="text-3xl font-semibold leading-none num">{count}</span> <span className="text-[0.95rem] font-medium">{title}</span></div>
+        <button onClick={() => setOpen(false)} className="flex size-6 items-center justify-center rounded-full bg-white/10 text-white/70 hover:bg-white/20" aria-label="Make smaller">–</button>
         {onDismiss && <button onClick={onDismiss} className="flex size-6 items-center justify-center rounded-full bg-white/10 text-white/70 hover:bg-white/20" aria-label="Dismiss">×</button>}
       </div>
       <p className="mt-2 text-xs leading-relaxed text-white/70">{text}</p>

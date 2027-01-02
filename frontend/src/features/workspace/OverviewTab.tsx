@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { useInvalidatePatient, useMe, useOverview, usePatientDocuments, useScores, useTrends } from "@/api/hooks";
 import { hasModule } from "@/lib/modules";
 import type { AIRun, ClinicalScore, TrendSeries } from "@/api/types";
-import { Badge, Button, Card, CardHeader, EmptyState, Popover, PopoverContent, PopoverTrigger, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, EmptyState, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { DocumentDrawer } from "@/components/clinical/DocumentDrawer";
 import { LevelBar, RangeBar, rangeStatus } from "@/components/clinical/RangeBar";
 import { InsightCard, ReportViewer } from "@/components/clinical/ReportViewer";
@@ -26,6 +26,7 @@ const TONE_TEXT = { danger: "text-danger-foreground", warning: "text-warning-for
 /* ---------- Score header (reference: "Cardiovascular System · Risk score") ---------- */
 function ScoreHeader({ scores, abnormal, total }: { scores: ClinicalScore[]; abnormal: number; total: number }) {
   const [i, setI] = useState(0);
+  const [how, setHow] = useState(false);
   const s = scores[i];
   if (!s) {
     return (
@@ -51,17 +52,7 @@ function ScoreHeader({ scores, abnormal, total }: { scores: ClinicalScore[]; abn
           <div className="text-lg font-semibold leading-tight tracking-tight">{s.name}</div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
             <span>{s.summary}</span>
-            <Popover>
-              <PopoverTrigger asChild><button className="font-medium text-primary hover:underline">How it's calculated</button></PopoverTrigger>
-              <PopoverContent align="start" className="w-96">
-                <div className="text-sm font-semibold">{s.name}: {s.value}</div>
-                <p className="mt-1 text-xs text-muted-foreground">{s.summary}</p>
-                <div className="mt-3 space-y-1.5">{s.inputs.map((x, k) => <div key={k} className="flex justify-between gap-3 text-xs"><span>{x.label}</span><span className="text-right text-muted-foreground">{x.value} · {x.source}{x.date ? `, ${fmtDate(x.date)}` : ""}</span></div>)}</div>
-                {s.missing.length > 0 && <div className="mt-3 rounded-md bg-warning-soft px-2 py-1.5 text-xs text-warning-foreground">Not documented: {s.missing.join(", ")}</div>}
-                {s.note && <p className="mt-2 text-xs text-muted-foreground">{s.note}</p>}
-                <p className="mt-2 text-[0.74rem] italic text-muted-foreground">{s.reference}</p>
-              </PopoverContent>
-            </Popover>
+            <button className="font-medium text-primary hover:underline" aria-expanded={how} onClick={() => setHow((v) => !v)}>{how ? "Hide the calculation" : "How it's calculated"}</button>
           </div>
         </div>
         <div className="w-full sm:w-72">
@@ -79,6 +70,15 @@ function ScoreHeader({ scores, abnormal, total }: { scores: ClinicalScore[]; abn
           </div>
         )}
       </div>
+      {/* opens in the card and pushes the page down: as a popup it covered the lab cards below (Round 1, S08-1) */}
+      {how && (
+        <div className="mt-3 rounded-lg border bg-subtle p-3">
+          <div className="space-y-1.5">{s.inputs.map((x, k) => <div key={k} className="flex justify-between gap-3 text-xs"><span>{x.label}</span><span className="text-right text-muted-foreground">{x.value} · {x.source}{x.date ? `, ${fmtDate(x.date)}` : ""}</span></div>)}</div>
+          {s.missing.length > 0 && <div className="mt-3 rounded-md bg-warning-soft px-2 py-1.5 text-xs text-warning-foreground">Not documented: {s.missing.join(", ")}</div>}
+          {s.note && <p className="mt-2 text-xs text-muted-foreground">{s.note}</p>}
+          <p className="mt-2 text-[0.74rem] italic text-muted-foreground">{s.reference}</p>
+        </div>
+      )}
     </Card>
   );
 }
