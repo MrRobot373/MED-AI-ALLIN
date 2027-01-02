@@ -23,6 +23,8 @@ Every bug and failed check of manual testing Round 1 is answered in **docs/ROUND
 - **CI:** the route guard test reads FastAPI 0.170's new router layout (364 routes either way). Pillow advisory
   GHSA-rr9w-vmjp-9cg9 (ImageMath, no fixed release yet) is ignored in the audit because MED-AI never uses ImageMath;
   the job fails if it ever does.
+- **Security:** `npm audit fix` (ws, js-yaml, es-toolkit, minimatch, postcss-selector-parser) and jsdom 26 → 31 for the
+  unit tests (parse5 advisory; jsdom is not shipped). `npm audit`: 0 vulnerabilities.
 
 ## Test readiness (2026-12-18)
 
