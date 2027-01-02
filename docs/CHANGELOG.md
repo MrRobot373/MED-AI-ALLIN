@@ -1,5 +1,26 @@
 # Changelog
 
+## Round 1 fixes (2027-01-02)
+
+Every bug and failed check of manual testing Round 1 is answered in **docs/ROUND1_FIXES.md**. In short:
+
+- **Roles:** the Administrator manages the hospital only; new built-in role **Doctor + administrator**
+  (`BOOTSTRAP_ADMIN_ROLE=doctor_admin` for the first account). The Radiologist template no longer prescribes or
+  orders; a Lab technician template. Results are entered only with a result permission. The console decides per
+  hospital whether its administrators may change AI settings. Menus follow permissions, not role names.
+- **Clinical:** pre-visit brief follows AI consent; disagreeing kidney results use the lower eGFR, with date and
+  source; ALT / AST above 2× the upper limit warn; units converted (µmol/L ↔ mg/dL); no future birth or report dates;
+  vitals checked; the clinic's own calendar day everywhere; recorded "no known allergies".
+- **Functional:** phone search; SMS test in the outbox; consent expiry; citation share; feedback state; queue and day
+  list agree; recovery codes shown; cancel a visit; PC clock warning; Accept / Reject on every AI draft; backups after a
+  restart; ECG CSV from Excel; CT window presets; the front desk prints a visit's finalised prescription.
+- **Look and layout:** Settings search; password show / hide; no nested scrolls in the chart's Assistant; steady top
+  menu and dialogs; imaging report **At a glance** with key words marked; print without buttons; toasts at the top;
+  Branding without colours and a single theme switch; plainer Integrations page.
+- **docs:** ROUND1_FIXES.md (also a tab in testing-guide.html); test plan permission matrix with the new roles; setup
+  guide on the administrator accounts. Result rows whose wording changed in the permission matrix start blank in the
+  testing guide.
+
 ## Test readiness (2026-12-18)
 
 - **Fix (2026-12-21):** `python -m app.seed …` run with `docker compose exec` (as root) wrote the audit key as root, so

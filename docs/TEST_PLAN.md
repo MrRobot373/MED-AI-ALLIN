@@ -536,7 +536,7 @@ marked **(AI)** again in Round 2.
 | ID | Test | Expected |
 |---|---|---|
 | T-ORD-01 | Order catalogue: add, edit, retire; load starter catalogue | Doctors see only active tests |
-| T-ORD-02 | Quick-pick chips | One click orders |
+| T-ORD-02 | Quick-pick chips | One click fills the order in and puts the cursor in the question box; **Order** places it (two steps on purpose, so a mis-click never orders a test) |
 | T-ORD-03 | Upload a report that matches an open order (e.g. KFT) | Order flips to **Result back** automatically; a report dated before the order does not match (1 day slack) |
 | T-ORD-04 | Attach a report to an order by hand | Linked |
 | T-ORD-05 | Worklist: tabs, search, urgency filter, assigned-to-me | Correct lists; counters match |
@@ -676,7 +676,7 @@ marked **(AI)** again in Round 2.
 | T-CONSOLE-04 | Activity log filter; **Verify the log** | Intact |
 | T-CONSOLE-05 | Reset a hospital's admin | New temporary password once |
 | T-CONSOLE-06 | **AI gateway**: create a key for a hospital with a monthly limit; use it at `/gateway/v1/chat/completions`; exceed the limit | Use counted; over limit refused (429) |
-| T-CONSOLE-07 | Hospital web address (hosted: `<code>.domain`) | Shown; certificates only for hospital addresses (Docker/hosted test) |
+| T-CONSOLE-07 | Hosted installations only (skip on a Windows test PC): each hospital gets its own web address, its code in front of your domain (e.g. `sunrise.medai.example`). Open the hospital in the console and check that address is shown; open it in a browser | The address is shown on the hospital's page and opens that hospital's sign-in page. A made-up code (`nothere.medai.example`) gets no certificate and does not open |
 
 ### B16. Public pages without sign-in (T-PUBLIC)
 
@@ -711,25 +711,33 @@ Sign in as each role and **try** each action, by the screen and (for refused one
 ✅ = must work. ⛔ = must be refused (no button, and the address/API answers "not allowed" or "not found").
 "own" = only where they work (their department/doctors).
 
-| Action | ADMIN | DOC | DESK | VIEW | RAD | CARD | RDESK | OWNER* |
-|---|---|---|---|---|---|---|---|---|
-| Register / edit patient | ✅ | ✅ | ✅ | ⛔ | ⛔/as role | ⛔/as role | ✅ own | ⛔ |
-| See clinical content (results, notes) | ✅ | ✅ | ⛔ | ✅ read | ✅ | ✅ | ⛔ | ⛔ |
-| Upload documents | ✅ | ✅ | ✅ | ⛔ | ✅ | ✅ | ✅ | ⛔ |
-| Consultation, prescribe, finalise | ⛔ unless clinician | ✅ | ⛔ | ⛔ | ⛔ | as role | ⛔ | ⛔ |
-| Order tests | as role | ✅ | ⛔ | ⛔ | ⛔ | ✅ | ⛔ | ⛔ |
-| Department worklist | ✅ | ⛔ | ⛔ | ⛔ | ✅ own | ✅ own | ✅ own | ⛔ |
-| Sign imaging report | ⛔ | per setting | ⛔ | ⛔ | ✅ | ⛔ | ⛔ | ⛔ |
-| Sign ECG | ⛔ | per setting | ⛔ | ⛔ | ⛔ | ✅ | ⛔ | ⛔ |
-| AI (assistant, brief, tools) | ✅ | ✅ | ⛔ never | setting | ✅ | ✅ | ⛔ | ⛔ |
-| Tokens: arrive / call next | ✅ | call | arrive | ⛔ | — | — | arrive own | ⛔ |
-| Settings (hospital) | ✅ | own profile & appearance | own profile | own profile | own | own | own | ⛔ |
-| Users, roles, audit log | ✅ | ⛔ | ⛔ | audit read if role allows | ⛔ | ⛔ | ⛔ | ⛔ |
-| Backups, licence | ✅ (one hospital) | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ (installation) |
-| Console (`/platform`) | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ |
-| Another hospital's data | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | only via a support session |
+Since Round 1 (see [ROUND1_FIXES.md](ROUND1_FIXES.md)) the **Administrator** runs the hospital and does no clinical
+work. A doctor who also runs the hospital gets the built-in role **Doctor + administrator** (DADM). The first account
+of a new installation is an Administrator unless `BOOTSTRAP_ADMIN_ROLE=doctor_admin` is set.
 
-\* OWNER sees hospital data only inside an audited **support session**.
+| Action | ADMIN | DADM | DOC | DESK | VIEW | RAD | CARD | RDESK | OWNER* |
+|---|---|---|---|---|---|---|---|---|---|
+| Register / edit patient | ✅ | ✅ | ✅ | ✅ | ⛔ | ⛔/as role | ⛔/as role | ✅ own | ⛔ |
+| See clinical content (results, notes, scans, ECGs) | ✅ read | ✅ | ✅ | ⛔ | ✅ read | ✅ | ✅ | ⛔ | ⛔ |
+| Upload documents | ✅ | ✅ | ✅ | ✅ | ⛔ | ✅ | ✅ | ✅ | ⛔ |
+| Consultation, prescribe, finalise | ⛔ | ✅ | ✅ | ⛔ | ⛔ | ⛔ | as role | ⛔ | ⛔ |
+| Order tests | ⛔ | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ✅ | ⛔ | ⛔ |
+| Department worklist (menu) | ✅ look | ✅ look | ⛔ unless in a department | ⛔ | ⛔ | ✅ own | ✅ own | ✅ own | ⛔ |
+| Enter a result on the worklist | ⛔ | ✅ | ⛔ | ⛔ unless verification is on | ⛔ | ✅ own | ✅ own | ⛔ | ⛔ |
+| Sign imaging report | ⛔ | per setting | per setting | ⛔ | ⛔ | ✅ | ⛔ | ⛔ | ⛔ |
+| Sign ECG | ⛔ | per setting | per setting | ⛔ | ⛔ | ⛔ | ✅ | ⛔ | ⛔ |
+| AI (assistant, brief, tools) | ⛔ | ✅ | ✅ | ⛔ never | setting | ✅ | ✅ | ⛔ | ⛔ |
+| AI settings (models, embeddings, retrieval, vector) | ✅ unless the console keeps them | same | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ |
+| Tokens: arrive / call next | ✅ arrive | ✅ | call | arrive | ⛔ | — | — | arrive own | ⛔ |
+| Settings (hospital) | ✅ | ✅ | own profile & appearance | own profile | own profile | own | own | own | ⛔ |
+| Users, roles, audit log | ✅ | ✅ | ⛔ | ⛔ | audit read if role allows | ⛔ | ⛔ | ⛔ | ⛔ |
+| Backups, licence | ✅ (one hospital) | ✅ (one hospital) | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ (installation) |
+| Console (`/platform`) | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ |
+| Another hospital's data | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | only via a support session |
+
+\* OWNER sees hospital data only inside an audited **support session**. "AI settings": in the console, a hospital's
+page has an **AI settings** switch; when it is off, only the console changes that hospital's AI pages and the hospital's
+administrators see them read-only.
 
 Also test: **C-02** a user who "works for" only Dr Rao sees only Dr Rao's day list; **C-03** a custom role with one
 permission removed (e.g. "print prescriptions"): the button is gone and the API refuses; **C-04** a deactivated
@@ -754,7 +762,7 @@ user's API calls with an old session are refused.
 | D-09 | Paste a whole report text into a notes field (10,000 characters) | Saved; no slowdown of the screen |
 | D-10 | Search with `%`, `'`, `<script>` | Treated as text; nothing breaks; nothing runs |
 | D-11 | Upload while offline (unplug network briefly) | Clear failure and retry; no half document |
-| D-12 | Wrong patient opened, started a consultation, cancel | Nothing left behind except the audit "view" |
+| D-12 | Wrong patient opened, started a consultation, **Cancel visit** (give a reason) | Visit shows as cancelled, its draft prescription discarded; the reason is in the audit log; the patient stays on the day list |
 
 ### D2. Data edge cases
 

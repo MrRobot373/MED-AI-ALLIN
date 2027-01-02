@@ -34,7 +34,7 @@ from app.models import (
     User,
 )
 from app.services import audit, consent, documents, runtime_config
-from app.services.imaging import analysis, detect, intake, prompts, reports, scan_chat
+from app.services.imaging import analysis, detect, intake, pixels, prompts, reports, scan_chat
 
 logger = get_logger(__name__)
 router = APIRouter(prefix="/api", tags=["imaging"], dependencies=[needs("imaging")])
@@ -352,12 +352,16 @@ def delete_study(study_id: str, db: DB, user: UploadUser):
 
 
 @router.get("/imaging/images/{image_id}/preview")
-def image_preview(image_id: str, db: DB, _: ViewUser, frame: int | None = None, enhanced: bool = False):
+def image_preview(
+    image_id: str, db: DB, _: ViewUser, frame: int | None = None, enhanced: bool = False, window: str | None = None
+):
     img, _s = _image(db, image_id)
     if img.kind == "report":
         raise HTTPException(404, "This file is a report, not an image.")
     try:
-        png = intake.preview(img, frame, enhanced=enhanced)
+        if window is not None and window not in pixels.CT_WINDOWS:
+            raise HTTPException(422, "Unknown window.")
+        png = intake.preview(img, frame, enhanced=enhanced, window=window)
     except AppError:
         raise
     except Exception as exc:

@@ -357,12 +357,14 @@ def _store_previews(img: ImagingImage, data: bytes, max_key_frames: int) -> None
         img.meta = {**(img.meta or {}), "preview_error": str(exc)[:300]}
 
 
-def preview(img: ImagingImage, frame: int | None = None, *, enhanced: bool = False) -> bytes:
+def preview(img: ImagingImage, frame: int | None = None, *, enhanced: bool = False, window: str | None = None) -> bytes:
     """A PNG of one frame: a stored preview when there is one, otherwise rendered from the original now."""
     previews = (img.meta or {}).get("previews") or {}
     frame = img.key_frames[len(img.key_frames) // 2] if frame is None and img.key_frames else (frame or 0)
     if frame < 0 or frame >= max(img.frames, 1):
         raise NotFound("No such frame.")
+    if window and img.kind == "dicom":  # a CT window is rendered from the original's Hounsfield values each time
+        return pixels.render_dicom_frame(storage.read(Path(img.storage_path)), frame, window=window)
     if str(frame) in previews and storage.exists(Path(previews[str(frame)])):
         png = storage.read(Path(previews[str(frame)]))
     else:

@@ -101,7 +101,29 @@ def _window(arr: np.ndarray, ds) -> np.ndarray:
         return arr
 
 
-def render_dicom_frame(data: bytes, frame: int = 0, max_dim: int = PREVIEW_MAX) -> bytes:
+# CT windows in Hounsfield units, (centre, width): the presets a radiologist reads with (Round 1, S03-5)
+CT_WINDOWS: dict[str, tuple[float, float]] = {
+    "lung": (-600, 1500),
+    "mediastinum": (40, 400),
+    "soft_tissue": (50, 350),
+    "liver": (60, 160),
+    "bone": (400, 1800),
+    "brain": (40, 80),
+    "subdural": (75, 215),
+}
+
+
+def _hu(arr: np.ndarray, ds) -> np.ndarray:
+    try:
+        from pydicom.pixels import apply_modality_lut
+
+        return apply_modality_lut(arr, ds).astype("float32")
+    except Exception:
+        slope, intercept = float(getattr(ds, "RescaleSlope", 1) or 1), float(getattr(ds, "RescaleIntercept", 0) or 0)
+        return arr.astype("float32") * slope + intercept
+
+
+def render_dicom_frame(data: bytes, frame: int = 0, max_dim: int = PREVIEW_MAX, window: str | None = None) -> bytes:
     ds = _ds(data)
     arr = ds.pixel_array
     colour = arr.shape[-1] in (3, 4) and arr.ndim >= 3
@@ -109,6 +131,11 @@ def render_dicom_frame(data: bytes, frame: int = 0, max_dim: int = PREVIEW_MAX) 
         arr = arr[min(max(frame, 0), arr.shape[0] - 1)]
     if colour or (arr.ndim == 3 and arr.shape[-1] in (3, 4)):
         img = Image.fromarray(np.asarray(arr).astype("uint8")[..., :3])
+    elif window in CT_WINDOWS:
+        centre, width = CT_WINDOWS[window]
+        a = _hu(arr.astype("float32"), ds)
+        lo, hi = centre - width / 2, centre + width / 2
+        img = Image.fromarray((np.clip((a - lo) / (hi - lo), 0, 1) * 255.0).astype("uint8"))
     else:
         a = _window(arr.astype("float32"), ds)
         lo, hi = np.percentile(a, 0.5), np.percentile(a, 99.5)

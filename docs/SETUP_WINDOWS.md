@@ -160,7 +160,7 @@ the waiting-room screen or a phone will connect).
 
 | Who | E-mail | Password |
 |---|---|---|
-| Hospital administrator | `admin@demo-clinic.example` | `Admin@2026` |
+| Hospital administrator (runs the hospital; no clinical work, no AI) | `admin@demo-clinic.example` | `Admin@2026` |
 | Doctor (internal medicine) | `ananya.rao@demo-clinic.example` | `Clinic@2026` |
 | Front desk | `meera.pillai@demo-clinic.example` | `Desk@2026` |
 | Read-only viewer (auditor) | `rahul.menon@demo-clinic.example` | `Audit@2026` |
@@ -170,6 +170,12 @@ the waiting-room screen or a phone will connect).
 | MED-AI console (superadmin) | the `PLATFORM_ADMIN_EMAIL` from `.env`, at **http://localhost:8000/platform** | the password from `.env` (changed at first sign-in) |
 
 Write down every new password you choose: the test plan signs in as each person many times.
+
+Since Round 1 the administrator manages the hospital only: no consultations, prescriptions, signing or AI. A doctor
+who also runs the hospital gets the role **Doctor + administrator** (Settings → Users → the person → Role). To make
+the very first account of a new installation a Doctor + administrator, put `BOOTSTRAP_ADMIN_ROLE=doctor_admin` in
+`.env` before the first start. Whether a hospital's administrators may change the AI settings is decided in the
+MED-AI console (the hospital's page → **AI settings**).
 
 ### 4.2 Quick check (5 minutes)
 

@@ -25,7 +25,8 @@ SOURCES = [
     ("start", "Start here", "TESTING_GUIDE.md"),
     ("setup", "1 · Setup (Windows)", "SETUP_WINDOWS.md"),
     ("plan", "2 · Test plan", "TEST_PLAN.md"),
-    ("ux", "3 · Usability & screen reader", "USABILITY_TEST_KIT.md"),
+    ("round1", "3 · Round 1 fixes", "ROUND1_FIXES.md"),
+    ("ux", "4 · Usability & screen reader", "USABILITY_TEST_KIT.md"),
 ]
 FILE_TO_DOC = {f: d for d, _, f in SOURCES}
 # tables whose first header cell is one of these become rows with a Pass / Fail / Blocked / N/A control
@@ -34,6 +35,7 @@ CHECK_HEADERS = {
     "ux": {"#"},
     "setup": set(),
     "start": set(),
+    "round1": set(),
 }
 # lists under these headings become checklists (besides "- [ ]" items, which always do)
 CHECKLIST_HEADINGS = re.compile(r"screen-reader checklist", re.I)

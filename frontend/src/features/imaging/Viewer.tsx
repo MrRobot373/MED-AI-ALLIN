@@ -1,9 +1,9 @@
 import { Contrast, Expand, FlipHorizontal2, ImageOff, Minus, Plus, RotateCw, ScanEye, Shrink, SlidersHorizontal, Sparkles, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ImagingFile } from "@/api/types";
-import { Button, Popover, PopoverContent, PopoverTrigger, Slider, Spinner, Tooltip } from "@/components/ui";
+import { Button, Popover, PopoverContent, PopoverTrigger, Slider, Spinner, Tooltip, Select } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { previewUrl } from "./imagingMeta";
+import { previewUrl, CT_WINDOWS } from "./imagingMeta";
 
 type View = { zoom: number; x: number; y: number; rotate: number; flip: boolean; invert: boolean; brightness: number; contrast: number; enhanced: boolean };
 const START: View = { zoom: 1, x: 0, y: 0, rotate: 0, flip: false, invert: false, brightness: 100, contrast: 100, enhanced: false };
@@ -14,13 +14,14 @@ const clampZoom = (z: number) => Math.min(8, Math.max(0.25, z));
  *
  * Mouse: drag to pan, wheel to zoom (over a series: wheel scrolls frames, Ctrl + wheel zooms), double-click to reset.
  * Keys: + − zoom, R rotate, I invert, E enhanced view, 0 reset, ← → or ↑ ↓ frames, F full screen. */
-export function Viewer({ files, className }: { files: ImagingFile[]; className?: string }) {
+export function Viewer({ files, className, ct = false }: { files: ImagingFile[]; className?: string; ct?: boolean }) {
   const images = files.filter((f) => f.kind !== "report");
   const [index, setIndex] = useState(0);
   const file = images[Math.min(index, images.length - 1)];
   const middle = file ? (file.key_frames.length ? file.key_frames[Math.floor(file.key_frames.length / 2)] : Math.floor(file.frames / 2)) : 0;
   const [frame, setFrame] = useState(middle);
   const [view, setView] = useState<View>(START);
+  const [ctWindow, setCtWindow] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [broken, setBroken] = useState(false);
   const [full, setFull] = useState(false);
@@ -28,7 +29,7 @@ export function Viewer({ files, className }: { files: ImagingFile[]; className?:
   const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
 
   useEffect(() => { setFrame(middle); setView((v) => ({ ...START, enhanced: v.enhanced })); }, [file?.id, middle]);
-  useEffect(() => { setLoading(true); setBroken(false); }, [file?.id, frame, view.enhanced]);
+  useEffect(() => { setLoading(true); setBroken(false); }, [file?.id, frame, view.enhanced, ctWindow]);
   useEffect(() => {
     const onChange = () => setFull(document.fullscreenElement === box.current);
     document.addEventListener("fullscreenchange", onChange);
@@ -89,6 +90,10 @@ export function Viewer({ files, className }: { files: ImagingFile[]; className?:
             <Level label="Contrast" value={view.contrast} onChange={(v) => set({ contrast: v })} />
           </PopoverContent>
         </Popover>
+        {ct && file?.kind === "dicom" && (
+          <Select size="sm" className="w-36" ariaLabel="CT window" value={ctWindow ?? "auto"} onValueChange={(v) => setCtWindow(v === "auto" ? null : v)}
+            options={[{ value: "auto", label: "Window: as stored" }, ...CT_WINDOWS.map((w) => ({ value: w.key, label: `${w.label} (${w.hint})` }))]} />
+        )}
         <Tool label="Invert (I)" active={view.invert} onClick={() => set({ invert: !view.invert })}><Contrast /></Tool>
         <Tool label="Contrast-enhanced view (E)" active={view.enhanced} onClick={() => set({ enhanced: !view.enhanced })}><Sparkles /></Tool>
         <Tool label="Rotate (R)" onClick={() => set({ rotate: (view.rotate + 90) % 360 })}><RotateCw /></Tool>
@@ -102,7 +107,7 @@ export function Viewer({ files, className }: { files: ImagingFile[]; className?:
         onPointerDown={(e) => { (e.target as Element).setPointerCapture?.(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; }}
         onPointerMove={(e) => { const d = drag.current; if (d) set({ x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y }); }}
         onPointerUp={() => { drag.current = null; }}>
-        <img key={`${file.id}:${frame}:${view.enhanced}`} src={previewUrl(file.id, frame, view.enhanced)} alt={`${file.filename}${frames > 1 ? `, frame ${frame + 1}` : ""}`}
+        <img key={`${file.id}:${frame}:${view.enhanced}:${ctWindow}`} src={previewUrl(file.id, frame, view.enhanced, file.kind === "dicom" ? ctWindow : null)} alt={`${file.filename}${frames > 1 ? `, frame ${frame + 1}` : ""}`}
           draggable={false} onLoad={() => setLoading(false)} onError={() => { setLoading(false); setBroken(true); }} data-testid="viewer-image"
           className="pointer-events-none absolute inset-0 m-auto max-h-full max-w-full object-contain transition-[filter]" style={{ transform, filter }} />
         {loading && <div className="absolute inset-0 flex items-center justify-center"><Spinner className="size-6 text-slate-300" /></div>}

@@ -75,5 +75,16 @@ export function useImagingRefresh() {
   };
 }
 
-export const previewUrl = (imageId: string, frame?: number | null, enhanced = false) =>
-  `/api/imaging/images/${imageId}/preview?${new URLSearchParams({ ...(frame != null ? { frame: String(frame) } : {}), ...(enhanced ? { enhanced: "true" } : {}) })}`;
+export const previewUrl = (imageId: string, frame?: number | null, enhanced = false, window?: string | null) =>
+  `/api/imaging/images/${imageId}/preview?${new URLSearchParams({ ...(frame != null ? { frame: String(frame) } : {}), ...(enhanced ? { enhanced: "true" } : {}), ...(window ? { window } : {}) })}`;
+
+/** CT windows the server renders from Hounsfield units (Round 1, S03-5). */
+export const CT_WINDOWS = [
+  { key: "lung", label: "Lung", hint: "L −600 / W 1500" },
+  { key: "mediastinum", label: "Mediastinum", hint: "L 40 / W 400" },
+  { key: "soft_tissue", label: "Soft tissue", hint: "L 50 / W 350" },
+  { key: "liver", label: "Liver", hint: "L 60 / W 160" },
+  { key: "bone", label: "Bone", hint: "L 400 / W 1800" },
+  { key: "brain", label: "Brain", hint: "L 40 / W 80" },
+  { key: "subdural", label: "Subdural", hint: "L 75 / W 215" },
+] as const;

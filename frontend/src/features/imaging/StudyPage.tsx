@@ -93,7 +93,7 @@ export default function StudyPage() {
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <Card className="overflow-hidden p-0">
           {s.files.some((f) => f.preview)
-            ? <Viewer files={s.files.filter((f) => f.preview)} className="h-[min(72vh,52rem)]" />
+            ? <Viewer files={s.files.filter((f) => f.preview)} className="h-[min(72vh,52rem)]" ct={s.modality === "ct"} />
             : <EmptyState icon={<ScanLine />} title="No pictures" description="This study has only a written report. Open it under Details." className="h-80" />}
         </Card>
         <Card className="card-pad min-w-0">

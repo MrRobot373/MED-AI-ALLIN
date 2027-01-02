@@ -286,3 +286,46 @@ def test_front_desk_prints_the_finalised_prescription_of_a_visit(admin, client):
     r = client.get(f"/api/appointments/{appt['id']}/prescription.pdf")
     assert r.status_code == 200 and r.content[:4] == b"%PDF"
     assert client.get(f"/api/prescriptions/{rx['id']}/pdf").status_code == 403  # the chart's own route stays clinical
+
+
+def _ct_slice() -> bytes:
+    import io
+
+    import numpy as np
+    from pydicom.dataset import FileDataset, FileMetaDataset
+    from pydicom.uid import ExplicitVRLittleEndian, generate_uid
+
+    meta = FileMetaDataset()
+    meta.MediaStorageSOPClassUID = "1.2.840.10008.5.1.4.1.1.2"
+    meta.MediaStorageSOPInstanceUID = generate_uid()
+    meta.TransferSyntaxUID = ExplicitVRLittleEndian
+    ds = FileDataset("ct.dcm", {}, file_meta=meta, preamble=b"\0" * 128)
+    ds.Modality, ds.Rows, ds.Columns = "CT", 64, 64
+    ds.SamplesPerPixel, ds.PhotometricInterpretation = 1, "MONOCHROME2"
+    ds.BitsAllocated, ds.BitsStored, ds.HighBit, ds.PixelRepresentation = 16, 16, 15, 1
+    ds.RescaleSlope, ds.RescaleIntercept = 1, -1024
+    hu = np.full((64, 64), -1000, dtype=np.int16)  # air
+    hu[:, 21:42] = 40  # soft tissue
+    hu[:, 42:] = 700  # bone
+    ds.PixelData = (hu + 1024).astype(np.int16).tobytes()
+    buf = io.BytesIO()
+    ds.save_as(buf, enforce_file_format=True)
+    return buf.getvalue()
+
+
+def test_ct_window_presets_use_hounsfield_units():
+    """S03-5: CT is read with lung / mediastinum / bone windows, not only brightness and contrast."""
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    from app.services.imaging import pixels
+
+    def grey(window):
+        return np.asarray(Image.open(io.BytesIO(pixels.render_dicom_frame(_ct_slice(), window=window))).convert("L"))
+
+    bone = grey("bone")
+    assert bone[:, 50].mean() > bone[:, 30].mean() > bone[:, 5].mean()  # bone stands apart from soft tissue
+    brain = grey("brain")  # a narrow window: tissue at mid-grey, bone white, air black
+    assert 100 < brain[:, 30].mean() < 160 and brain[:, 50].mean() == 255 and brain[:, 5].mean() == 0
