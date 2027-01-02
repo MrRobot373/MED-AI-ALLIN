@@ -20,6 +20,9 @@ Every bug and failed check of manual testing Round 1 is answered in **docs/ROUND
 - **docs:** ROUND1_FIXES.md (also a tab in testing-guide.html); test plan permission matrix with the new roles; setup
   guide on the administrator accounts. Result rows whose wording changed in the permission matrix start blank in the
   testing guide.
+- **CI:** the route guard test reads FastAPI 0.170's new router layout (364 routes either way). Pillow advisory
+  GHSA-rr9w-vmjp-9cg9 (ImageMath, no fixed release yet) is ignored in the audit because MED-AI never uses ImageMath;
+  the job fails if it ever does.
 
 ## Test readiness (2026-12-18)
 

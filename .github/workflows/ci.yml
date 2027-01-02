@@ -66,8 +66,13 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      # GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940): Pillow's ImageMath integer division, no fixed release yet (13.0.0 is
+      # the newest). MED-AI never uses ImageMath; the first line fails the job if that ever changes, so the ignore
+      # cannot outlive its reason. Remove the ignore once a fixed Pillow is out.
       - name: Known vulnerabilities in Python dependencies
-        run: pip install pip-audit && pip-audit -r backend/requirements.txt
+        run: |
+          ! grep -rn "ImageMath" backend/app backend/ecg_engine
+          pip install pip-audit && pip-audit -r backend/requirements.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9
       - name: Known vulnerabilities in browser dependencies
         working-directory: frontend
         run: npm audit --audit-level=high

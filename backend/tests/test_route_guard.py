@@ -32,7 +32,11 @@ PLATFORM_LOGIN = {"/api/platform/auth/login", "/api/platform/auth/mfa/verify", "
 def _routes(routes):
     for r in routes:
         if type(r).__name__ == "_IncludedRouter":
-            yield from _routes(r.effective_candidates())
+            # FastAPI 0.170+ gives each included route's effective context (full path, merged dependencies)
+            if hasattr(r, "effective_route_contexts"):
+                yield from (c for c in r.effective_route_contexts() if c.path.startswith("/api"))
+            else:
+                yield from _routes(r.effective_candidates())
         elif hasattr(r, "dependant") and getattr(r, "path", "").startswith("/api"):
             yield r
 
