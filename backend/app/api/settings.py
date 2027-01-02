@@ -142,10 +142,21 @@ def test_message(body: MessageTestIn, db: DB, admin: AdminUser):
 
     msg = OutgoingMessage(event="test", to=number, text=f"{cfg.templates['test'].text}"[:600], status="pending")
     msg.text = messaging._render(msg.text, {"hospital": "", "phone": cfg.hospital_phone})
+    from app.db import utcnow
+
+    msg.attempts = 1
     try:
         ref = messaging.send(cfg, msg)
     except Exception as exc:
+        # kept in the outbox too, so the failure can be seen there (Round 1, BUG-015)
+        msg.status, msg.error = "failed", str(exc)[:300]
+        db.add(msg)
+        db.commit()
         return {"ok": False, "error": str(exc)[:300]}
+    msg.status = "logged" if cfg.provider == "log" else "sent"
+    msg.sent_at, msg.provider_ref = utcnow(), (str(ref)[:120] if ref else None)
+    db.add(msg)
+    db.commit()
     audit.record(db, admin, "settings.messaging_test", f"Sent a test message to …{number[-4:]}",
                  entity_type="settings", entity_id="messaging")  # fmt: skip
     return {"ok": True, "provider_ref": ref, "logged_only": cfg.provider == "log"}

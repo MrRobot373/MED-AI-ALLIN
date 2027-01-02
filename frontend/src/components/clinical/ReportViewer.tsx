@@ -44,13 +44,29 @@ export function ReportViewer({
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(1);
   const [loading, setLoading] = useState(true);
+  // a preview that could not be made is said, not shown as an empty white page (Round 1, S26-2)
+  const [failed, setFailed] = useState(false);
+  // Ctrl (or ⌘) + wheel zooms in 25 % steps; a passive React handler could not stop the page zooming instead
+  const stageRef = useRef<HTMLDivElement>(null);
+  const visual = !!doc && isVisual(doc);
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || !visual) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      setZoom((z) => Math.min(4, Math.max(1, +(z + (e.deltaY < 0 ? 0.25 : -0.25)).toFixed(2))));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [visual]);
   const [full, setFull] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const pages = doc?.mime_type === "application/pdf" ? Math.max(doc.page_count, 1) : 1;
   const dark = !!doc && isRadiology(doc);
 
-  useEffect(() => { setPage(1); setZoom(1); setLoading(true); }, [doc?.id]);
-  useEffect(() => { setLoading(true); }, [page]);
+  useEffect(() => { setPage(1); setZoom(1); setLoading(true); setFailed(false); }, [doc?.id]);
+  useEffect(() => { setLoading(true); setFailed(false); }, [page]);
   useEffect(() => {
     const fn = () => setFull(document.fullscreenElement === box.current);
     document.addEventListener("fullscreenchange", fn);
@@ -103,7 +119,7 @@ export function ReportViewer({
         </div>
       )}
       {/* stage */}
-      <div className="relative min-h-0 flex-1 overflow-auto px-4 pb-5 sm:px-14">
+      <div ref={stageRef} className="relative min-h-0 flex-1 overflow-auto px-4 pb-5 sm:px-14">
         {!doc ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-center text-sm text-muted-foreground">
             <div className="flex size-14 items-center justify-center rounded-2xl bg-card shadow-card"><ScanLine className="size-6 text-primary" /></div>
@@ -115,14 +131,21 @@ export function ReportViewer({
         ) : isVisual(doc) ? (
           <div className={cn("flex justify-center", zoom === 1 ? "h-full items-center" : "min-h-full items-start")}>
             {loading && <Spinner className={cn("absolute size-5", dark && "text-white/60")} />}
+            {failed && (
+              <div role="alert" className={cn("flex max-w-sm flex-col items-center gap-2 rounded-xl border p-5 text-center text-sm", dark ? "border-white/15 text-white/80" : "bg-card")}>
+                <span className="font-medium">This page could not be shown here.</span>
+                <span className="text-muted-foreground">The file is safe; only the preview failed. Open the file itself to read it.</span>
+                <a className="font-medium text-primary-soft-foreground underline" href={`/api/documents/${doc.id}/file`} target="_blank" rel="noreferrer">Open the file</a>
+              </div>
+            )}
             <img
               key={`${doc.id}-${page}`}
               src={`/api/documents/${doc.id}/preview?page=${page}&width=1400`}
               alt={doc.title}
               onLoad={() => setLoading(false)}
-              onError={() => setLoading(false)}
+              onError={() => { setLoading(false); setFailed(true); }}
               style={{ width: zoom === 1 ? undefined : `${zoom * 100}%`, maxWidth: zoom === 1 ? "100%" : "none" }}
-              className={cn("select-none transition-[width] duration-200", zoom === 1 && "max-h-full object-contain", !dark && "rounded-md bg-white shadow-float", dark && "drop-shadow-2xl", loading && "opacity-0")}
+              className={cn("select-none transition-[width] duration-200", zoom === 1 && "max-h-full object-contain", !dark && "rounded-md bg-white shadow-float", dark && "drop-shadow-2xl", (loading || failed) && "hidden")}
               draggable={false}
             />
           </div>
@@ -133,8 +156,9 @@ export function ReportViewer({
       {/* controls */}
       {doc && isVisual(doc) && (
         <div className="absolute bottom-4 right-4 z-10 flex flex-col gap-2">
-          <button className={roundBtn} onClick={() => setZoom((z) => Math.min(4, +(z + 0.5).toFixed(1)))} aria-label="Zoom in"><Plus className="size-4" /></button>
-          <button className={roundBtn} disabled={zoom <= 1} onClick={() => setZoom((z) => Math.max(1, +(z - 0.5).toFixed(1)))} aria-label="Zoom out"><Minus className="size-4" /></button>
+          <button className={roundBtn} onClick={() => setZoom((z) => Math.min(4, +(z + 0.25).toFixed(2)))} aria-label="Zoom in"><Plus className="size-4" /></button>
+          <button className={cn(roundBtn, "text-[0.7rem] font-semibold num")} onClick={() => setZoom(1)} aria-label={`Zoom ${Math.round(zoom * 100)} %, reset to fit`} title="Fit to the window">{Math.round(zoom * 100)}%</button>
+          <button className={roundBtn} disabled={zoom <= 1} onClick={() => setZoom((z) => Math.max(1, +(z - 0.25).toFixed(2)))} aria-label="Zoom out"><Minus className="size-4" /></button>
           <button className={roundBtn} onClick={toggleFull} aria-label="Full screen">{full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}</button>
         </div>
       )}

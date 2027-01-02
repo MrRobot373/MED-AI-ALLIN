@@ -20,6 +20,8 @@ export function ProfileSection() {
   const [drawing, setDrawing] = useState(false);
   const [drawn, setDrawn] = useState<string | null>(null);
   const { data: sessions } = useQuery({ queryKey: ["sessions"], queryFn: () => api<any[]>("/api/auth/sessions") });
+  // the latest few first; a long list of old browsers was shown in full (Round 1, S29-2)
+  const [allSessions, setAllSessions] = useState(false);
   useEffect(() => { if (me) setF({ full_name: me.full_name, title: me.title ?? "", specialty: me.specialty ?? "", room: me.room ?? "", phone: me.phone ?? "", qualifications: me.qualifications ?? "", registration_no: me.registration_no ?? "", registration_council: me.registration_council ?? "" }); }, [me]);
   const { data: sig } = useQuery({ queryKey: ["signature"], queryFn: () => api<{ data_url: string | null }>("/api/auth/me/signature"), enabled: !!me && me.role !== "viewer" });
   if (!me) return null;
@@ -99,12 +101,15 @@ export function ProfileSection() {
       <SettingsCard title={<span className="flex items-center gap-2"><MonitorSmartphone className="size-4 text-primary" /> Where you are signed in</span>}
         footer={sessions && sessions.length > 1 ? <Button size="sm" variant="secondary" onClick={async () => { const r = await api<{ revoked: number }>("/api/auth/sessions/revoke-others", { method: "POST" }); toast.success(`Signed out ${r.revoked} other device${r.revoked === 1 ? "" : "s"}`); qc.invalidateQueries({ queryKey: ["sessions"] }); }}><LogOut /> Sign out all other devices</Button> : undefined}>
         <div className="-my-2 divide-y">
-          {sessions?.map((s) => (
+          {(allSessions ? sessions : sessions?.slice(0, 5))?.map((s) => (
             <div key={s.id} className="flex items-center justify-between gap-4 py-2.5 text-sm">
               <div className="min-w-0"><div className="truncate">{s.user_agent || "Unknown device"} {s.current && <Badge tone="success" className="ml-1.5">This device</Badge>}</div><div className="text-xs text-muted-foreground">{s.ip ?? "—"} · signed in {fmtRelative(s.created_at)} · active {fmtRelative(s.last_seen_at)}</div></div>
               {!s.current && <Button size="xs" variant="ghost" onClick={async () => { await api(`/api/auth/sessions/${s.id}`, { method: "DELETE" }); qc.invalidateQueries({ queryKey: ["sessions"] }); }}>Sign out</Button>}
             </div>
           ))}
+          {sessions && sessions.length > 5 && (
+            <div className="pt-2.5"><Button size="xs" variant="ghost" onClick={() => setAllSessions((v) => !v)}>{allSessions ? "Show the latest 5" : `Show all ${sessions.length}`}</Button></div>
+          )}
         </div>
       </SettingsCard>
     </div>

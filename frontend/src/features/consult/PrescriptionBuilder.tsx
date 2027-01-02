@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useMe } from "@/api/hooks";
 import { hasModule } from "@/lib/modules";
-import { CalendarPlus, Check, FileSignature, Plus, Printer, ShieldAlert, ShieldCheck, Sparkles, X } from "lucide-react";
+import { CalendarPlus, Check, FileSignature, Plus, Printer, ShieldAlert, ShieldCheck, Sparkles, X, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { CheckItem, CheckResult, CopilotRun, Prescription, RxItem, RxReviewOutput, RxSuggestOutput, Severity } from "@/api/types";
@@ -84,7 +84,7 @@ export function PrescriptionBuilder({ rx, review, suggest = null, canWrite, onFi
     [r.drug, r.dose, r.frequency, r.duration_days ? `× ${r.duration_days} days` : null, r.instructions ? `(${r.instructions})` : null].filter(Boolean).join(" ");
   const reviewedLines = ((review?.input as { items?: string[] } | undefined)?.items ?? null);
   const reviewStale = !!review && !!reviewedLines && JSON.stringify(reviewedLines) !== JSON.stringify(filled.map(lineOf));
-  const reviewOut = review?.status === "draft" && !reviewStale ? review.output : null;
+  const reviewOut = review && (review.status === "draft" || review.status === "accepted") && !reviewStale ? review.output : null;
   const reviewFor = (row: Row) => reviewOut?.items.find((i) => i.index === filled.indexOf(row));
   const criticalRows = filled.filter((r) => (checkFor(r)?.status ?? "ok") === "critical");
 
@@ -114,6 +114,22 @@ export function PrescriptionBuilder({ rx, review, suggest = null, canWrite, onFi
     }
   };
 
+  // Throw a draft away (Round 1, T-RX-16): nothing is printed or added to the chart; the audit log keeps a note.
+  const [discarding, setDiscarding] = useState(false);
+  const discard = async () => {
+    if (!window.confirm("Discard this draft prescription? Nothing of it is kept in the chart.")) return;
+    setDiscarding(true);
+    try {
+      await api(`/api/prescriptions/${rx.id}/discard`, { method: "POST" });
+      toast.success("Draft discarded");
+      qc.invalidateQueries({ queryKey: ["consultation"] });
+      qc.invalidateQueries({ queryKey: ["patient", rx.patient_id] });
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "Could not discard");
+    } finally {
+      setDiscarding(false);
+    }
+  };
   const finalise = async () => {
     if (criticalRows.some((r) => !r.override_reason?.trim())) { setAskReasons(true); return; }
     setFinalising(true);
@@ -273,6 +289,7 @@ export function PrescriptionBuilder({ rx, review, suggest = null, canWrite, onFi
         {editable && (
           <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
             {followUp && <span className="mr-auto flex items-center gap-1 text-[0.75rem] text-muted-foreground"><CalendarPlus className="size-3.5" /> Follow-up {fmtDate(followUp)} — added to the day list</span>}
+            <Button variant="ghost" className="rounded-full text-danger-foreground" loading={discarding} onClick={discard}><Trash2 /> Discard draft</Button>
             <Button variant="strong" className="rounded-full" disabled={!filled.length} loading={finalising} onClick={finalise}><Check /> Finalise prescription</Button>
           </div>
         )}

@@ -14,6 +14,7 @@ from datetime import UTC, date, datetime, time
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.clock import today as clinic_today
 from app.models import (
     AIRun,
     Condition,
@@ -201,7 +202,7 @@ def build(
 
     if "medication" in want:
         for m in db.scalars(select(Medication).where(Medication.patient_id == pid)):
-            ends_later = m.end_date is not None and m.end_date > date.today()
+            ends_later = m.end_date is not None and m.end_date > clinic_today()
             detail = " ".join(
                 filter(None, [m.dose, m.frequency, f"until {m.end_date:%d %b %Y}" if ends_later else None])
             )

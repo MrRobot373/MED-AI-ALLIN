@@ -7,7 +7,8 @@ import { AppearanceProvider, useAppearance } from "./appearance";
 
 function ThemedToaster() {
   const { resolvedTheme } = useAppearance();
-  return <Toaster theme={resolvedTheme} position="bottom-right" richColors closeButton toastOptions={{ className: "font-sans" }} />;
+  // top right, under the header: at the bottom they covered the buttons people press next (Round 1, S27-4 / S29-2)
+  return <Toaster theme={resolvedTheme} position="top-right" offset={96} duration={3500} richColors closeButton toastOptions={{ className: "font-sans" }} />;
 }
 
 export function Providers({ children }: { children: ReactNode }) {

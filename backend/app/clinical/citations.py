@@ -32,6 +32,8 @@ def validate(answer: str, allowed: set[str]) -> tuple[str, list[str], list[str]]
 def coverage(answer: str) -> float | None:
     """Share of substantive sentences carrying at least one citation."""
     body = re.sub(r"^#+ .*$", "", answer, flags=re.MULTILINE)
+    # "…is the target. [K1]": a citation written after the full stop belongs to that sentence (Round 1, BUG-006)
+    body = re.sub(r"([.!?])\s*((?:\[[^\]]+\]\s*)+)", lambda m: " " + m.group(2).strip() + m.group(1) + " ", body)
     sentences = [s for s in re.split(r"(?<=[.!?])\s+|\n+", body) if len(s.split()) >= 5]
     if not sentences:
         return None

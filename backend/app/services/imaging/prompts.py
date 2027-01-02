@@ -91,7 +91,12 @@ BUILTIN: dict[str, str] = {
         "a field is not the whole slide: say so. Malignant features are a red flag; grading needs the whole section."
     ),
     "cytology": "Cytology smear. Adequacy, cellularity, background, cell morphology, and a category (e.g. Bethesda) where it applies.",
-    "other": "Medical image or report. Describe what is shown objectively and what cannot be determined.",
+    "other": (
+        "The kind of study was not given. First say in 'technique' what kind of image this is (for example fundus "
+        "photograph, skin photograph, slide, plain radiograph, ultrasound, ECG printout, photo of a report) and use "
+        "only that kind's terms — no radiograph words for a photograph. Then describe what is shown objectively and "
+        "what cannot be determined."
+    ),
 }
 DISCIPLINE_FALLBACK = {
     "radiology": "other",

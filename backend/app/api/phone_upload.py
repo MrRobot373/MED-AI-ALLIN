@@ -19,7 +19,7 @@ from app.api.deps import DB, StaffUser
 from app.core.config import get_settings
 from app.db import hospital_session
 from app.models import Hospital, Patient, User
-from app.services import audit, documents
+from app.services import audit, documents, hospitals
 from app.services.rate_limit import login_limiter
 
 router = APIRouter(prefix="/api", tags=["phone-upload"])
@@ -82,7 +82,7 @@ def phone_info(token: str):
         p, h = db.get(Patient, t["p"]), db.get(Hospital, t["h"])
         if p is None or h is None or h.status != "active":
             raise HTTPException(404, "This upload link is not valid.")
-        return {"hospital": h.name, "patient": _initials(p), "expires_at": t["e"]}
+        return {"hospital": hospitals.display_name(db, h), "patient": _initials(p), "expires_at": t["e"]}
     finally:
         db.close()
 

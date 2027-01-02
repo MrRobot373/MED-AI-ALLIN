@@ -53,13 +53,14 @@ export function MfaEnrol({ onFinished, base = "/api/auth" }: { onFinished: () =>
     setBusy(true);
     try {
       const r = await api<{ recovery_codes: string[] }>(`${base}/mfa/enable`, { method: "POST", body: { code } });
+      // The account is marked as using two-step only after the codes were seen: marking it at once swapped the
+      // profile to its "on" view and the one screen with the recovery codes never showed (Round 1, S29-1).
       setCodes(r.recovery_codes);
-      if (base === "/api/auth") qc.setQueryData<User>(qk.me, (u) => (u ? { ...u, mfa_enabled: true } : u));
     } catch (e) { toast.error(e instanceof ApiError ? e.message : "Failed"); }
     finally { setBusy(false); }
   };
 
-  if (codes) return <RecoveryCodes codes={codes} onDone={onFinished} />;
+  if (codes) return <RecoveryCodes codes={codes} onDone={() => { if (base === "/api/auth") qc.setQueryData<User>(qk.me, (u) => (u ? { ...u, mfa_enabled: true } : u)); onFinished?.(); }} />;
   return (
     <div className="space-y-4">
       <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
@@ -115,7 +116,7 @@ export function MfaCard({ me }: { me: User }) {
         {!me.mfa_enabled && !enrolling && <Button size="sm" onClick={() => setEnrolling(true)}>Set up</Button>}
         {me.mfa_enabled && !me.mfa_required && !disabling && <Button size="sm" variant="secondary" onClick={() => setDisabling(true)}>Turn off</Button>}
       </div>
-      {enrolling && !me.mfa_enabled && <MfaEnrol onFinished={() => setEnrolling(false)} />}
+      {enrolling && <MfaEnrol onFinished={() => setEnrolling(false)} />}
       {disabling && (
         <div className="grid gap-3 rounded-lg border bg-subtle p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <Field label="Password"><Input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete="current-password" /></Field>

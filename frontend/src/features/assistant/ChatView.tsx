@@ -44,10 +44,10 @@ function AssistantBubble({ m, onCite, activeCite, selected, onSelect, onFeedback
             {gen?.citation_coverage != null && <span className="px-1">{Math.round(gen.citation_coverage * 100)}% cited</span>}
             {m.model && <span className="px-1">{m.model}{m.latency_ms ? ` · ${(m.latency_ms / 1000).toFixed(1)}s` : ""}</span>}
             <span className="px-1">{fmtRelative(m.created_at)}</span>
-            <div className="ml-auto flex items-center gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
-              <Tooltip content="Copy"><Button size="icon-xs" variant="ghost" onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(m.content); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? <Check /> : <Copy />}</Button></Tooltip>
-              <Tooltip content="Helpful"><Button size="icon-xs" variant="ghost" className={cn(m.feedback === "up" && "text-success")} onClick={(e) => { e.stopPropagation(); onFeedback(m.feedback === "up" ? null : "up"); }}><ThumbsUp /></Button></Tooltip>
-              <Tooltip content="Not helpful"><Button size="icon-xs" variant="ghost" className={cn(m.feedback === "down" && "text-danger")} onClick={(e) => { e.stopPropagation(); onFeedback(m.feedback === "down" ? null : "down"); }}><ThumbsDown /></Button></Tooltip>
+            <div className={cn("ml-auto flex items-center gap-0.5 transition-opacity group-hover:opacity-100", m.feedback ? "opacity-100" : "opacity-60")}>
+              <Tooltip content="Copy"><Button size="icon-xs" variant="ghost" aria-label={copied ? "Copied" : "Copy the answer"} onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(m.content); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? <Check /> : <Copy />}</Button></Tooltip>
+              <Tooltip content={m.feedback === "up" ? "You marked this helpful (click to undo)" : "Helpful"}><Button size="icon-xs" variant="ghost" aria-label="Helpful" aria-pressed={m.feedback === "up"} className={cn(m.feedback === "up" && "bg-success/15 text-success [&_svg]:fill-current")} onClick={(e) => { e.stopPropagation(); onFeedback(m.feedback === "up" ? null : "up"); }}><ThumbsUp /></Button></Tooltip>
+              <Tooltip content={m.feedback === "down" ? "You marked this not helpful (click to undo)" : "Not helpful"}><Button size="icon-xs" variant="ghost" aria-label="Not helpful" aria-pressed={m.feedback === "down"} className={cn(m.feedback === "down" && "bg-danger/15 text-danger [&_svg]:fill-current")} onClick={(e) => { e.stopPropagation(); onFeedback(m.feedback === "down" ? null : "down"); }}><ThumbsDown /></Button></Tooltip>
             </div>
           </div>
         )}

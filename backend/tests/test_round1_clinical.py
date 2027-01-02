@@ -166,3 +166,100 @@ def test_a_referral_letter_lists_recent_investigations(admin):
     assert r.status_code in (200, 201), r.text
     letter = r.json()
     assert "HbA1c 8.4 %" in letter["fields"]["investigations"]
+
+
+def test_patients_are_found_by_phone_however_it_is_written(admin):
+    """BUG-002: searching 9820199442 found nobody."""
+    create_patient(admin, mrn="R1-C1", first="Rajesh", last="Sharma", phone="+91 98201 99442")
+    for q in ("9820199442", "98201 99442", "+91-9820199442", "99442"):
+        names = [p["full_name"] for p in admin.get("/api/patients", params={"q": q}).json()]
+        assert "Rajesh Sharma" in names, q
+    assert admin.get("/api/patients", params={"q": "1234567"}).json() == []
+
+
+def test_a_test_message_appears_in_the_outbox(admin):
+    """BUG-015: the toast said 'written to the outbox' but the outbox stayed the same."""
+    before = admin.get("/api/settings/messaging/outbox").json()
+    r = admin.post("/api/settings/messaging/test", json={"to": "9820199442", "overrides": {"provider": "log"}})
+    assert r.status_code == 200 and r.json()["ok"] is True, r.text
+    after = admin.get("/api/settings/messaging/outbox").json()
+    assert len(after) == len(before) + 1 and after[0]["event"] == "test" and after[0]["to"].endswith("9442")
+
+
+def test_consent_expires_after_the_hospitals_validity(admin):
+    """BUG-003: there was no way to make an agreement expire."""
+    from datetime import timedelta
+
+    from app.db import utcnow
+    from app.models import Consent
+    from tests.conftest import hdb
+
+    pid = create_patient(admin, mrn="R1-C2")["id"]
+    assert admin.put("/api/settings/consent", json={"require_for_ai": True, "valid_days": 365}).status_code == 200
+    admin.post(
+        f"/api/patients/{pid}/consent",
+        json={"purposes": ["ai"], "decision": "given", "method": "verbal", "witness": "Sister Anu"},
+    )
+    assert admin.get(f"/api/patients/{pid}/consent").json()["ai"] == "given"
+    db = hdb()
+    for c in db.query(Consent).filter(Consent.patient_id == pid):
+        c.created_at = utcnow() - timedelta(days=400)
+    db.commit()
+    db.close()
+    st = admin.get(f"/api/patients/{pid}/consent").json()
+    assert st["ai"] == "expired" and st["ai_allowed"] is False
+    assert admin.post(f"/api/patients/{pid}/previsit/brief").status_code == 403
+
+
+def test_citation_share_counts_citations_after_the_full_stop():
+    """BUG-006: '0% cited' next to '4 cited' when each bullet ended '… . [K1]'."""
+    from app.clinical.citations import coverage
+
+    assert (
+        coverage("- HbA1c target is below 7 percent for most adults. [K1]\n- Check kidney function every year. [K2]")
+        == 1.0
+    )
+
+
+def test_ecg_csv_from_excel_in_other_regions_is_read():
+    """'ECG fails to load data in CSV': semicolons with decimal commas and 'Time_ms' columns were refused."""
+    from pathlib import Path
+
+    from app.services.ecg.engine import base
+
+    raw = next(
+        Path(__file__).resolve().parents[2].glob("patient-files/15 - */ECG & cardiology/*signal.csv")
+    ).read_bytes()
+    eng = base()
+    assert eng.read_file(raw.replace(b",", b";").replace(b".", b",")).fs == 250
+    body = raw.split(b"\n", 1)[1].split(b"\n")
+    timed = b"\n".join([b"Time_ms," + body[0]] + [f"{i * 4},".encode() + row for i, row in enumerate(body[1:]) if row])
+    assert round(eng.read_file(timed).fs) == 250
+
+
+def test_a_visit_started_by_mistake_can_be_cancelled(admin):
+    """D-12: there was no way to cancel a consultation."""
+    pid = create_patient(admin, mrn="R1-C3")["id"]
+    enc = admin.post(f"/api/patients/{pid}/consultations", json={}).json()
+    admin.post(f"/api/consultations/{enc['id']}/prescription")
+    assert admin.post(f"/api/consultations/{enc['id']}/cancel", json={"reason": ""}).status_code == 422
+    r = admin.post(f"/api/consultations/{enc['id']}/cancel", json={"reason": "Wrong patient opened"})
+    assert r.status_code == 200, r.text
+    assert admin.get(f"/api/consultations/{enc['id']}").json()["encounter"]["status"] == "cancelled"
+    assert admin.post(f"/api/consultations/{enc['id']}/cancel", json={"reason": "again"}).status_code == 409
+
+
+def test_a_backup_cut_off_by_a_restart_does_not_block_the_next(admin, tmp_path, monkeypatch):
+    """D-44: after a restart during a backup, backups kept failing ('already running')."""
+    from app.services import backup
+
+    monkeypatch.setattr(backup, "directory", lambda: tmp_path)
+    (tmp_path / ".lock").write_text("999999", encoding="utf-8")  # a process that no longer exists
+    (tmp_path / "medai-bak-old").mkdir()
+    import os
+    import time
+
+    os.utime(tmp_path / "medai-bak-old", (time.time() - 3600, time.time() - 3600))
+    lock = backup._lock()
+    assert lock.read_text(encoding="utf-8") == str(os.getpid())
+    assert not (tmp_path / "medai-bak-old").exists()

@@ -62,19 +62,20 @@ export function InboxRow({ item, compact }: { item: InboxItem; compact?: boolean
   );
 }
 
-type Filter = "all" | "urgent" | "department" | "lab" | "result" | "review" | "draft";
-const GROUP: Record<Exclude<Filter, "all" | "urgent">, InboxItem["type"][]> = {
+type Filter = "attention" | "all" | "urgent" | "department" | "lab" | "result" | "review" | "draft";
+const GROUP: Record<Exclude<Filter, "all" | "urgent" | "attention">, InboxItem["type"][]> = {
   department: ["to_verify", "to_sign", "imaging_alert", "ecg_alert"],
   lab: ["lab"],
   result: ["result"],
   review: ["review", "identity", "ingestion"],
   draft: ["draft", "unfinished"],
 };
-const matches = (f: Filter, i: InboxItem) => (f === "all" ? true : f === "urgent" ? i.priority === "high" : GROUP[f].includes(i.type));
+// "Need attention" is what the red badge in the menu counts: everything but low priority (Round 1, T-INBOX-03)
+const matches = (f: Filter, i: InboxItem) => (f === "all" ? true : f === "attention" ? i.priority !== "low" : f === "urgent" ? i.priority === "high" : GROUP[f].includes(i.type));
 
 export default function InboxPage() {
   const { data, isLoading } = useInbox();
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>("attention");
   const items = useMemo(() => {
     return (data ?? []).filter((i) => matches(filter, i));
   }, [data, filter]);
@@ -88,6 +89,7 @@ export default function InboxPage() {
           <Segmented<Filter>
             value={filter} onChange={setFilter}
             options={[
+              { value: "attention", label: <>Need attention <span className="text-muted-foreground num">{count("attention")}</span></> },
               { value: "all", label: <>All <span className="text-muted-foreground num">{count("all")}</span></> },
               { value: "urgent", label: <>Urgent <span className="text-muted-foreground num">{count("urgent")}</span></> },
               ...(count("department") > 0 || filter === "department" ? [{ value: "department" as const, label: <>Department work <span className="text-muted-foreground num">{count("department")}</span></> }] : []),

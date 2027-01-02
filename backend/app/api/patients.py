@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, HTTPException, Query
@@ -10,7 +11,7 @@ from app.clinical import units
 from app.clinical.context import age, latest_observations
 from app.core.errors import AppError
 from app.models import AIRun, Allergy, Condition, Document, Encounter, Medication, Observation, Patient
-from app.models.patient import CURRENT_CONDITION
+from app.models.patient import CURRENT_CONDITION, NKDA
 from app.schemas.common import (
     AllergyIn,
     AllergyOut,
@@ -62,14 +63,22 @@ def list_patients(
         stmt = stmt.where(Patient.status == status)
     if q:
         like = f"%{q.strip()}%"
-        stmt = stmt.where(
-            or_(
-                Patient.first_name.ilike(like),
-                Patient.last_name.ilike(like),
-                Patient.mrn.ilike(like),
-                (Patient.first_name + " " + Patient.last_name).ilike(like),
+        conds = [
+            Patient.first_name.ilike(like),
+            Patient.last_name.ilike(like),
+            Patient.mrn.ilike(like),
+            (Patient.first_name + " " + Patient.last_name).ilike(like),
+        ]
+        # A phone number, however it is written: "98201 99442", "+91-9820199442" (Round 1, BUG-002)
+        digits = re.sub(r"\D", "", q)
+        if len(digits) >= 4:
+            if len(digits) > 10 and digits.startswith("91"):
+                digits = digits[-10:]
+            bare = func.replace(
+                func.replace(func.replace(func.replace(Patient.phone, " ", ""), "-", ""), "+", ""), "(", ""
             )
-        )
+            conds.append(func.replace(bare, ")", "").like(f"%{digits}%"))
+        stmt = stmt.where(or_(*conds))
     patients = list(db.scalars(stmt.limit(limit)))
     if tag:
         patients = [p for p in patients if tag in (p.tags or [])]
@@ -400,6 +409,17 @@ def _crud(name: str, model, schema_in, schema_out, label_attr: str):
             data["started_at"] = data.get("started_at") or datetime.now(UTC)
             data["clinician_id"] = user.id
             data["extra"] = site.clean_extra(db, "visit", data.get("extra"), require=False)
+        if model is Allergy:
+            nkda = [
+                a for a in db.scalars(select(Allergy).where(Allergy.patient_id == patient_id)) if a.substance == NKDA
+            ]
+            if (data.get("substance") or "").strip().lower() == NKDA.lower():
+                if nkda:
+                    return nkda[0]  # already recorded
+                data["substance"] = NKDA
+            else:
+                for a in nkda:  # a real allergy replaces "no known allergies"
+                    db.delete(a)
         item = model(patient_id=patient_id, **data)
         db.add(item)
         db.commit()

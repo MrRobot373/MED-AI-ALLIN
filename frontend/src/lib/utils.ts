@@ -72,3 +72,16 @@ export function greeting(d = new Date()) {
 
 /** Problem statuses that mean the patient has it now (the server uses the same list). */
 export const CURRENT_CONDITION: string[] = ["active", "chronic", "recurrence", "relapse"];
+
+/** How the dashboard greets someone: "Dr. Rao", "Meera", and the whole name when the first word is not a first
+ * name ("Clinic Administrator", not "Clinic") (Round 1, T-AUTH-01). */
+export function greetName(me: { full_name: string; title?: string | null } | null | undefined): string {
+  if (!me) return "";
+  const parts = me.full_name.replace(/^Dr\.?\s+/i, "").trim().split(/\s+/);
+  if (me.title) return `${me.title} ${parts[parts.length - 1]}`;
+  const roleWords = /^(clinic|hospital|admin|administrator|reception|front|desk|lab|radiology|cardiology|manager|staff|team|support|owner|test)$/i;
+  return roleWords.test(parts[0]) ? me.full_name : parts[0];
+}
+
+/** Recorded "no known drug allergies" (the server stores it under this name; it is not an allergy). */
+export const NKDA = "No known drug allergies";

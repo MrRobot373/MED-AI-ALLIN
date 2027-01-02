@@ -3,12 +3,13 @@
 import hashlib
 import hmac
 import json
-from datetime import date, timedelta
+from datetime import timedelta
 
 import httpx
 import pytest
 
 from app import db as app_db
+from app.core.clock import today as clinic_today
 from app.models import Webhook, WebhookDelivery
 from app.services import integration
 from tests.conftest import create_patient, hdb, login, make_user
@@ -314,7 +315,7 @@ def test_csv_export_for_billing_staff(admin):
     pid, enc_id, _ = _finalized_rx(admin)
     admin.patch(f"/api/patients/{pid}", json={"first_name": '=HYPERLINK("http://evil")'})
     admin.post(f"/api/consultations/{enc_id}/complete", json={})
-    today = date.today()
+    today = clinic_today()
     r = admin.get(
         "/api/exports/visits.csv",
         params={"start": str(today - timedelta(days=1)), "end": str(today + timedelta(days=1))},

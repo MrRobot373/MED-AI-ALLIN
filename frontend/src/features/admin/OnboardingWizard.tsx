@@ -194,10 +194,14 @@ export function AutoOnboarding() {
   const enabled = isAdmin(me) && !!me && !me.is_support && !me.must_change_password;
   const { data } = useQuery({ queryKey: ["admin-setup"], queryFn: () => api<SetupState>("/api/admin/setup"), enabled, staleTime: Infinity });
   const [open, setOpen] = useState(false);
-  const [shown, setShown] = useState(false);
+  // Once closed it stays closed: not again on every reload, only at the next sign-in (Round 1, T-SET-24).
+  // The dashboard's set-up checklist reopens it at any time.
+  const key = `medai.setup.closed.${me?.id ?? ""}`;
+  const [shown, setShown] = useState(() => sessionStorage.getItem(key) === "1");
   useEffect(() => {
     if (data && !data.finished && !data.complete && !shown) { setOpen(true); setShown(true); }
   }, [data, shown]);
+  const change = (o: boolean) => { setOpen(o); if (!o) sessionStorage.setItem(key, "1"); };
   if (!enabled) return null;
-  return <OnboardingWizard open={open} onOpenChange={setOpen} />;
+  return <OnboardingWizard open={open} onOpenChange={change} />;
 }

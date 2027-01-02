@@ -10,6 +10,8 @@ export const PATIENT_TOOLS: ToolMeta[] = [
   { id: "comparison", name: "Report comparison", description: "What changed between two reports", icon: GitCompare, needs: "Two documents", module: "ai_consult" },
   { id: "med_reconciliation", name: "Medication reconciliation", description: "Chart medications vs. a document", icon: Pill, needs: "A document", module: "medicine_ai" },
   { id: "entities", name: "Entity extraction", description: "Problems, drugs, allergies, labs with quotes", icon: ListChecks, needs: "A document", module: "ai_consult" },
+  // the seventh tool, here too (Round 1, T-AI-04): answers from the knowledge library, not the chart
+  { id: "guideline_qa", name: "Guideline Q&A", description: "Answers strictly from the knowledge library", icon: FileSearch, needs: "A question", module: "knowledge" },
   { id: "vision", name: "Image analysis", description: "Describe a clinical image or scan", icon: Eye, needs: "An image", module: "imaging" },
 ];
 

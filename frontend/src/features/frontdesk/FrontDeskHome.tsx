@@ -11,7 +11,7 @@ import { printTokenSlip, QueueBoard, STATUS_LABEL, TokenBadge } from "@/features
 import { hasModule } from "@/lib/modules";
 import { PatientFormDialog } from "@/features/patients/PatientFormDialog";
 import { api, ApiError } from "@/lib/api";
-import { cn, fmtDate, greeting, sexLabel } from "@/lib/utils";
+import { cn, fmtDate, greeting, greetName, sexLabel } from "@/lib/utils";
 import { ReportUpload } from "./ReportUpload";
 
 type Picked = { id: string; full_name: string; mrn: string } | null;
@@ -61,7 +61,7 @@ export default function FrontDeskHome() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div>
           <div className="text-label">{fmtDate(new Date(), "EEEE, d MMMM yyyy")}</div>
-          <h1 className="mt-0.5 text-[1.35rem] font-semibold tracking-tight">{greeting()}{me ? `, ${me.full_name.split(" ")[0]}` : ""}</h1>
+          <h1 className="mt-0.5 text-[1.35rem] font-semibold tracking-tight">{greeting()}{me ? `, ${greetName(me)}` : ""}</h1>
         </div>
         <Button variant="strong" className="rounded-full sm:ml-auto" onClick={() => setRegisterOpen(true)}><UserPlus /> Register new patient</Button>
       </div>

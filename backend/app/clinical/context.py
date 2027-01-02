@@ -9,13 +9,14 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.clock import today as clinic_today
 from app.models import Allergy, Condition, Encounter, Medication, Observation, Order, Patient, Prescription
 
 
 def age(dob: date | None) -> int | None:
     if not dob:
         return None
-    today = date.today()
+    today = clinic_today()
     return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
 
 

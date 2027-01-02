@@ -134,7 +134,7 @@ function MoveDialog({ open, onOpenChange, a, waiting, onMove }: { open: boolean;
   );
 }
 
-function CallNext({ target, label = "Call next", size = "sm" }: { target: Target; label?: string; size?: "sm" | "xs" }) {
+function CallNext({ target, label = "Call next", size = "sm", waiting }: { target: Target; label?: string; size?: "sm" | "xs"; waiting?: number }) {
   const refresh = useRefresh();
   const [busy, setBusy] = useState(false);
   const call = async () => {
@@ -149,7 +149,9 @@ function CallNext({ target, label = "Call next", size = "sm" }: { target: Target
       setBusy(false);
     }
   };
-  return <Button size={size} variant="strong" className="rounded-full" loading={busy} onClick={call}><BellRing /> {label}</Button>;
+  // with nobody waiting the button rests, instead of asking the server and failing (Round 1, BUG-011)
+  const none = waiting === 0;
+  return <Button size={size} variant="strong" className="rounded-full" loading={busy} disabled={none} title={none ? "Nobody is waiting" : undefined} onClick={call}><BellRing /> {label}</Button>;
 }
 
 /** A single queue: tokens in order, with call next. */
@@ -170,7 +172,7 @@ export function MyQueueCard({ className }: { className?: string }) {
     <Card className={className} data-testid="my-queue">
       <CardHeader icon={<Users />} title="My queue"
         description={c ? `${c.waiting} waiting · ${c.called + c.in_consultation} with you · ${c.done} done${data?.queue.room ? ` · Room ${data.queue.room}` : ""}` : undefined}
-        actions={<CallNext target={{}} />} />
+        actions={<CallNext target={{}} waiting={c?.waiting} />} />
       <div className="card-pad pt-2"><QueueList target={{ mine: true }} clinical showDone={false} /></div>
     </Card>
   );

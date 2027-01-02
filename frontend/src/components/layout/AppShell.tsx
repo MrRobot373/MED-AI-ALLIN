@@ -1,4 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { ClockBanner } from "./ClockBanner";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Menu, MessageSquarePlus, Moon, Plus, Search, Sun, Upload, UserPlus } from "lucide-react";
@@ -190,6 +191,10 @@ export function AppShell() {
   const qc = useQueryClient();
   useGoShortcuts();
   useDefaultTitle(titleFor(location.pathname));
+  // Once two-step set-up starts it stays on screen until the person has seen their recovery codes, even if the
+  // account refreshes in between (Round 1, S29-1).
+  const [mfaGate, setMfaGate] = useState(false);
+  useEffect(() => { if (me?.mfa_required && !me.mfa_enabled) setMfaGate(true); }, [me?.mfa_required, me?.mfa_enabled]);
 
   // Said once, then forgotten: someone sent away from a page they may not open (or that does not exist) is told why.
   useEffect(() => {
@@ -216,7 +221,7 @@ export function AppShell() {
     return <div className="flex h-screen items-center justify-center"><Spinner className="size-5" /></div>;
   }
   if (me.must_change_password) return <ForcePasswordChange me={me} />;
-  if (me.mfa_required && !me.mfa_enabled) return <MfaEnrolmentRequired me={me} />;
+  if ((me.mfa_required && !me.mfa_enabled) || mfaGate) return <MfaEnrolmentRequired me={me} onDone={() => setMfaGate(false)} />;
 
   const fullBleed = location.pathname.startsWith("/assistant");
   return (
@@ -229,6 +234,7 @@ export function AppShell() {
           <Rail />
           <main id="main" tabIndex={-1} className={cn("min-w-0 flex-1 focus:outline-none", !fullBleed && "pb-2")}>
             {me.is_support && <SupportBanner until={me.support_until ?? null} />}
+            <ClockBanner />
             {isAdmin(me) && !fullBleed && !me.is_support && <AdminBanner />}
             {isAdmin(me) && !me.is_support && <AutoOnboarding />}
             <Outlet />

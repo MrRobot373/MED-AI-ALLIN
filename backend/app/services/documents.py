@@ -14,6 +14,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core import storage
+from app.core.clock import today as clinic_today
 from app.core.config import get_settings
 from app.core.errors import AppError, Conflict
 from app.core.logging import get_logger
@@ -142,7 +143,7 @@ def create(
 ) -> Document:
     if kind and kind not in KINDS:
         raise AppError(f"Unknown document type '{kind}'.")
-    if document_date and document_date > date.today():
+    if document_date and document_date > clinic_today():
         raise AppError("The report date is in the future. Check the date on the report.", status_code=422)
     mime, _family = check_upload(data, filename, declared_mime)
 
@@ -313,7 +314,7 @@ async def _process(db: Session, doc: Document) -> None:
         doc.kind = guess_kind(full_text, doc.filename)
     if doc.document_date is None:
         guessed = guess_date(full_text)
-        if guessed and guessed > date.today() + timedelta(days=1):
+        if guessed and guessed > clinic_today() + timedelta(days=1):
             # a date read from the text that lies in the future is a misread or a typing error (Round 1, D-24)
             doc.extraction = {
                 **doc.extraction,

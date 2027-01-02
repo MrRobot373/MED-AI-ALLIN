@@ -91,3 +91,11 @@ def test_feedback_and_conversation_privacy(client, ai):
     conv = client.post("/api/conversations", json={}).json()
     login(client, "two@test.local", "Password@123")
     assert client.get(f"/api/conversations/{conv['id']}").status_code == 404
+
+
+def test_a_greeting_gets_a_helpful_reply_not_insufficient_evidence(clinician):
+    """Round 1: 'hello' to the Assistant answered 'Insufficient evidence', which read as if it were broken."""
+    conv = clinician.post("/api/conversations", json={}).json()
+    r = clinician.post(f"/api/conversations/{conv['id']}/messages", json={"content": "hello"})
+    done = [d for e, d in _events(r.text) if e == "done"][0]
+    assert done["status"] == "complete" and "Ask me a clinical question" in done["content"]

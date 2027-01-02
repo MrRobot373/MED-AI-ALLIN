@@ -9,6 +9,7 @@ Yields event dicts; the API layer frames them as Server-Sent Events.
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import AsyncIterator
 
@@ -28,6 +29,17 @@ from app.rag.retrieve import retrieve
 from app.services import audit, runtime_config
 
 logger = get_logger(__name__)
+
+
+_SMALL_TALK = re.compile(
+    r"^\s*(hi+|hello+|hey+|namaste|good\s+(morning|afternoon|evening)|thanks?( you)?|thank you( very much)?|ok(ay)?|"
+    r"test(ing)?|who are you|what can you do|help)[\s!.?,]*$",
+    re.I,
+)
+
+
+def _is_small_talk(question: str) -> bool:
+    return bool(_SMALL_TALK.match(question or ""))
 
 
 def _title_from(question: str) -> str:
@@ -53,6 +65,23 @@ async def answer(db: Session, user: User, conv: Conversation, question: str) -> 
     db.commit()
     db.refresh(conv)
     yield {"event": "user_message", "data": {"id": user_msg.id, "content": question, "title": conv.title}}
+
+    # 0. A greeting or thanks is not a clinical question: say what the assistant does instead of "insufficient
+    #    evidence", which read as if it were broken (Round 1, docx: "the AI is unable to answer anything").
+    if _is_small_talk(question):
+        where = f"{patient.full_name}'s record" if patient else "the knowledge library"
+        content = (
+            f"Hello. Ask me a clinical question and I will answer from {where}, with a source for every statement — "
+            + (
+                "for example: “How has kidney function changed this year?” or “What was the last HbA1c?”"
+                if patient
+                else "for example: “What is the HbA1c target in older adults?”"
+            )
+        )
+        yield {"event": "token", "data": {"text": content}}
+        msg = _save(db, conv, content, "complete", [], {}, None, started, [])
+        yield {"event": "done", "data": _message_out(msg)}
+        return
 
     # 1. Retrieval
     yield {"event": "status", "data": {"stage": "retrieving", "label": "Searching records and knowledge"}}

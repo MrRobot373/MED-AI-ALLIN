@@ -215,6 +215,15 @@ def create_recording(
     digest = _signal_digest(parsed)
     earlier = db.scalars(select(EcgRecording).where(EcgRecording.signal_sha256 == digest)).first()
     if earlier is not None:
+        # The check is on the signal itself, not the file name (Round 1): one recording belongs to one patient.
+        if earlier.patient_id and (patient is None or earlier.patient_id != patient.id):
+            other = db.get(Patient, earlier.patient_id)
+            who = f"{other.full_name} ({other.mrn})" if other else "another patient"
+            raise Conflict(
+                f"This exact recording is already in the chart of {who} as {earlier.number}. A recording belongs to "
+                "one patient: check whose it is. (A different file with the same name is fine.)",
+                code="duplicate",
+            )
         raise Conflict(f"This ECG was already uploaded as {earlier.number}.", code="duplicate")
     info = parsed.info()
     file_patient = {k: v for k, v in (info.get("patient") or {}).items() if v}

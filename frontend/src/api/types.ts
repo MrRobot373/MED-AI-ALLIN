@@ -96,7 +96,7 @@ export interface ConsentEntry {
   recorded_by: string | null; recorded_by_name: string | null; recorded_at: string | null;
 }
 export interface ConsentView {
-  records: ConsentDecision | "not_asked"; ai: ConsentDecision | "not_asked"; ai_allowed: boolean; require_for_ai: boolean;
+  records: ConsentDecision | "not_asked" | "expired"; ai: ConsentDecision | "not_asked" | "expired"; ai_allowed: boolean; require_for_ai: boolean;
   history: ConsentEntry[];
 }
 
@@ -181,7 +181,7 @@ export interface Conversation { id: string; patient_id: string | null; scope: st
 export interface ConversationDetail extends Conversation { patient: { id: string; full_name: string; mrn: string } | null; messages: ChatMessage[] }
 
 export interface HealthComponent { component: string; status: "online" | "offline" | "degraded" | "disabled"; detail?: string; error?: string; latency_ms: number; model?: string; stats?: any }
-export interface Health { status: "online" | "offline" | "degraded"; checked_at: string; components: HealthComponent[] }
+export interface Health { status: "online" | "offline" | "degraded"; checked_at: string; server_time?: string; components: HealthComponent[] }
 
 export interface InboxItem {
   id: string; type: "identity" | "ingestion" | "lab" | "review" | "draft" | "result" | "follow_up" | "ecg_alert" | "imaging_alert" | "to_verify" | "to_sign" | "unfinished";

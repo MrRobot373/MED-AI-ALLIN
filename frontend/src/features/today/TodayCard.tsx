@@ -13,6 +13,10 @@ const STATUS_STYLE: Record<Appointment["status"], string> = {
   cancelled: "bg-muted text-muted-foreground line-through",
 };
 const STATUS_LABEL = { expected: "Expected", arrived: "Waiting", seen: "Seen", cancelled: "Cancelled" };
+/** What the day list says about a patient, following the queue once they have a token (Round 1, BUG-010). */
+const withDoctor = (a: Appointment) => a.status === "arrived" && (a.queue_status === "called" || a.queue_status === "in_consultation");
+const labelOf = (a: Appointment) =>
+  a.status === "arrived" && a.queue_status === "called" ? "Called" : a.status === "arrived" && a.queue_status === "in_consultation" ? "With the doctor" : STATUS_LABEL[a.status];
 
 /** The day's patients — deliberately just a short list with what the doctor should know. */
 export function TodayCard({ className }: { className?: string }) {
@@ -23,7 +27,7 @@ export function TodayCard({ className }: { className?: string }) {
   return (
     <Card className={className}>
       <CardHeader icon={<CalendarDays />} title="Today's patients"
-        description={data ? `${data.counts.seen} seen · ${data.counts.arrived} waiting · ${data.counts.expected} expected` : undefined}
+        description={data ? `${data.counts.seen} seen · ${list.filter(withDoctor).length} with the doctor · ${list.filter((a) => a.status === "arrived" && !withDoctor(a)).length} waiting · ${data.counts.expected} expected` : undefined}
         actions={next && <Button size="sm" variant="strong" className="rounded-full" onClick={() => navigate(`/patients/${next.patient_id}/consult`)}><Play /> Next: {next.patient?.name.split(" ")[0]}</Button>} />
       <div className="card-pad pt-3">
         {isLoading ? <Skeleton className="h-40" /> : !list.length ? (
@@ -49,7 +53,7 @@ function TodayRow({ a }: { a: Appointment }) {
           <TokenBadge a={a} />
           <Link to={`/patients/${a.patient_id}`} className="truncate text-[0.85rem] font-semibold hover:underline">{a.patient?.name}</Link>
           <span className="text-[0.74rem] text-muted-foreground">{a.patient?.age ?? "—"} y · {sexLabel(a.patient?.sex ?? "unknown")}</span>
-          <span className={cn("rounded-full px-2 py-0.5 text-[0.74rem] font-medium", STATUS_STYLE[a.status])}>{STATUS_LABEL[a.status]}</span>
+          <span className={cn("rounded-full px-2 py-0.5 text-[0.74rem] font-medium", STATUS_STYLE[a.status])}>{labelOf(a)}</span>
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[0.74rem] text-muted-foreground">
           <span className="truncate">{a.reason ?? "No reason given"}</span>

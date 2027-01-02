@@ -22,6 +22,7 @@ from app.api.deps import (
     needs,
 )
 from app.clinical.context import age
+from app.core.clock import today as clinic_today
 from app.core.config import get_settings
 from app.db import utcnow
 from app.formulary import dosing, images
@@ -131,9 +132,9 @@ def list_appointments(
 ):
     stmt = select(Appointment)
     if patient_id:
-        stmt = stmt.where(Appointment.patient_id == patient_id, Appointment.day >= date.today() - timedelta(days=1))
+        stmt = stmt.where(Appointment.patient_id == patient_id, Appointment.day >= clinic_today() - timedelta(days=1))
     else:
-        stmt = stmt.where(Appointment.day == (day or date.today()), _in_branches(db, user, branch_id))
+        stmt = stmt.where(Appointment.day == (day or clinic_today()), _in_branches(db, user, branch_id))
     if (mine := scope.appointment_clause(db)) is not None:
         stmt = stmt.where(mine)
     rows = db.scalars(
@@ -179,7 +180,7 @@ def add_appointment(body: AppointmentIn, db: DB, user: StaffUser):
     with scope.off(db):
         p = consult.patient_or_404(db, body.patient_id)
     clinician_id, department_id = _booking_target(db, user, sc, body)
-    day = body.day or date.today()
+    day = body.day or clinic_today()
     dup = db.scalar(
         select(Appointment).where(
             Appointment.patient_id == p.id, Appointment.day == day, Appointment.status != "cancelled"
@@ -199,7 +200,7 @@ def add_appointment(body: AppointmentIn, db: DB, user: StaffUser):
     )
     db.add(a)
     db.flush()
-    if body.arrive and day == date.today():
+    if body.arrive and day == clinic_today():
         from app.services import entitlements, queue
 
         if entitlements.is_on(db, user, "tokens"):
@@ -407,6 +408,33 @@ async def diagnosis_check(encounter_id: str, db: DB, user: AIUser):
     return consult.run_out(await consult.diagnosis_check(db, user, _encounter(db, encounter_id)))
 
 
+class ConsultCancel(BaseModel):
+    reason: str = Field(min_length=3, max_length=300)
+
+
+@router.post("/consultations/{encounter_id}/cancel", dependencies=[needs("consult")])
+def cancel_consultation(encounter_id: str, body: ConsultCancel, db: DB, user: NotesUser):
+    """A visit started by mistake (the wrong patient, or the patient left): closed as cancelled, its draft prescription
+    discarded, the reason kept in the audit log. A finished visit is not cancelled (Round 1, D-12)."""
+    enc = _encounter(db, encounter_id)
+    if enc.status != "in_progress":
+        raise HTTPException(409, "Only a visit in progress can be cancelled.")
+    rx = _draft_for(db, enc)
+    if rx is not None and rx.status == "final":
+        raise HTTPException(409, "This visit has a finalised prescription; it cannot be cancelled.")
+    if rx is not None and rx.status == "draft":
+        rx.status = "cancelled"
+    enc.status, enc.ended_at = "cancelled", utcnow()
+    for a in db.scalars(select(Appointment).where(Appointment.encounter_id == enc.id)):
+        a.encounter_id = None  # the patient stays on the day list, to be seen or sent home
+    db.commit()
+    audit.record(
+        db, user, "consultation.cancel", f"Cancelled a visit: {body.reason.strip()}",
+        entity_type="encounter", entity_id=enc.id, patient_id=enc.patient_id,
+    )  # fmt: skip
+    return {"status": "cancelled"}
+
+
 @router.post("/consultations/{encounter_id}/complete", dependencies=[needs("consult")])
 def complete_consultation(encounter_id: str, body: ConsultComplete, db: DB, user: NotesUser):
     enc = _encounter(db, encounter_id)
@@ -428,7 +456,7 @@ def complete_consultation(encounter_id: str, body: ConsultComplete, db: DB, user
                     name=d["name"],
                     code=d.get("code"),
                     status="active",
-                    onset_date=date.today(),
+                    onset_date=clinic_today(),
                 )
             )
             added.append(d["name"])
@@ -439,7 +467,7 @@ def complete_consultation(encounter_id: str, body: ConsultComplete, db: DB, user
     follow = body.follow_up_date or (rx.follow_up_date if rx else None)
     if (
         follow
-        and follow > date.today()
+        and follow > clinic_today()
         and not db.scalar(
             select(Appointment).where(Appointment.patient_id == enc.patient_id, Appointment.day == follow)
         )
@@ -666,7 +694,7 @@ def finalize_prescription(rx_id: str, body: RxFinalize, db: DB, user: RxUser):
         raise HTTPException(422, "Record a reason to proceed for: " + ", ".join(missing))
 
     # Add to the chart: replaces any active entry for the same medicine.
-    today = date.today()
+    today = clinic_today()
     active = list(
         db.scalars(select(Medication).where(Medication.patient_id == patient.id, Medication.status == "active"))
     )
@@ -735,7 +763,7 @@ def discard_prescription(rx_id: str, db: DB, user: RxUser):
         for m in db.scalars(
             select(Medication).where(Medication.prescription_id == rx.id, Medication.status == "active")
         ):
-            m.status, m.end_date = "stopped", date.today()
+            m.status, m.end_date = "stopped", clinic_today()
     rx.status = "cancelled"
     db.commit()
     audit.record(
@@ -817,7 +845,8 @@ async def formulary_image_info(generic_id: str, db: DB, _: ClinicalUser):
     if g is None:
         raise HTTPException(404, "Unknown medicine")
     if not cfg.formulary.fetch_images:
-        return {"enabled": False, "image": _image_public(generic_id, images.cached(generic_id))}
+        # "Show medicine pictures" off means none are shown, not even ones fetched earlier (Round 1, T-RX-18)
+        return {"enabled": False, "image": None}
     meta = await images.fetch(generic_id, g.data.get("image") or f"{g.name} tablets")
     return {"enabled": True, "image": _image_public(generic_id, meta), "status": meta.get("status")}
 
@@ -1086,7 +1115,7 @@ def today_list(db: DB, user: CurrentUser, branch_id: str | None = None):
     rows = db.scalars(
         select(Appointment)
         .where(
-            Appointment.day == date.today(),
+            Appointment.day == clinic_today(),
             Appointment.status != "cancelled",
             _in_branches(db, user, branch_id),
             *([c] if (c := scope.appointment_clause(db)) is not None else []),
@@ -1129,4 +1158,4 @@ def today_list(db: DB, user: CurrentUser, branch_id: str | None = None):
             }
         out.append(item)
     counts = {s: sum(1 for x in out if x["status"] == s) for s in ("expected", "arrived", "seen")}
-    return {"date": date.today().isoformat(), "appointments": out, "counts": counts}
+    return {"date": clinic_today().isoformat(), "appointments": out, "counts": counts}

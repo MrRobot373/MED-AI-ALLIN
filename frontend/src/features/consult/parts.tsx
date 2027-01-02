@@ -1,3 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+import { useMe } from "@/api/hooks";
+import { api, ApiError } from "@/lib/api";
+import { can } from "@/lib/roles";
 import { AlertOctagon, AlertTriangle, CheckCircle2, Info, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import type { CopilotRun, Finding, Severity } from "@/api/types";
@@ -41,12 +47,27 @@ export function FindingList({ findings, dense, max }: { findings: Finding[]; den
 
 /** Header strip for an AI result: model, when, regenerate. */
 export function RunMeta({ run, onRerun, busy, label = "Regenerate" }: { run: CopilotRun | null | undefined; onRerun?: () => void; busy?: boolean; label?: string }) {
+  const qc = useQueryClient();
+  const { data: me } = useMe();
+  const [deciding, setDeciding] = useState<string | null>(null);
   if (!run) return null;
+  // Every AI draft is accepted or rejected by a person, and that is kept (Round 1, E3-03)
+  const decide = async (decision: "accepted" | "discarded") => {
+    setDeciding(decision);
+    try {
+      await api(`/api/ai-runs/${run.id}/review`, { method: "POST", body: { decision } });
+      toast.success(decision === "accepted" ? "Accepted — kept with your name" : "Rejected — kept in the audit log, hidden here");
+      void qc.invalidateQueries();
+    } catch (e) { toast.error(e instanceof ApiError ? e.message : "Could not save"); } finally { setDeciding(null); }
+  };
+  const canDecide = can(me, "results.review") && run.status === "draft";
   return (
     <div className="flex flex-wrap items-center gap-2 text-[0.74rem] text-muted-foreground">
       <Sparkles className="size-3 text-primary" />
       <span>{run.model ?? "AI"} · {fmtRelative(run.created_at)}{run.latency_ms ? ` · ${(run.latency_ms / 1000).toFixed(1)} s` : ""}</span>
-      <Badge tone="outline">Draft · verify before acting</Badge>
+      {run.status === "accepted" ? <Badge tone="success">Accepted by a clinician</Badge> : <Badge tone="outline">Draft · verify before acting</Badge>}
+      {canDecide && <Button size="xs" variant="secondary" loading={deciding === "accepted"} onClick={() => decide("accepted")}>Accept</Button>}
+      {canDecide && <Button size="xs" variant="ghost" loading={deciding === "discarded"} onClick={() => decide("discarded")}>Reject</Button>}
       {onRerun && <Button size="xs" variant="ghost" onClick={onRerun} loading={busy}>{label}</Button>}
     </div>
   );

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { CURRENT_CONDITION } from "@/lib/utils";
+import { CURRENT_CONDITION, NKDA } from "@/lib/utils";
 import {
   Activity, AlertTriangle, Archive, ArchiveRestore, CalendarClock, ChevronDown, ChevronLeft, Download, IdCard, Eye, FileText, FlaskConical, LayoutDashboard,
   Mail, MessagesSquare, MoreHorizontal, Pill, Pencil, Stethoscope, Trash2, Wand2, HeartPulse, ClipboardPen, Microscope, FileSignature, ShieldCheck, ScanLine, Waves,
@@ -163,7 +163,7 @@ export default function PatientWorkspace() {
           </div>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5 xl:ml-4">
-          {overview ? (allergies.length ? allergies.map((a) => (
+          {overview ? (allergies.length === 1 && allergies[0].substance === NKDA ? <Badge tone="success">No known drug allergies</Badge> : allergies.length ? allergies.filter((a) => a.substance !== NKDA).map((a) => (
             <Badge key={a.id} tone="danger" title={a.reaction ?? ""}><AlertTriangle /> {a.substance}{a.severity !== "unknown" ? ` · ${a.severity}` : ""}</Badge>
           )) : <Badge tone="warning"><AlertTriangle /> Allergies not documented</Badge>) : <Skeleton className="h-5 w-40" />}
           {activeProblems.slice(0, 2).map((c) => <Badge key={c.id} tone="neutral" className="max-w-[14rem] truncate">{c.name}</Badge>)}

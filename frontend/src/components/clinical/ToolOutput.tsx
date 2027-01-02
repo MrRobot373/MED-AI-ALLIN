@@ -36,7 +36,7 @@ function Bullets({ items, render }: { items: any[] | undefined; render?: (x: any
   );
 }
 
-const Cites = ({ c }: { c?: string[] }) => (c?.length ? <span className="ml-1">{c.map((l) => <Badge key={l} tone="primary" square className="ml-0.5 px-1 font-mono">{l}</Badge>)}</span> : null);
+const Cites = ({ c }: { c?: string[] }) => (c?.length ? <>{" "}<span className="ml-0.5" aria-label={`Sources: ${c.join(", ")}`}>{c.map((l) => <Badge key={l} tone="primary" square className="ml-0.5 px-1 font-mono" title={l === "R" ? "The structured record" : `Source ${l}`}>{l}</Badge>)}</span></> : null);
 
 function Summary({ o }: { o: any }) {
   return (

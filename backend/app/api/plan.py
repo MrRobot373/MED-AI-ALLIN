@@ -11,7 +11,7 @@ from sqlalchemy import select
 from app.api.deps import DB, AdminUser, CurrentUser, client_ip
 from app.core import modules as catalog
 from app.models import Hospital, Package, User
-from app.services import audit, entitlements, platform
+from app.services import audit, entitlements, hospitals, platform
 from app.tenancy import require_hospital, unscoped
 
 router = APIRouter(prefix="/api/plan", tags=["plan"])
@@ -52,7 +52,7 @@ def plan(db: DB, _: AdminUser):
             }
         )
     return {
-        "hospital": {"code": h.code, "name": h.name, "since": h.created_at},
+        "hospital": {"code": h.code, "name": hospitals.display_name(db, h), "since": h.created_at},
         # For information only: nothing changes when the period ends (decided with the product owner).
         "subscription": {"start": h.subscription_start, "end": h.subscription_end},
         "source": "package" if pkg else "licence",

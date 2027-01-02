@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
 
+from app.core.clock import today as clinic_today
 from app.core.permissions import TEMPLATES
 from app.models import Medication
 from tests.conftest import create_patient, hdb
@@ -17,10 +18,10 @@ def test_a_course_that_ends_later_is_not_shown_as_stopped(admin):
     """QA-02: a 5-day course prescribed today appeared on the timeline as 'Stopped' five days ahead."""
     p = create_patient(admin, mrn="QA-TL")
     db = hdb()
-    db.add(Medication(patient_id=p["id"], name="Azithral 500", status="active", start_date=date.today(),
-                      end_date=date.today() + timedelta(days=5)))  # fmt: skip
-    db.add(Medication(patient_id=p["id"], name="Old course", status="stopped", start_date=date.today() - timedelta(days=20),
-                      end_date=date.today() - timedelta(days=10)))  # fmt: skip
+    db.add(Medication(patient_id=p["id"], name="Azithral 500", status="active", start_date=clinic_today(),
+                      end_date=clinic_today() + timedelta(days=5)))  # fmt: skip
+    db.add(Medication(patient_id=p["id"], name="Old course", status="stopped", start_date=clinic_today() - timedelta(days=20),
+                      end_date=clinic_today() - timedelta(days=10)))  # fmt: skip
     db.commit()
     items = admin.get(f"/api/patients/{p['id']}/timeline", params={"kinds": "medication"}).json()
     items = items if isinstance(items, list) else items["items"]

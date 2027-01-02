@@ -139,10 +139,43 @@ def _counts(dbfile: Path) -> dict:
         c.close()
 
 
+def _alive(pid: int) -> bool:
+    """Whether a process still runs (a backup cut off by a restart leaves its lock behind)."""
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+
+        handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        code = ctypes.c_ulong()
+        ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+        ctypes.windll.kernel32.CloseHandle(handle)
+        return code.value == 259  # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
 def _lock() -> Path:
     path = directory() / ".lock"
     if path.exists() and time.time() - path.stat().st_mtime < LOCK_STALE_SECONDS:
-        raise AppError("A backup is already running.", status_code=409)
+        try:
+            holder = int(path.read_text(encoding="utf-8").strip() or 0)
+        except (OSError, ValueError):
+            holder = 0
+        # a lock whose process is gone is left over from a backup cut off by a restart (Round 1, D-44)
+        if holder == os.getpid() or _alive(holder):
+            raise AppError("A backup is already running.", status_code=409)
+    # half-written backups of a cut-off run are removed
+    for old in directory().glob("medai-bak-*"):
+        if old.is_dir() and time.time() - old.stat().st_mtime > 60:
+            shutil.rmtree(old, ignore_errors=True)
     path.write_text(str(os.getpid()), encoding="utf-8")
     return path
 

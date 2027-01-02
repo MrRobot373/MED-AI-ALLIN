@@ -13,6 +13,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from app.core.clock import today as clinic_today
 from app.db import Base
 from app.models import Allergy, Condition, Counter, Medication, Patient
 from app.services import runtime_config
@@ -379,9 +380,9 @@ def parse_date(s: str) -> date | None:
             d = datetime.strptime(s[:19] if fmt == "%Y-%m-%d" else s, fmt).date()
         except ValueError:
             continue
-        if fmt.endswith("%y") and d.year > date.today().year:
+        if fmt.endswith("%y") and d.year > clinic_today().year:
             d = d.replace(year=d.year - 100)
-        if date(1900, 1, 1) <= d <= date.today():
+        if date(1900, 1, 1) <= d <= clinic_today():
             return d
     raise ValueError(f"Date “{s}” is not recognised (use dd/mm/yyyy)")
 

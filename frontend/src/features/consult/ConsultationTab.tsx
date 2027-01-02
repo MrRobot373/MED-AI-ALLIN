@@ -99,6 +99,20 @@ function Consultation({ encounterId, writer }: { encounterId: string; writer: bo
       setOpening(false);
     }
   };
+  // A visit started by mistake: closed as cancelled, with the reason in the audit log (Round 1, D-12)
+  const cancelVisit = async () => {
+    const reason = window.prompt("Why is this visit cancelled? (e.g. wrong patient opened, patient left)");
+    if (!reason || reason.trim().length < 3) return;
+    try {
+      await api(`/api/consultations/${encounterId}/cancel`, { method: "POST", body: { reason: reason.trim() } });
+      toast.success("Visit cancelled");
+      ["today", "inbox", "dashboard"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+      qc.invalidateQueries({ queryKey: ["patient", patient.id] });
+      navigate(`/patients/${patient.id}`);
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "Could not cancel the visit");
+    }
+  };
   const complete = async () => {
     setCompleting(true);
     try {
@@ -123,6 +137,7 @@ function Consultation({ encounterId, writer }: { encounterId: string; writer: bo
             <div className="flex flex-wrap items-center gap-2 text-[0.95rem] font-semibold">Consultation {done ? <Badge tone="success"><CheckCircle2 /> Completed</Badge> : <Badge tone="primary">In progress</Badge>}</div>
             <div className="text-xs text-muted-foreground">Started {fmtDateTime(enc.started_at)}{enc.reason ? ` · ${enc.reason}` : ""}</div>
           </div>
+          {editable && <Button variant="ghost" className="rounded-full" onClick={cancelVisit}>Cancel visit</Button>}
           {editable && <Button variant="strong" className="rounded-full" loading={completing} onClick={complete}><CheckCircle2 /> Complete consultation</Button>}
         </div>
       </Card>
@@ -263,7 +278,7 @@ function DiagnosisCheckCard({ encounterId, run, canRun }: { encounterId: string;
       setBusy(false);
     }
   };
-  const out = run?.status === "draft" ? run.output : null;
+  const out = run && (run.status === "draft" || run.status === "accepted") ? run.output : null;
   return (
     <Card>
       <CardHeader icon={<Sparkles />} title="Diagnosis — second look" description="Your diagnosis checked against today's findings and the whole history" />

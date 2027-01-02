@@ -14,6 +14,7 @@ from sqlalchemy import select
 
 from app.api.care import appointment_out
 from app.api.deps import DB, AdminUser, CurrentUser, StaffUser, needs
+from app.core.clock import today as clinic_today
 from app.core.errors import AppError
 from app.db import utcnow
 from app.models import Appointment, Branch, Department, DisplayScreen, Hospital, Patient, User
@@ -92,7 +93,7 @@ def get_queue(
     """One queue of today. ``mine``: the doctor's own."""
     if mine:
         clinician_id, department_id = user.id, None
-    rows = _queue_items(db, date.today(), clinician_id, department_id, None)
+    rows = _queue_items(db, clinic_today(), clinician_id, department_id, None)
     items = [appointment_out(db, a) for a in rows]
     return {
         "queue": queue.queue_label(db, clinician_id, department_id),
@@ -105,7 +106,7 @@ def get_queue(
 def queue_summary(db: DB, user: CurrentUser, branch_id: str | None = None):
     """Every queue of today the person may see: who is being called, how many wait."""
     stmt = select(Appointment).where(
-        Appointment.day == date.today(), Appointment.token_no.is_not(None), Appointment.status != "cancelled"
+        Appointment.day == clinic_today(), Appointment.token_no.is_not(None), Appointment.status != "cancelled"
     )
     branch = branches.active(db, user, branch_id) if branch_id != "all" else None
     if branch is not None:
@@ -146,7 +147,7 @@ def call_next(body: CallNextIn, db: DB, user: StaffUser):
     if not clinician_id and not department_id and user.can("clinical.treating"):
         clinician_id = user.id
     a = queue.call_next(
-        db, clinician_id, None if clinician_id else department_id, date.today(), scope.appointment_clause(db)
+        db, clinician_id, None if clinician_id else department_id, clinic_today(), scope.appointment_clause(db)
     )
     db.commit()
     _record(db, user, a, "call")
@@ -363,7 +364,7 @@ def public_display(key: str, request: Request, db: DB):
     d.last_seen_at = utcnow()
     db.commit()
     stmt = select(Appointment).where(
-        Appointment.day == date.today(), Appointment.token_no.is_not(None), Appointment.status != "cancelled"
+        Appointment.day == clinic_today(), Appointment.token_no.is_not(None), Appointment.status != "cancelled"
     )
     if d.branch_id:
         stmt = stmt.where(Appointment.branch_id == d.branch_id)

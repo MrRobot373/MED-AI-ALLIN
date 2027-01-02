@@ -26,6 +26,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.clock import today as clinic_today
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.db import system_session, utcnow
@@ -212,7 +213,7 @@ def state(db: Session) -> dict:
             "message": exc.message,
         }
     exp = date.fromisoformat(p["expires_at"]) if p.get("expires_at") else None
-    today = date.today()
+    today = clinic_today()
     grace = int(p.get("grace_days", 30))
     mode, days_left, can_add, msg = "licensed", None, True, f"Licensed to {p.get('customer')}."
     if exp:

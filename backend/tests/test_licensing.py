@@ -3,13 +3,14 @@
 import base64
 import importlib.util
 import json
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+from app.core.clock import today as clinic_today
 from app.core.config import get_settings
 from app.services import licensing
 from tests.conftest import create_patient, hdb, make_user, pure_admin
@@ -36,7 +37,7 @@ def make_licence(key, install_id, *, clinicians=1, staff=1, branches=1, expires=
         "licence_id": "LIC-T-1",
         "customer": "Test Clinic",
         "install_id": install_id,
-        "issued_at": date.today().isoformat(),
+        "issued_at": clinic_today().isoformat(),
         "expires_at": expires,
         "grace_days": grace,
         "limits": {"clinicians": clinicians, "staff": staff, "branches": branches},
@@ -165,17 +166,17 @@ def test_branch_limit(admin, vendor):
 
 
 def test_expiry_warns_then_stops_new_seats_but_never_clinical_work(admin, vendor):
-    soon = (date.today() + timedelta(days=10)).isoformat()
+    soon = (clinic_today() + timedelta(days=10)).isoformat()
     admin.post("/api/system/licence", json=make_licence(vendor, _iid(), clinicians=5, expires=soon))
     s = admin.get("/api/system/licence").json()
     assert s["mode"] == "licensed" and s["days_left"] == 10 and "expires in 10" in s["message"]
 
-    lapsed = (date.today() - timedelta(days=5)).isoformat()
+    lapsed = (clinic_today() - timedelta(days=5)).isoformat()
     admin.post("/api/system/licence", json=make_licence(vendor, _iid(), clinicians=5, expires=lapsed, grace=30))
     s = admin.get("/api/system/licence").json()
     assert s["mode"] == "grace" and s["can_add"] is True
 
-    long_ago = (date.today() - timedelta(days=90)).isoformat()
+    long_ago = (clinic_today() - timedelta(days=90)).isoformat()
     admin.post("/api/system/licence", json=make_licence(vendor, _iid(), clinicians=5, expires=long_ago, grace=30))
     s = admin.get("/api/system/licence").json()
     assert s["mode"] == "expired" and s["can_add"] is False

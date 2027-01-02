@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.ai import registry
 from app.ai.llm import ChatMessage, parse_json_response
 from app.clinical.context import age, patient_record_text
+from app.core.clock import today as clinic_today
 from app.core.errors import AppError, NotFound, ServiceUnavailable
 from app.db import utcnow
 from app.formulary import catalog, engine
@@ -150,7 +151,7 @@ def previsit_facts(db: Session, patient: Patient, user: User | None = None) -> d
     if last_rx and last_rx.follow_up_date:
         followup = {
             "date": last_rx.follow_up_date.isoformat(),
-            "overdue_days": (date.today() - last_rx.follow_up_date).days,
+            "overdue_days": (clinic_today() - last_rx.follow_up_date).days,
         }
     return {
         "last_visit": {
@@ -163,7 +164,7 @@ def previsit_facts(db: Session, patient: Patient, user: User | None = None) -> d
         }
         if last
         else None,
-        "days_since_last_visit": (date.today() - last.started_at.date()).days if last else None,
+        "days_since_last_visit": (clinic_today() - last.started_at.date()).days if last else None,
         "new_documents": [
             {"id": d.id, "title": d.title, "kind": d.kind, "date": (d.document_date or d.created_at.date()).isoformat()}
             for d in new_docs
@@ -1036,4 +1037,4 @@ def age_of(p: Patient) -> int | None:
 
 
 def default_follow_up(days: int) -> date:
-    return date.today() + timedelta(days=days)
+    return clinic_today() + timedelta(days=days)

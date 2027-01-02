@@ -16,6 +16,7 @@ const STATE: Record<ConsentView["ai"], { label: string; tone: Tone }> = {
   refused: { label: "Did not agree", tone: "danger" },
   withdrawn: { label: "Withdrawn", tone: "warning" },
   not_asked: { label: "Not asked", tone: "neutral" },
+  expired: { label: "Expired — ask again", tone: "warning" },
 };
 const METHOD: Record<ConsentMethod, { label: string; icon: ReactNode }> = {
   signature: { label: "Sign on screen", icon: <PenLine /> },
@@ -264,7 +265,7 @@ export function ConsentDialog({ open, onOpenChange, patientId, patientName }: { 
                       <div className="truncate">{PURPOSE[h.purpose]} · {METHOD[h.method].label}{h.given_by ? ` · by ${h.given_by}${h.relation ? ` (${h.relation})` : ""}` : ""}{h.witness ? ` · witness ${h.witness}` : ""}</div>
                       <div className="text-xs text-muted-foreground">{fmtDateTime(h.recorded_at)}{h.recorded_by_name ? ` · ${h.recorded_by_name}` : ""}{h.note ? ` · ${h.note}` : ""}</div>
                     </div>
-                    <Button size="xs" variant="ghost" onClick={() => printConsentForm(patientId, h.id)} aria-label="Print this answer"><Printer /></Button>
+                    <Button size="xs" variant="ghost" onClick={() => printConsentForm(patientId, h.id)} aria-label={`Print the ${STATE[h.decision].label.toLowerCase()} answer of ${fmtDateTime(h.recorded_at)} (${PURPOSE[h.purpose].toLowerCase()})`} title="Print this answer"><Printer /></Button>
                   </li>
                 ))}
               </ul>

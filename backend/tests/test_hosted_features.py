@@ -13,6 +13,7 @@ from sqlalchemy import select
 
 from app import db as app_db
 from app.ai import deid
+from app.core.clock import today as clinic_today
 from app.core.config import get_settings
 from app.models import Appointment, Document, GatewayUsage, Hospital, OutgoingMessage, Patient
 from tests.conftest import create_patient, hdb, main_hospital_id
@@ -197,7 +198,7 @@ def test_gateway_key_limits_masking_and_usage(client, monkeypatch):
 
 # ------------------------------------------------------------------------------------------- SMS / WhatsApp
 def test_messages_respect_settings_numbers_and_opt_out(admin):
-    from datetime import date, timedelta
+    from datetime import timedelta
 
     from app.services import messaging, runtime_config
 
@@ -209,7 +210,7 @@ def test_messages_respect_settings_numbers_and_opt_out(admin):
                         extra={"no_messages": True})  # fmt: skip
     db = hdb()
     runtime_config.invalidate_cache()
-    tomorrow = date.today() + timedelta(days=1)
+    tomorrow = clinic_today() + timedelta(days=1)
     for p in (yes, no):
         db.add(Appointment(patient_id=p["id"], day=tomorrow, time="10:30", status="expected"))
     db.commit()

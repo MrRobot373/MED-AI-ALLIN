@@ -52,11 +52,11 @@ export function ForcePasswordChange({ me }: { me: User }) {
 }
 
 /** Shown instead of the app until a person whose role requires it has set up two-step verification. */
-export function MfaEnrolmentRequired({ me }: { me: User }) {
+export function MfaEnrolmentRequired({ me, onDone }: { me: User; onDone?: () => void }) {
   const qc = useQueryClient();
   return (
     <Frame icon={<ShieldCheck />} title="Set up two-step verification" text={`${isAdmin(me) ? "Administrator" : "Your"} accounts must use a code from a phone app in addition to a password.`}>
-      <MfaEnrol onFinished={() => qc.invalidateQueries()} />
+      <MfaEnrol onFinished={() => { onDone?.(); void qc.invalidateQueries(); }} />
     </Frame>
   );
 }

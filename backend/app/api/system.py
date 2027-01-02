@@ -61,7 +61,7 @@ async def _check(name: str, fn) -> dict:
 @router.get("/system/health")
 async def health(db: DB, _: CurrentUser, refresh: bool = False):
     if not refresh and _health_cache["data"] and time.time() - _health_cache["at"] < 20:
-        return _health_cache["data"]
+        return {**_health_cache["data"], "server_time": datetime.now(UTC)}
     cfg = runtime_config.load(db)
 
     async def database():
@@ -81,7 +81,9 @@ async def health(db: DB, _: CurrentUser, refresh: bool = False):
 
     async def clinical():
         if cfg.clinical.use_main_llm:
-            return {"detail": f"Uses the language model ({cfg.llm.model})", "model": cfg.llm.model}
+            # it is only as up as the language model it uses (Round 1, S25-1: "Online" while that was down)
+            out = await llm()
+            return {**out, "detail": f"Uses the language model — {out.get('detail', cfg.llm.model)}"}
         c = cfg.clinical
         models = await list_models(c.provider, c.base_url, c.api_key)
         found = c.model in models or (c.provider == "ollama" and f"{c.model}:latest" in models)
@@ -135,7 +137,8 @@ async def health(db: DB, _: CurrentUser, refresh: bool = False):
     )
     data = {"status": overall, "checked_at": datetime.now(UTC), "components": components}
     _health_cache.update(at=time.time(), data=data)
-    return data
+    # the browser compares this with its own clock and warns when they disagree (Round 1, D-45)
+    return {**data, "server_time": datetime.now(UTC)}
 
 
 def _content_item(db) -> dict:

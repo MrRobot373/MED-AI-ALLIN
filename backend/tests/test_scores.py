@@ -1,5 +1,6 @@
 from datetime import date
 
+from app.core.clock import today as clinic_today
 from tests.conftest import create_patient
 
 
@@ -13,7 +14,7 @@ def test_scores_only_appear_when_applicable(clinician):
 
 
 def test_ckd_cha2ds2vasc_and_drug_checks(clinician):
-    dob = date(date.today().year - 72, 1, 1).isoformat()
+    dob = date(clinic_today().year - 72, 1, 1).isoformat()
     pid = create_patient(clinician, date_of_birth=dob)["id"]  # female
     for name in ("Atrial fibrillation", "Heart failure with reduced ejection fraction", "Essential hypertension"):
         clinician.post(f"/api/patients/{pid}/conditions", json={"name": name})

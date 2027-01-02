@@ -7,7 +7,7 @@ import { Badge, Button, Card, CardHeader, EmptyState, Skeleton } from "@/compone
 import { SEVERITY_TONE } from "@/components/clinical/badges";
 import { RecordDialog, type FieldDef } from "@/components/clinical/RecordDialog";
 import { api } from "@/lib/api";
-import { fmtDate, titleCase } from "@/lib/utils";
+import { fmtDate, NKDA, titleCase } from "@/lib/utils";
 import { useWorkspace } from "./context";
 
 const CONDITION_FIELDS: FieldDef[] = [
@@ -27,7 +27,7 @@ const ALLERGY_FIELDS: FieldDef[] = [
 
 function ItemActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
   return (
-    <div className="flex shrink-0 gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+    <div className="flex shrink-0 gap-0.5 opacity-60 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
       <Button variant="ghost" size="icon-xs" onClick={onEdit} aria-label="Edit"><Pencil /></Button>
       <Button variant="ghost" size="icon-xs" onClick={onDelete} aria-label="Delete"><Trash2 /></Button>
     </div>
@@ -41,6 +41,11 @@ export default function ProblemsTab() {
   const invalidate = useInvalidatePatient();
   const [cond, setCond] = useState<Condition | null | undefined>(undefined);
   const [alg, setAlg] = useState<Allergy | null | undefined>(undefined);
+  const recordNkda = async () => {
+    await api(`/api/patients/${patient.id}/allergies`, { method: "POST", body: { substance: NKDA, severity: "unknown", status: "active" } });
+    toast.success("Recorded: no known drug allergies");
+    invalidate(patient.id);
+  };
   const del = async (kind: string, id: string) => { await api(`/api/patients/${patient.id}/${kind}/${id}`, { method: "DELETE" }); toast.success("Removed"); invalidate(patient.id); };
   const order = { active: 0, suspected: 1, inactive: 2, resolved: 3 } as Record<string, number>;
 
@@ -72,13 +77,14 @@ export default function ProblemsTab() {
             <div className="rounded-lg border border-warning/30 bg-warning-soft p-3.5 text-sm text-warning-foreground">
               <div className="font-medium">No allergies documented</div>
               <p className="mt-1 text-xs opacity-90">This is not the same as “no known allergies”. Record NKDA explicitly once confirmed with the patient.</p>
+              {canWrite && <Button size="sm" variant="secondary" className="mt-2.5" onClick={recordNkda}>Patient confirms: no known allergies</Button>}
             </div>
           ) : (
             <div className="divide-y">
               {allergies.data.map((a) => (
                 <div key={a.id} className="group flex items-start gap-3 py-3">
                   <div className="min-w-0 flex-1"><div className="font-medium">{a.substance}</div><div className="text-xs text-muted-foreground">{a.reaction ?? "Reaction not recorded"}{a.status !== "active" ? ` · ${a.status}` : ""}</div></div>
-                  <Badge tone={SEVERITY_TONE[a.severity]}>{titleCase(a.severity)}</Badge>
+                  {a.substance === NKDA ? <Badge tone="success">Confirmed with the patient</Badge> : <Badge tone={SEVERITY_TONE[a.severity]}>{titleCase(a.severity)}</Badge>}
                   {canWrite && <ItemActions onEdit={() => setAlg(a)} onDelete={() => del("allergies", a.id)} />}
                 </div>
               ))}

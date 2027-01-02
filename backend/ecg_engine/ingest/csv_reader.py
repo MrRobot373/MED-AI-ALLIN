@@ -24,6 +24,8 @@ def read(data: bytes, fs: float | None = None, units: str | None = None):
     first = lines[0]
     delim = next((d for d in (",", ";", "\t") if d in first), " " if len(first.split()) > 1 and "(" not in first else ",")
     rows = list(csv.reader(lines, delimiter=delim))
+    if delim == ";":  # Excel in many regions: "0,035;-0,250" — decimal commas (MED-AI Round 1)
+        rows = [rows[0]] + [[c.replace(",", ".") for c in r] for r in rows[1:]]
     header = [h.strip() for h in rows[0]]
     cols, per_col_units, time_col = {}, {}, None
     for j, h in enumerate(header):
@@ -32,7 +34,7 @@ def read(data: bytes, fs: float | None = None, units: str | None = None):
             cols[name] = j
             m = re.search(r"\(([^)]*)\)|\[([^\]]*)\]", h)
             per_col_units[name] = (m.group(1) or m.group(2)) if m else None
-        elif re.match(r"(?i)^(time|t|seconds|sec|ms)\b", h):
+        elif re.match(r"(?i)^(time|t|seconds|sec|ms)(?:[\s_\-(\[]*(?:ms|s|sec|seconds)?[)\]]?)?$", h):
             time_col = j
     if not cols:
         raise IngestError("csv: the header row names no ECG leads (expected I, II, III, aVR, aVL, aVF, V1–V6)")
@@ -49,11 +51,14 @@ def read(data: bytes, fs: float | None = None, units: str | None = None):
         dt = float(np.median(np.diff(body[:, time_col])))
         if dt <= 0:
             raise IngestError("csv: the time column does not increase")
-        scale = 1e-3 if re.match(r"(?i)^ms", header[time_col]) or body[-1, time_col] > 100 else 1.0
+        scale = 1e-3 if re.search(r"(?i)(^|[\s_\-(\[])ms\b|^ms", header[time_col]) or body[-1, time_col] > 100 else 1.0
         fs = 1.0 / (dt * scale)
         notes.append(f"sampling rate {fs:g} Hz taken from the time column")
     if fs is None:
-        raise IngestError("csv: sampling rate unknown; add a '# fs=500' line, a time column, or pass fs")
+        raise IngestError(
+            "csv: the sampling rate is not in the file: fill in 'Samples per second' (e.g. 500), or add a "
+            "'# fs=500' line or a time column to the file"
+        )
     default_unit = units or comments.get("units") or "mV"
     leads = {k: body[:, j] * unit_factor(per_col_units[k] or default_unit) for k, j in cols.items()}
     return finish(fs, leads, "csv", notes=notes)

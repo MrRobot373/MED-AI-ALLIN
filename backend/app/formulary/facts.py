@@ -13,8 +13,10 @@ from sqlalchemy.orm import Session
 
 from app.clinical.context import age as age_of
 from app.clinical.context import latest_observations
+from app.core.clock import today as clinic_today
 from app.formulary.catalog import Formulary, norm
 from app.models import Allergy, Condition, Encounter, Medication, Observation, Patient
+from app.models.patient import NKDA
 
 HEPATIC_TERMS = (
     "cirrhosis",
@@ -230,6 +232,8 @@ def build(db: Session, patient: Patient, formulary: Formulary, exclude_prescript
     facts.pregnant = bool(preg) and facts.sex != "male"
 
     for a in db.scalars(select(Allergy).where(Allergy.patient_id == patient.id, Allergy.status == "active")):
+        if a.substance == NKDA:
+            continue
         facts.allergies.append(
             {
                 "substance": a.substance,
@@ -264,4 +268,4 @@ def allergy_groups(formulary: Formulary, substance: str) -> list[str]:
 
 
 def today() -> date:
-    return date.today()
+    return clinic_today()

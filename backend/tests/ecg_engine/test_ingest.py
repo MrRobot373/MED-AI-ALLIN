@@ -71,7 +71,7 @@ def test_patient_and_time_fields_where_the_format_has_them(x):
 
 
 def test_csv_needs_a_sampling_rate_and_header_leads(x):
-    with pytest.raises(IngestError, match="sampling rate unknown"):
+    with pytest.raises(IngestError, match="sampling rate is not in the file"):
         parse(w.csv_file(x, 500, comment=False))
     assert parse(w.csv_file(x, 500, comment=False), fs=250).fs == 250
     with pytest.raises(IngestError, match="no ECG leads"):

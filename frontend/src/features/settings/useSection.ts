@@ -56,6 +56,7 @@ export function useSection(section: string) {
       if (section === "menus" || section === "fields" || section === "consent") qc.invalidateQueries({ queryKey: ["site"] });
       if (section === "numbering") qc.invalidateQueries({ queryKey: ["settings"] });
       if (section === "consent") qc.invalidateQueries({ queryKey: ["patient"] });
+      if (section === "formulary") qc.invalidateQueries({ queryKey: ["med-image"] }); // pictures on or off at once
       toast.success("Settings saved", { description: "Changes apply to the next request — no restart needed." });
       return view;
     } catch (e) {

@@ -89,7 +89,7 @@ export default function DocumentsTab() {
                       <span className="mt-1 flex flex-wrap gap-1">{d.status !== "ready" && <DocStatusBadge status={d.status} />}<IdentityBadge status={d.identity_status} detail={d.identity_detail} />{d.status === "ready" && <ReviewBadge status={d.review_status} />}</span>
                     </span>
                   </button>
-                  <Button size="icon-xs" variant="ghost" className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100" onClick={() => setDetails(d.id)} aria-label={`Details of ${d.title}`}><Info /></Button>
+                  <Button size="icon-xs" variant="ghost" className="opacity-60 group-hover:opacity-100 focus-visible:opacity-100" onClick={() => setDetails(d.id)} aria-label={`Details of ${d.title}`}><Info /></Button>
                 </div>
               );
             })}

@@ -77,6 +77,10 @@ class Encounter(HospitalScoped, TimestampMixin, Base):
 CURRENT_CONDITION = ("active", "chronic", "recurrence", "relapse")
 
 
+# "No known drug allergies", recorded explicitly (Round 1, T-PAT-04): not an allergy, and replaced by a real one.
+NKDA = "No known drug allergies"
+
+
 class Condition(HospitalScoped, TimestampMixin, Base):
     __tablename__ = "conditions"
 

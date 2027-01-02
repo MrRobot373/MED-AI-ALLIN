@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "@/api/hooks";
 import { hasModule } from "@/lib/modules";
 import { Activity, Check, FileSearch, FlaskConical, HeartPulse, Plus, Printer, ScanLine, Sparkles, TestTubes, X } from "lucide-react";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import type { CatalogueItem, CopilotRun, Order, OrderUrgency, ResultReviewOutput } from "@/api/types";
@@ -32,6 +32,7 @@ export function OrderForm({ patientId, encounterId, onDone }: { patientId: strin
   const [reason, setReason] = useState("");
   const [urgency, setUrgency] = useState<OrderUrgency>("routine");
   const [busy, setBusy] = useState(false);
+  const questionRef = useRef<HTMLTextAreaElement>(null);
   const { data: catalogue } = useCatalogue();
   const items = catalogue?.items ?? [];
   const exact = items.find((c) => c.name.toLowerCase() === test.trim().toLowerCase()) ?? null;
@@ -41,6 +42,8 @@ export function OrderForm({ patientId, encounterId, onDone }: { patientId: strin
     const hit = items.filter((c) => matches(c, t));
     if (hit.length) pick(hit[0]);
     else { setPicked(null); setTest(t); }
+    // the test is chosen; what it should answer is the doctor's to write, then Order (Round 1, T-ORD-02)
+    requestAnimationFrame(() => questionRef.current?.focus());
   };
   const pick = (c: CatalogueItem) => { setPicked(c); setTest(c.name); };
   const submit = async (name = test) => {
@@ -91,7 +94,7 @@ export function OrderForm({ patientId, encounterId, onDone }: { patientId: strin
           {chosen.preparation ? <><br /><b className="text-foreground">Patient preparation:</b> {chosen.preparation}</> : null}
         </p>
       )}
-      <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What should it answer? e.g. exclude gallstones — the AI reads the report against this" />
+      <Textarea ref={questionRef} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What should it answer? e.g. exclude gallstones — the AI reads the report against this" />
       <Button size="sm" variant="strong" className="rounded-full" disabled={test.trim().length < 2} loading={busy} onClick={() => submit()}><Plus /> Order</Button>
     </div>
   );
@@ -107,7 +110,7 @@ export function OrderRow({ order, canWrite, canAI: canAIProp }: { order: Order; 
   const Icon = CAT_ICON[order.category] ?? FlaskConical;
   const st = { label: ORDER_STATUS[order.status].doctor, tone: ORDER_STATUS[order.status].tone };
   const ai = order.ai_review;
-  const out = ai?.status === "draft" ? ai.output : null;
+  const out = ai && (ai.status === "draft" || ai.status === "accepted") ? ai.output : null;
   const refresh = () => { qc.invalidateQueries({ queryKey: ["patient", order.patient_id] }); qc.invalidateQueries({ queryKey: ["consultation"] }); qc.invalidateQueries({ queryKey: ["inbox"] }); };
   const act = async (kind: "ai" | "review" | "cancel") => {
     setBusy(kind);

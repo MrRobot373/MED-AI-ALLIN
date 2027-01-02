@@ -25,6 +25,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
+from app.core.clock import today as clinic_today
 from app.core.config import PROJECT_ROOT, get_settings
 from app.core.errors import AppError
 from app.core.logging import configure_logging, get_logger
@@ -274,7 +275,7 @@ def seed_patients(db, clinician: User, root: Path = PATIENT_FILES) -> list[str]:
             "build with `--build-arg WITH_DEMO=1` (docker-compose.yml in the project root does this) or run from the source folder."
         )
     fm = load("IN")
-    today = date.today()
+    today = clinic_today()
     created: list[str] = []
     for reg_path in patient_folders(root):
         reg = json.loads(reg_path.read_text(encoding="utf-8"))
@@ -543,7 +544,7 @@ def seed_studies(db, clinician: User, root: Path = PATIENT_FILES) -> int:
 def seed_today(db, clinician: User, root: Path = PATIENT_FILES) -> int:
     """Puts patients whose registration names a visit today on today's list."""
     added = 0
-    today = date.today()
+    today = clinic_today()
     for reg_path in patient_folders(root):
         reg = json.loads(reg_path.read_text(encoding="utf-8"))
         slot = reg.get("today")

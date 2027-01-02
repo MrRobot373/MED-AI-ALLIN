@@ -5,6 +5,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.clock import today as clinic_today
+
 
 class ORM(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -131,7 +133,7 @@ def _birth_date(v: date | None) -> date | None:
     """A birth date that can be true (Round 1, D-02: a future date was accepted)."""
     if v is None:
         return v
-    today = date.today()
+    today = clinic_today()
     if v > today:
         raise ValueError("Date of birth cannot be in the future.")
     if (today.year - v.year) > 130:
@@ -371,7 +373,7 @@ class DocumentUpdate(BaseModel):
     @field_validator("document_date")
     @classmethod
     def _not_future(cls, v: date | None) -> date | None:
-        if v is not None and v > date.today():
+        if v is not None and v > clinic_today():
             raise ValueError("The report date is in the future. Check the date on the report.")
         return v
 

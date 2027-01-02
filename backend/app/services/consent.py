@@ -38,17 +38,25 @@ def latest(db: Session, patient_id: str) -> dict[str, Consent | None]:
     return out
 
 
-def state(row: Consent | None) -> str:
-    """not_asked | given | refused | withdrawn"""
-    return row.decision if row is not None else "not_asked"
+def state(row: Consent | None, valid_days: int = 0) -> str:
+    """not_asked | given | refused | withdrawn | expired (an agreement older than the hospital's validity)"""
+    if row is None:
+        return "not_asked"
+    if row.decision == "given" and valid_days:
+        from datetime import UTC, timedelta
+
+        made = row.created_at if row.created_at.tzinfo else row.created_at.replace(tzinfo=UTC)
+        if made < utcnow() - timedelta(days=valid_days):
+            return "expired"
+    return row.decision
 
 
 def summary(db: Session, patient_id: str) -> dict:
     cfg = runtime_config.load(db).consent
     cur = latest(db, patient_id)
-    ai = state(cur["ai"])
+    ai = state(cur["ai"], cfg.valid_days)
     return {
-        "records": state(cur["records"]),
+        "records": state(cur["records"], cfg.valid_days),
         "ai": ai,
         "ai_allowed": ai_allowed(db, patient_id, current=ai),
         "require_for_ai": cfg.require_for_ai,
@@ -59,7 +67,7 @@ def ai_allowed(db: Session, patient_id: str | None, *, current: str | None = Non
     if not patient_id or not runtime_config.load(db).consent.require_for_ai:
         return True
     if current is None:
-        current = state(latest(db, patient_id)["ai"])
+        current = state(latest(db, patient_id)["ai"], runtime_config.load(db).consent.valid_days)
     return current == "given"
 
 

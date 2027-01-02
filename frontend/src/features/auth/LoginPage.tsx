@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useDefaultTitle, usePageTitle } from "@/lib/pageTitle";
 import { AlertCircle, ArrowRight, Cpu, Eye, EyeOff, FileSearch, ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router";
@@ -16,6 +17,8 @@ const FEATURES = [
 
 export default function LoginPage() {
   const { data: b } = useBranding();
+  usePageTitle("Sign in"); // not the last page's name after signing out (Round 1, T-AUTH-09)
+  useDefaultTitle(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);

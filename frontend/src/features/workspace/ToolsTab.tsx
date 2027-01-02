@@ -70,6 +70,7 @@ export default function ToolsTab() {
         if (tool === "differential") body.presentation = presentation;
         if (tool === "entities" || tool === "med_reconciliation") body.document_id = docId;
         if (tool === "comparison") Object.assign(body, { prior_document_id: prior, current_document_id: current });
+        if (tool === "guideline_qa") body.question = question;
         r = await api<AIRun>(`/api/tools/${tool}/run`, { method: "POST", body });
       }
       setRun(r);
@@ -86,7 +87,7 @@ export default function ToolsTab() {
 
   const meta = tools.find((t) => t.id === tool) ?? tools[0];
   if (!meta) return null;
-  const disabled = (tool === "soap" && !encounterId) || (tool === "differential" && presentation.trim().length < 3) || (["entities", "med_reconciliation"].includes(tool) && !docId) || (tool === "comparison" && (!prior || !current || prior === current)) || (tool === "vision" && !image);
+  const disabled = (tool === "soap" && !encounterId) || (tool === "differential" && presentation.trim().length < 3) || (["entities", "med_reconciliation"].includes(tool) && !docId) || (tool === "comparison" && (!prior || !current || prior === current)) || (tool === "vision" && !image) || (tool === "guideline_qa" && question.trim().length < 3);
 
   return (
     <div className="grid gap-[var(--gap)] xl:grid-cols-[280px_1fr]">
@@ -111,9 +112,15 @@ export default function ToolsTab() {
                 <Field label="Additional notes" hint="Optional dictation or details not yet in the encounter"><Textarea rows={3} value={extra} onChange={(e) => setExtra(e.target.value)} /></Field>
               </div>
             )}
+            {tool === "guideline_qa" && <Field label="Question" hint="Answered from the knowledge library only, with a citation for each statement — or it says the library does not cover it"><Textarea rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="e.g. What blood pressure target is recommended in CKD?" /></Field>}
             {tool === "differential" && <Field label="Presentation" hint="Symptoms, signs and the question you want support with"><Textarea rows={4} value={presentation} onChange={(e) => setPresentation(e.target.value)} placeholder="e.g. Progressive exertional dyspnoea and ankle oedema over 3 weeks" /></Field>}
             {(tool === "entities" || tool === "med_reconciliation") && <Field label="Document">{docOptions.length ? <Select value={docId} onValueChange={setDocId} options={docOptions} /> : <p className="text-sm text-muted-foreground">No processed documents yet.</p>}</Field>}
-            {tool === "comparison" && (
+            {tool === "comparison" && docOptions.length < 2 && (
+              <p role="status" className="rounded-lg border border-dashed px-3 py-2.5 text-sm text-muted-foreground">
+                Comparison needs two processed reports of this patient; {docOptions.length === 1 ? "there is only one" : "there are none yet"}. Upload the earlier and the later report, then come back.
+              </p>
+            )}
+            {tool === "comparison" && docOptions.length >= 2 && (
               <div className="grid gap-4 md:grid-cols-2">
                 <Field label="Prior report"><Select value={prior} onValueChange={setPrior} options={docOptions} placeholder="Select…" /></Field>
                 <Field label="Current report"><Select value={current} onValueChange={setCurrent} options={docOptions} placeholder="Select…" /></Field>

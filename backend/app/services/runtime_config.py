@@ -421,6 +421,8 @@ class ConsentConfig(BaseModel):
     require_for_ai: bool = False  # AI features refuse patients who have not agreed
     methods: list[Literal["signature", "paper", "verbal"]] = ["signature", "paper", "verbal"]
     witness_for_verbal: bool = True  # a spoken "yes" needs a witness's name
+    # An agreement older than this is asked again (Round 1, BUG-003); 0: it never expires.
+    valid_days: int = Field(0, ge=0, le=3650)
     records_wording: str = Field(DEFAULT_RECORDS_WORDING, max_length=2000)
     ai_wording: str = Field(DEFAULT_AI_WORDING, max_length=2000)
 

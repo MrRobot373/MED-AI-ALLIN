@@ -34,7 +34,7 @@ export function BriefCard({ patientId, canRun: canRunProp, className }: { patien
 
   const f = data?.facts;
   const brief = data?.brief;
-  const out = brief?.status === "draft" ? brief.output : null;
+  const out = brief && (brief.status === "draft" || brief.status === "accepted") ? brief.output : null;
 
   return (
     <Card className={className}>

@@ -20,7 +20,7 @@ import { TodayCard } from "@/features/today/TodayCard";
 import { MyQueueCard } from "@/features/queue/QueuePanel";
 import { hasModule } from "@/lib/modules";
 import { can } from "@/lib/roles";
-import { cn, fmtDate, fmtNum, fmtRelative, greeting, sexLabel } from "@/lib/utils";
+import { cn, fmtDate, fmtNum, fmtRelative, greeting, greetName, sexLabel } from "@/lib/utils";
 
 const UsageChart = lazy(() => import("./UsageChart"));
 const TONE_TEXT = { danger: "text-danger-foreground", warning: "text-warning-foreground", success: "text-success-foreground", neutral: "text-muted-foreground" };
@@ -114,7 +114,7 @@ export default function HomePage() {
   const open = items.filter((i) => i.priority !== "low").length;
   const ranked = attention.data ?? [];
   const top = ranked[0];
-  const name = me ? (me.title ? `${me.title} ${me.full_name.replace(/^Dr\.?\s+/, "").split(" ").slice(-1)[0]}` : me.full_name.split(" ")[0]) : "";
+  const name = greetName(me);
   const canWrite = can(me, "results.review");
 
   const markReviewed = async (id: string) => {

@@ -1,4 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { usePatientStudies } from "@/features/imaging/imagingMeta";
+import { can } from "@/lib/roles";
 import {
   Activity, ArrowRight, ArrowUpRight, CalendarClock, ChevronLeft, ChevronRight, ClipboardCheck, FlaskConical, Gauge, HeartPulse,
   Inbox, ListChecks, Pill, RefreshCw, ShieldAlert, Sparkles, TrendingDown, TrendingUp,
@@ -152,6 +154,7 @@ function ConcernTile({ s }: { s: TrendSeries }) {
 export default function OverviewTab() {
   const { patient, canWrite } = useWorkspace();
   const { data: me } = useMe();
+  const { data: studies } = usePatientStudies(patient.id, hasModule(me, "imaging") && can(me, "imaging.view"));
   const { data, isLoading } = useOverview(patient.id);
   const { data: trends } = useTrends(patient.id);
   const { data: scores } = useScores(patient.id);
@@ -268,7 +271,16 @@ export default function OverviewTab() {
           selectedId={docId}
           onSelect={setDocId}
           onDetails={setDetailsId}
-          emptyAction={canWrite && <Button size="sm" variant="strong" className="rounded-full" onClick={() => navigate("../documents", { relative: "path" })}>Upload reports</Button>}
+          // scans live in their own list; the viewer says so instead of "nothing yet" (Round 1, docx: X-ray not shown)
+          emptyTitle={studies?.length ? `No reports yet · ${studies.length} scan${studies.length === 1 ? "" : "s"}` : undefined}
+          emptyText={studies?.length ? "This patient's scans and their reports are under Orders & results → Scans." : undefined}
+          emptyAction={(
+            <div className="flex flex-wrap justify-center gap-2">
+              {!!studies?.length && <Button size="sm" variant="strong" className="rounded-full" onClick={() => navigate("../imaging", { relative: "path" })}>Open scans</Button>}
+              {canWrite && <Button size="sm" variant={studies?.length ? "secondary" : "strong"} className="rounded-full" onClick={() => navigate("../documents", { relative: "path" })}>Upload a report</Button>}
+              {canWrite && hasModule(me, "imaging") && can(me, "imaging.upload") && <Button size="sm" variant="secondary" className="rounded-full" onClick={() => navigate("../imaging", { relative: "path" })}>Upload a scan</Button>}
+            </div>
+          )}
           overlay={!dismissed && findings > 0 && (
             <InsightCard
               count={findings} title={findings === 1 ? "New finding" : "New findings"} icon={<Sparkles className="size-4" />}

@@ -1,5 +1,6 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
+from app.core.clock import today as clinic_today
 from tests.conftest import create_patient, hdb, lab_pdf, login, make_user, upload
 
 
@@ -106,7 +107,7 @@ def test_consultation_prescription_and_follow_up_flow(clinician, ai):
         {"drug": "Pan 40", "dose": "1 tab", "frequency": "OD", "duration_days": 14},
         {"drug": "Septran DS", "dose": "1 tab", "frequency": "BD", "duration_days": 5},
     ]
-    follow = (date.today() + timedelta(days=14)).isoformat()
+    follow = (clinic_today() + timedelta(days=14)).isoformat()
     saved = clinician.put(
         f"/api/prescriptions/{rx['id']}",
         json={"diagnosis": "Acute gastritis", "follow_up_date": follow, "items": items},

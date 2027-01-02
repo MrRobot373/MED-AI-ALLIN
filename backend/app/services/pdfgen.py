@@ -35,6 +35,7 @@ from reportlab.platypus import (
     TableStyle,
 )
 
+from app.core.clock import today as clinic_today
 from app.services.runtime_config import PrintConfig
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -1016,7 +1017,7 @@ def render_first_page_png(pdf: bytes, width: int = 900) -> bytes:
 
 
 def today_str(d: date | None = None) -> str:
-    return (d or date.today()).strftime("%d %b %Y")
+    return (d or clinic_today()).strftime("%d %b %Y")
 
 
 ECG_GRID_MINOR = colors.HexColor("#F6C9C9")

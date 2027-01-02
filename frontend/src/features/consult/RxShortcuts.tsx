@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAdmin } from "@/lib/roles";
-import { BookmarkPlus, ChevronDown, History, LayoutTemplate, Star, Trash2 } from "lucide-react";
+import { BookmarkPlus, ChevronDown, History, LayoutTemplate, Star, Trash2, Pencil } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button, Dialog, DialogContent, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, Input, SwitchRow } from "@/components/ui";
@@ -45,6 +45,25 @@ export function RxShortcuts({ patientId, current, onApply }: {
       qc.invalidateQueries({ queryKey: ["rx-templates"] });
     } catch (e) { toast.error(e instanceof ApiError ? e.message : "Could not save"); } finally { setBusy(false); }
   };
+  // Edit a template: its name, who shares it, and optionally the medicines now on this prescription (Round 1, T-RX-15)
+  const [editing, setEditing] = useState<Template | null>(null);
+  const [useCurrent, setUseCurrent] = useState(false);
+  const openEdit = (t: Template) => { setEditing(t); setName(t.name); setShared(!!t.is_shared); setUseCurrent(false); };
+  const saveEdit = async () => {
+    if (!editing) return;
+    const c = current();
+    setBusy(true);
+    try {
+      await api(`/api/rx/templates/${editing.id}`, { method: "PUT", body: {
+        name, is_shared: shared,
+        diagnosis: useCurrent ? c.diagnosis || null : editing.diagnosis ?? null,
+        advice: useCurrent ? c.advice || null : editing.advice ?? null,
+        items: useCurrent ? c.items : editing.items,
+      } });
+      toast.success("Template updated"); setEditing(null); setName(""); setShared(false);
+      qc.invalidateQueries({ queryKey: ["rx-templates"] });
+    } catch (e) { toast.error(e instanceof ApiError ? e.message : "Could not save"); } finally { setBusy(false); }
+  };
   const removeTemplate = async (t: Template) => {
     await api(`/api/rx/templates/${t.id}`, { method: "DELETE" });
     qc.invalidateQueries({ queryKey: ["rx-templates"] });
@@ -60,7 +79,12 @@ export function RxShortcuts({ patientId, current, onApply }: {
             {templates?.length ? templates.map((t) => (
               <DropdownMenuItem key={t.id} onSelect={() => applyTemplate(t)} className="flex items-start justify-between gap-2">
                 <span className="min-w-0"><span className="block truncate font-medium">{t.name}</span><span className="block truncate text-xs text-muted-foreground">{t.items.map((i) => i.drug).join(", ")}{t.is_shared ? " · clinic" : ""}</span></span>
-                {(t.mine || isAdmin(me)) && <button aria-label={`Delete ${t.name}`} className="shrink-0 rounded p-1 text-muted-foreground hover:text-danger" onClick={(e) => { e.stopPropagation(); void removeTemplate(t); }}><Trash2 className="size-3.5" /></button>}
+                {(t.mine || isAdmin(me)) && (
+                  <span className="flex shrink-0 gap-0.5">
+                    <button aria-label={`Edit ${t.name}`} className="rounded p-1 text-muted-foreground hover:text-foreground" onClick={(e) => { e.stopPropagation(); openEdit(t); }}><Pencil className="size-3.5" /></button>
+                    <button aria-label={`Delete ${t.name}`} className="rounded p-1 text-muted-foreground hover:text-danger" onClick={(e) => { e.stopPropagation(); void removeTemplate(t); }}><Trash2 className="size-3.5" /></button>
+                  </span>
+                )}
               </DropdownMenuItem>
             )) : <div className="px-3 py-2 text-sm text-muted-foreground">No templates yet. Write a prescription you use often, then choose “Save as template”.</div>}
           </DropdownMenuContent>
@@ -83,6 +107,14 @@ export function RxShortcuts({ patientId, current, onApply }: {
           ))}
         </div>
       )}
+      <Dialog open={!!editing} onOpenChange={(o) => { if (!o) setEditing(null); }}>
+        <DialogContent size="sm" title="Edit template" description={editing ? `${editing.items.length} medicine${editing.items.length === 1 ? "" : "s"}: ${editing.items.map((i) => i.drug).join(", ")}` : undefined}
+          footer={<><Button variant="secondary" onClick={() => setEditing(null)}>Cancel</Button><Button onClick={saveEdit} loading={busy} disabled={!name.trim()}>Save changes</Button></>}>
+          <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} autoFocus /></Field>
+          {hasItems && <SwitchRow label="Replace its medicines with this prescription's" description="Takes the medicines, diagnosis and advice now on screen" checked={useCurrent} onCheckedChange={setUseCurrent} />}
+          {isAdmin(me) && <SwitchRow label="Share with the whole clinic" description="Every clinician can use it" checked={shared} onCheckedChange={setShared} />}
+        </DialogContent>
+      </Dialog>
       <Dialog open={saveOpen} onOpenChange={setSaveOpen}>
         <DialogContent size="sm" title="Save as template" description="Saves the medicines, diagnosis and advice on this prescription." footer={<><Button variant="secondary" onClick={() => setSaveOpen(false)}>Cancel</Button><Button onClick={saveTemplate} loading={busy} disabled={!name.trim()}>Save template</Button></>}>
           <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Acute gastritis" autoFocus /></Field>

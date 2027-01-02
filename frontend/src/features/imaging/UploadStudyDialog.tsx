@@ -127,7 +127,7 @@ export function UploadStudyDialog({ open, onOpenChange, patient: fixed, orderId,
             </Field>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Kind of study" hint="Read from the DICOM file or the order when left on Detect.">
+            <Field label="Kind of study" hint="On Detect it is read from the DICOM file, the order or the file name. For a photo (eye, skin, slide) choose it here: a plain picture does not say what it is.">
               <Select value={modality} onValueChange={setModality}
                 options={[{ value: AUTO, label: "Detect" }, ...MODALITIES.map((m) => ({ value: m.value, label: m.label, group: m.discipline }))]} />
             </Field>

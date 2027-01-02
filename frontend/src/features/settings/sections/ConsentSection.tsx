@@ -2,7 +2,7 @@ import { FileSignature, Mic, PenLine, Printer, ScanLine, ShieldCheck } from "luc
 import type { ConsentMethod } from "@/api/types";
 import { Field, SwitchRow, Textarea } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { SaveBar, SettingsCard } from "../parts";
+import { SaveBar, SettingsCard, NumberField } from "../parts";
 import { useSection } from "../useSection";
 
 const METHODS: { value: ConsentMethod; label: string; hint: string; icon: typeof PenLine }[] = [
@@ -49,6 +49,9 @@ export function ConsentSection() {
           {methods.includes("verbal") && (
             <SwitchRow label="A spoken “yes” needs a witness" checked={!!s.draft.witness_for_verbal} onCheckedChange={(v) => s.set({ witness_for_verbal: v })} />
           )}
+          <Field label="Consent valid for" htmlFor="consent-valid-days" hint="After this many days the patient is asked again, and AI treats them as not asked until they answer. 0: never expires.">
+            <NumberField id="consent-valid-days" value={Number(s.draft.valid_days ?? 0)} min={0} max={3650} suffix="days" onChange={(v) => s.set({ valid_days: v })} />
+          </Field>
           <p className="text-xs text-muted-foreground">A patient who does not agree, or withdraws, can always be noted, whichever ways are chosen. OTP by text message will come with messaging.</p>
         </div>
       </SettingsCard>

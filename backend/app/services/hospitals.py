@@ -104,3 +104,14 @@ def primary_session() -> Session:
     finally:
         sdb.close()
     return hospital_session(h.id)
+
+
+def display_name(db, h) -> str:
+    """The name people know the hospital by: its branding, unless that is empty; never the placeholder
+    'My hospital' when the clinic has told us its name (Round 1, BUG-009)."""
+    from app.services import runtime_config
+
+    org = (runtime_config.load(db).branding.organization or "").strip()
+    if org and (h is None or not h.name or h.name == "My hospital"):
+        return org
+    return h.name if h is not None and h.name else org or "Hospital"
